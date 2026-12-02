@@ -94,4 +94,13 @@
     <!-- Дефолты состояния: совпадают с MarsWidgetActionsPolicy.DEFAULT_* (контрактный тест). -->
     <string name="widget_mars_state_default_title">Готов к работе</string>
     <string name="widget_mars_state_default_snippet">Нажмите, чтобы продолжить диалог или задать вопрос</string>
+    <!-- Виджет домашнего экрана «Музыка Марса»: подпись в списке виджетов,
+         описание для TalkBack и подписи кнопок. Тексты задают ДЕЙСТВИЕ кнопки;
+         провайдер переставляет их на каждом обновлении (MusicWidgetContent). -->
+    <string name="music_widget_label">Музыка Марса</string>
+    <string name="music_widget_description">Текущий трек и управление воспроизведением</string>
+    <string name="music_widget_cover">Обложка трека</string>
+    <string name="music_widget_prev">Предыдущий трек</string>
+    <string name="music_widget_play">Воспроизвести</string>
+    <string name="music_widget_next">Следующий трек</string>
 </resources>
