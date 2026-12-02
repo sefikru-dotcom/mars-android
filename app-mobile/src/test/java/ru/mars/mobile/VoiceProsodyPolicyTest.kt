@@ -54,11 +54,11 @@ class VoiceProsodyPolicyTest {
 
     @Test
     fun `подпись темпа не показывает дробный мусор`() {
-        assertEquals("1.15×", VoiceProsody(speed = 1.15f).speedLabel())
-        assertEquals("0.9×", VoiceProsody(speed = 0.9f).speedLabel())
+        assertEquals("1.15x", VoiceProsody(speed = 1.15f).speedLabel())
+        assertEquals("0.9x", VoiceProsody(speed = 0.9f).speedLabel())
         assertEquals(VoiceProsody.DEFAULT_SPEED_LABEL, VoiceProsody().speedLabel())
-        // 1.1499999 из хранилища — всё ещё «1.15×», а не «1.14×».
-        assertEquals("1.15×", VoiceProsody(speed = 1.1499f).speedLabel())
+        // 1.1499999 из хранилища — всё ещё «1.15x», а не «1.14x».
+        assertEquals("1.15x", VoiceProsody(speed = 1.1499f).speedLabel())
     }
 
     @Test

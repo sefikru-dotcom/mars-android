@@ -100,40 +100,40 @@ object MarsSpaceShaderPolicy {
     // ── Палитра (ARGB для Canvas-фоллбэка; те же числа зашиты в GLSL) ───────────────────
 
     /** Верх космоса: 0.004 / 0.006 / 0.014 — обсидиан с холодным уклоном. */
-    const val COLOR_VOID_TOP = 0xFF010204.toInt()
+    const val COLOR_VOID_TOP = MarsGradients.SPACE_VOID_TOP
 
     /** Низ космоса: 0.024 / 0.009 / 0.012 — ржавая дымка у горизонта Марса. */
-    const val COLOR_VOID_BOTTOM = 0xFF060203.toInt()
+    const val COLOR_VOID_BOTTOM = MarsGradients.SPACE_VOID_BOTTOM
 
     /** Рубиновый газ туманности: vec3(0.46, 0.10, 0.12). */
-    const val COLOR_NEBULA_RUBY = 0xFF751A1F.toInt()
+    const val COLOR_NEBULA_RUBY = MarsGradients.NEBULA_RUBY
 
     /** Янтарный газ туманности: vec3(0.52, 0.26, 0.08). */
-    const val COLOR_NEBULA_AMBER = 0xFF854214.toInt()
+    const val COLOR_NEBULA_AMBER = MarsGradients.NEBULA_AMBER
 
     /** Сливовый газ туманности: vec3(0.24, 0.08, 0.22). */
-    const val COLOR_NEBULA_PLUM = 0xFF3D1438.toInt()
+    const val COLOR_NEBULA_PLUM = MarsGradients.NEBULA_PLUM
 
     /** Внешний ореол пылевой атмосферы: vec3(0.92, 0.28, 0.14). */
-    const val COLOR_ATMOSPHERE = 0xFFEB4724.toInt()
+    const val COLOR_ATMOSPHERE = MarsGradients.ATMOSPHERE
 
     /** Ядро ореола (ближе к лимбу): vec3(1.00, 0.45, 0.22). */
-    const val COLOR_ATMOSPHERE_CORE = 0xFFFF7338.toInt()
+    const val COLOR_ATMOSPHERE_CORE = MarsGradients.ATMOSPHERE_CORE
 
     /** Тёмный рельеф: vec3(0.32, 0.08, 0.04). */
-    const val COLOR_SURFACE_DARK = 0xFF52140A.toInt()
+    const val COLOR_SURFACE_DARK = MarsGradients.SURFACE_DARK
 
     /** Освещённый рельеф: vec3(0.78, 0.24, 0.10). */
-    const val COLOR_SURFACE_LIT = 0xFFC73D1A.toInt()
+    const val COLOR_SURFACE_LIT = MarsGradients.SURFACE_LIT
 
     /** Ночная сторона: vec3(0.015, 0.005, 0.006) — почти чёрный с багровым подтоном. */
-    const val COLOR_NIGHT_SIDE = 0xFF040102.toInt()
+    const val COLOR_NIGHT_SIDE = MarsGradients.NIGHT_SIDE
 
     /** Рубиново-огненный серп на лимбе: vec3(0.96, 0.36, 0.18). */
-    const val COLOR_LIMB_CRESCENT = 0xFFF55C2E.toInt()
+    const val COLOR_LIMB_CRESCENT = MarsGradients.LIMB_CRESCENT
 
     /** Тёплый белый звёзд: vec3(1.00, 0.86, 0.74). */
-    const val COLOR_STAR_WARM = 0xFFFFDBBD.toInt()
+    const val COLOR_STAR_WARM = MarsGradients.STAR_WARM
 
     // ── Чистые функции кадрового ритма ──────────────────────────────────────────────────
 

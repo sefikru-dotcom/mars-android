@@ -743,13 +743,16 @@ class LocalChatActivity : ComponentActivity() {
      */
     private fun renderVoiceStatusLine(state: LocalVoiceState) {
         val line = voiceStatusLine ?: return
+        // Без эмодзи: гейт дизайн-системы банит пиктограммы в строках (шрифт OEM рисует их
+        // по-своему, а на части прошивок — пустым квадратом). Состояние читается словами,
+        // и TalkBack произносит его без «эмодзи микрофон».
         val live = when (state.phase) {
             LocalVoicePhase.LISTENING -> if (state.partial.isNotBlank()) {
-                "🎙 Слушаю: «${state.partial}» — нажмите микрофон для отправки"
+                "Слушаю: «${state.partial}» — нажмите микрофон для отправки"
             } else {
-                "🎙 Слушаю вас — говорите… (нажмите микрофон для отправки)"
+                "Слушаю вас — говорите… (нажмите микрофон для отправки)"
             }
-            LocalVoicePhase.THINKING -> "⏳ Распознаю и обдумываю ответ…"
+            LocalVoicePhase.THINKING -> "Распознаю и обдумываю ответ…"
             else -> null
         }
         if (live != null) {
@@ -763,7 +766,7 @@ class LocalChatActivity : ComponentActivity() {
         if (voiceStatusOwned) {
             voiceStatusOwned = false
             line.text = ""
-            line.setTextColor(0xFF9AA0A6.toInt())
+            line.setTextColor(MarsGradients.TEXT_SECONDARY)
             line.visibility = View.GONE
         }
     }
@@ -902,7 +905,7 @@ class LocalChatActivity : ComponentActivity() {
         )
         voiceStatusLine = android.widget.TextView(this).apply {
             textSize = 12.5f
-            setTextColor(0xFF9AA0A6.toInt())
+            setTextColor(MarsGradients.TEXT_SECONDARY)
             // Плашка, а не голая строка: живой транскрипт («🎙 Слушаю: „…“») должен
             // бросаться в глаза над композером, а не теряться между лентой и полем ввода.
             setPadding(dp(10), dp(6), dp(10), dp(6))

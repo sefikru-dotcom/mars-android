@@ -93,7 +93,7 @@ class LocalChatSettingsPolicyTest {
             LocalChatSettingsPolicy.prosodyValue(VoiceProsody()),
         )
         assertEquals(
-            "Ирина (офлайн) · 1.15×",
+            "Ирина (офлайн) · 1.15x",
             LocalChatSettingsPolicy.prosodyValue(
                 VoiceProsody(speed = 1.15f, voiceId = ServerTtsVoices.LOCAL_IRINA.id),
             ),
@@ -113,7 +113,7 @@ class LocalChatSettingsPolicyTest {
         assertFalse("заглушка про резерв врала о текущем голосе", text.contains("системный резерв"))
         // А выбранный голос и темп видны — строка не потеряла смысл вместе с устаревшей подписью.
         assertTrue(text.contains("Алиса (PlusVibe)"))
-        assertTrue(text.contains("1.15×"))
+        assertTrue(text.contains("1.15x"))
     }
 
     @Test
@@ -194,7 +194,7 @@ class LocalChatSettingsPolicyTest {
         val saved = VoiceProsody(speed = 1.3f, pitch = 1.1f, voiceId = ServerTtsVoices.NATURAL_DMITRY.id)
         val row = LocalChatSettingsPolicy.voiceRows(saved, offlineVoiceReady = false, wakeArmed = false)
             .first { it.id == LocalChatSettingsPolicy.RowId.PROSODY }
-        assertEquals("Дмитрий · 1.3×", row.value)
+        assertEquals("Дмитрий · 1.3x", row.value)
         assertEquals(saved, VoiceProsody(speed = 1.3f, pitch = 1.1f, voiceId = ServerTtsVoices.NATURAL_DMITRY.id))
     }
 

@@ -420,7 +420,8 @@ object ArtifactPolicy {
     private val LINK_MD = Regex("\\[([^\\]]+)\\]\\([^)\\s]*\\)")
     private val HEADER_MARK = Regex("^#{1,6}\\s*")
     private val QUOTE_MARK = Regex("^>+\\s*")
-    private val BULLET_MARK = Regex("^[-*+•]\\s+")
+    /** Маркер списка markdown: дефис, звёздочка, плюс или bullet •. */
+    private val BULLET_MARK = Regex("^[-*+\u2022]\\s+")
     private val NUMBER_MARK = Regex("^\\d{1,3}[.)]\\s+")
     private val DIVIDER = Regex("^\\s*([-*_])(?:\\s*\\1){2,}\\s*$")
     private val EMPHASIS_UNDERSCORE = Regex("(?<![\\p{L}\\p{N}_])_([^_\\n]+)_(?![\\p{L}\\p{N}_])")

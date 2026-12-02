@@ -531,7 +531,11 @@ class VoiceModeOrbView @JvmOverloads constructor(
             centerX,
             centerY,
             planetR,
-            intArrayOf(0x00000000, 0x00000000, 0x57000000),
+            intArrayOf(
+                MarsGradients.VOICE_ORB_SHADE_START,
+                MarsGradients.VOICE_ORB_SHADE_MID,
+                MarsGradients.VOICE_ORB_SHADE_END,
+            ),
             floatArrayOf(0f, 0.60f, 1f),
             Shader.TileMode.CLAMP,
         )
@@ -1057,10 +1061,10 @@ class VoiceModeOrbView @JvmOverloads constructor(
         val NEON_IDLE = VoiceNeonPalette.IDLE
 
         /** Слабый тёплый подсвет ночной стороны (альфа уже в цвете). */
-        val NIGHT_FILL = 0x143C1814
+        val NIGHT_FILL = MarsGradients.VOICE_ORB_NIGHT_FILL
 
         /** Холодная кромка ночного лимба (стартовый цвет; рабочее значение считает [applyTone]). */
-        val NIGHT_RIM = 0xFF8C5A5A.toInt()
+        val NIGHT_RIM = MarsGradients.VOICE_ORB_NIGHT_RIM
 
         // --- энергия фаз: [гало, кольцо, лимб, волны] ---------------------------------------
 
@@ -1227,13 +1231,13 @@ internal object VoiceNeonPalette {
     const val TRANSITION_TAU_SEC = 0.45f
 
     /** Покой: глубокий благородный тёмно-рубиновый — тлеющая корона. */
-    val IDLE = 0xFFB8293D.toInt()
+    val IDLE = MarsGradients.VOICE_ORB_IDLE
 
     /** Слушаю: мягкий тёплый кораллово-рубиновый — микрофон открыт, человек говорит. */
-    val LISTENING = 0xFFE84A58.toInt()
+    val LISTENING = MarsGradients.VOICE_ORB_LISTENING
 
     /** Думаю: мягкий янтарно-терракотовый закат Марса — модель считает. */
-    val THINKING = 0xFFE58B42.toInt()
+    val THINKING = MarsGradients.VOICE_ORB_THINKING
 
     /**
      * Говорю: тёплый персиково-золотистый — солнечный свет в атмосфере Марса.
@@ -1243,7 +1247,7 @@ internal object VoiceNeonPalette {
      * тёплая точка той же гаммы: синий канал вырос (0x79 против 0x3D у покоя), но красный
      * по-прежнему доминирует, поэтому оттенок читается как золото, а не как холодный синий.
      */
-    val SPEAKING = 0xFFF2A679.toInt()
+    val SPEAKING = MarsGradients.VOICE_ORB_SPEAKING
 
     /** Цвет фазы: ровно один на каждую роль, без «похожих» пар. */
     fun of(tone: VoiceModeTone): Int = when (tone) {

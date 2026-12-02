@@ -236,7 +236,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
 
         imageKeyField = field("Ключ Yeta API", InputType.TYPE_TEXT_VARIATION_PASSWORD).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            hint = if (imageKeys.hasKey()) "Ключ сохранён ••••" else "Ключ Yeta API"
+            hint = if (imageKeys.hasKey()) "Ключ сохранён (скрыт)" else "Ключ Yeta API"
         }
         block.addView(fieldBlock("Ключ Yeta (картинки)", imageKeyField))
 
@@ -305,7 +305,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         }
         // Поле очищается: секрет не должен оставаться ни в UI, ни в состоянии View.
         imageKeyField.setText("")
-        imageKeyField.hint = if (imageKeys.hasKey()) "Ключ сохранён ••••" else "Ключ Yeta API"
+        imageKeyField.hint = if (imageKeys.hasKey()) "Ключ сохранён (скрыт)" else "Ключ Yeta API"
         setImageStatus(
             "Ключ Yeta сохранён · модель ${imageKeys.model()}. Проверить можно в чате: «нарисуй кота».",
             false,
@@ -547,7 +547,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
     }
 
     private fun applyKeyHint() {
-        keyField.hint = if (keySaved) "Ключ сохранён ••••" else "Ключ API"
+        keyField.hint = if (keySaved) "Ключ сохранён (скрыт)" else "Ключ API"
     }
 
     private fun confirmDelete(profile: LocalProviderProfile) {

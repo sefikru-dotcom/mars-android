@@ -873,8 +873,8 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
             fillPaint.style = Paint.Style.FILL
             fillPaint.shader = LinearGradient(
                 0f, 0f, 0f, h,
-                MarsSpaceShaderPolicy.COLOR_VOID_TOP,
-                MarsSpaceShaderPolicy.COLOR_VOID_BOTTOM,
+                MarsGradients.SPACE_VOID_TOP,
+                MarsGradients.SPACE_VOID_BOTTOM,
                 Shader.TileMode.CLAMP,
             )
             canvas.drawRect(0f, 0f, w, h, fillPaint)
@@ -886,17 +886,17 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
             blob(
                 canvas,
                 w * 0.26f, h * 0.30f + drift, minDim * 0.78f,
-                0x55751A1F.toInt(), 0x22751A1F.toInt(),
+                MarsGradients.NEBULA_BLOB_1_CORE, MarsGradients.NEBULA_BLOB_1_EDGE,
             )
             blob(
                 canvas,
                 w * 0.78f, h * 0.62f - drift, minDim * 0.66f,
-                0x4A854214.toInt(), 0x18854214.toInt(),
+                MarsGradients.NEBULA_BLOB_2_CORE, MarsGradients.NEBULA_BLOB_2_EDGE,
             )
             blob(
                 canvas,
                 w * 0.62f, h * 0.14f + drift * 0.6f, minDim * 0.52f,
-                0x3D3D1438, 0x103D1438,
+                MarsGradients.NEBULA_BLOB_3_CORE, MarsGradients.NEBULA_BLOB_3_EDGE,
             )
         }
 
@@ -972,8 +972,8 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
                 cx, cy, radius * 1.45f,
                 intArrayOf(
                     Color.TRANSPARENT,
-                    0x66EB4724.toInt(),
-                    0x33F55C2E.toInt(),
+                    MarsGradients.ATMOSPHERE_HALO_OUTER,
+                    MarsGradients.ATMOSPHERE_HALO_INNER,
                     Color.TRANSPARENT,
                 ),
                 floatArrayOf(0f, 0.66f, 0.80f, 1f),
@@ -984,7 +984,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
 
             // Ночная сторона — база диска.
             fillPaint.style = Paint.Style.FILL
-            fillPaint.color = MarsSpaceShaderPolicy.COLOR_NIGHT_SIDE
+            fillPaint.color = MarsGradients.NIGHT_SIDE
             canvas.drawCircle(cx, cy, radius, fillPaint)
 
             // Освещённая поверхность: градиент от лимба к терминатору + кратеры и бури.
@@ -995,9 +995,9 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
             fillPaint.shader = RadialGradient(
                 cx - radius * 0.44f, cy - radius * 0.48f, radius * 1.62f,
                 intArrayOf(
-                    MarsSpaceShaderPolicy.COLOR_SURFACE_LIT,
-                    MarsSpaceShaderPolicy.COLOR_SURFACE_DARK,
-                    0xFF2A0A06.toInt(),
+                    MarsGradients.SURFACE_LIT,
+                    MarsGradients.SURFACE_DARK,
+                    MarsGradients.MARS_SURFACE_DEEP,
                 ),
                 floatArrayOf(0f, 0.62f, 1f),
                 Shader.TileMode.CLAMP,
@@ -1014,16 +1014,16 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
                 val craterX = cx + (rx - 0.5f) * radius * 1.7f
                 val craterY = cy + (ry - 0.5f) * radius * 1.7f
                 val craterR = radius * (0.05f + rx * 0.12f)
-                fillPaint.color = 0x55200A06
+                fillPaint.color = MarsGradients.CRATER_SHADOW
                 canvas.drawCircle(craterX, craterY, craterR, fillPaint)
-                fillPaint.color = 0x44FF9A62
+                fillPaint.color = MarsGradients.CRATER_HIGHLIGHT
                 canvas.drawCircle(craterX - craterR * 0.22f, craterY - craterR * 0.22f, craterR * 0.55f, fillPaint)
             }
 
             // Пылевая буря: полупрозрачная взвесь над освещённой частью.
             fillPaint.shader = RadialGradient(
                 cx - radius * 0.30f, cy + radius * 0.18f, radius * 0.95f,
-                intArrayOf(0x55864214, Color.TRANSPARENT),
+                intArrayOf(MarsGradients.DUST_STORM, Color.TRANSPARENT),
                 floatArrayOf(0f, 1f),
                 Shader.TileMode.CLAMP,
             )
@@ -1034,9 +1034,9 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
             // Рубиново-огненный серп на лимбе, ярче со стороны света.
             glowPaint.style = Paint.Style.STROKE
             glowPaint.strokeWidth = max(1.4f, radius * 0.040f)
-            glowPaint.color = 0x55F55C2E
+            glowPaint.color = MarsGradients.CRESCENT_GLOW
             canvas.drawCircle(cx, cy, radius * 0.988f, glowPaint)
-            glowPaint.color = 0xCCFF8A4A.toInt()
+            glowPaint.color = MarsGradients.CRESCENT_ARC
             arcBounds.set(cx - radius, cy - radius, cx + radius, cy + radius)
             canvas.drawArc(arcBounds, 148f, 112f, false, glowPaint)
             glowPaint.style = Paint.Style.FILL

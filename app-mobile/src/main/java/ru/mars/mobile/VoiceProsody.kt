@@ -38,13 +38,13 @@ data class VoiceProsody(
     fun withVoice(id: String?): VoiceProsody = copy(voiceId = id)
 
     /**
-     * Подпись темпа для шапки шторки: «1.15×» либо «обычный темп».
+     * Подпись темпа для шапки шторки: «1.15x» либо «обычный темп».
      *
      * Сравнение с эталоном через [isDefaultSpeed], а не `==`: значение могло прийти
      * из хранилища с погрешностью float, и «1.0000001×» в подписи выглядело бы поломкой.
      */
     fun speedLabel(): String =
-        if (isDefaultSpeed) DEFAULT_SPEED_LABEL else "${formatMultiplier(speed)}×"
+        if (isDefaultSpeed) DEFAULT_SPEED_LABEL else "${formatMultiplier(speed)}x"
 
     /**
      * `rate` для `POST /api/tts`: `+15%` из 1.15; `null` при обычном темпе.

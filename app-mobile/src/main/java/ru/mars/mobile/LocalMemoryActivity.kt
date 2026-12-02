@@ -177,19 +177,18 @@ class LocalMemoryActivity : ComponentActivity() {
         }
         row.addView(label, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
 
-        val remove = TextView(this).apply {
-            text = "✕"
-            textSize = 16f
-            setTextColor(MarsTheme.TEXT_MUTED)
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-            isClickable = true
-            contentDescription = "Удалить факт: $entry"
-            setOnClickListener {
-                memory.remove(index)
-                reload()
-            }
-        }
-        row.addView(remove)
+        row.addView(
+            MarsTheme.circleIconButton(
+                this,
+                R.drawable.ic_close,
+                "Удалить факт: $entry",
+                bg = 0,
+                iconTint = MarsTheme.TEXT_MUTED,
+                sizeDp = 32,
+                strokeColor = 0,
+            ).apply { setOnClickListener { memory.remove(index); reload() } },
+            LinearLayout.LayoutParams(dp(44), dp(44)),
+        )
         return row
     }
 

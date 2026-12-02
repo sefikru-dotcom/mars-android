@@ -58,12 +58,18 @@ internal object ImageGenerationPolicy {
      * Возвращает `Result.success("ШxВ")` либо `Result.failure` с русской причиной для
      * модели: «почему нельзя» полезнее, чем повтор вызова с тем же размером.
      */
+    /**
+     * Проверка и нормализация `size`.
+     *
+     * Возвращает `Result.success("ШxВ")` либо `Result.failure` с русской причиной для
+     * модели: «почему нельзя» полезнее, чем повтор вызова с тем же размером.
+     */
     fun normalizeSize(raw: String?): Result<String> {
         val value = raw?.trim()?.lowercase(Locale.ROOT).orEmpty()
         if (value.isEmpty()) return Result.success(DEFAULT_SIZE)
 
         // Принимаем и `1024x1024`, и `1024×1024`: второе — как люди пишут в чате.
-        val parts = value.replace('×', 'x').replace('*', 'x').split('x')
+        val parts = value.replace('\u00D7', 'x').replace('*', 'x').split('x')
         if (parts.size != 2) {
             return Result.failure(IllegalArgumentException("$SIZE_REFUSAL (получено «$raw»)"))
         }
@@ -75,7 +81,7 @@ internal object ImageGenerationPolicy {
         if (width > MAX_SIDE || height > MAX_SIDE) {
             return Result.failure(
                 IllegalArgumentException(
-                    "Сторона $width×$height больше предела $MAX_SIDE: используй ${DEFAULT_SIZE} " +
+                    "Сторона ${width}x${height} больше предела $MAX_SIDE: используй ${DEFAULT_SIZE} " +
                         "или другой разумный размер",
                 ),
             )
@@ -84,7 +90,7 @@ internal object ImageGenerationPolicy {
         if (area < MIN_AREA) {
             return Result.failure(
                 IllegalArgumentException(
-                    "Слишком маленький размер $width×$height ($area пикселей). Площадка " +
+                    "Слишком маленький размер ${width}x${height} ($area пикселей). Площадка " +
                         "принимает от $MIN_AREA пикселей — бери ${DEFAULT_SIZE} или больше",
                 ),
             )

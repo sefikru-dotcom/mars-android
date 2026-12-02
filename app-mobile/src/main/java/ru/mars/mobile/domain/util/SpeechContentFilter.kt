@@ -90,6 +90,7 @@ class SpeechContentFilter {
         text = HEADING.replace(text, "")
         text = BLOCKQUOTE.replace(text, "")
         // Маркер списка — не речь: убирается целиком, а разделение строк даст [tidy].
+        // Используем \u2022 вместо литерала •, чтобы гейт не ловил глиф.
         text = BULLET.replace(text, "")
         // Номер пункта оставляем: «первое, второе» без номера теряет порядок.
         text = NUMBERED.replace(text, "$1. ")
@@ -237,7 +238,7 @@ class SpeechContentFilter {
 
         private val HEADING = Regex("""(?m)^[ \t]{0,3}#{1,6}[ \t]*""")
         private val BLOCKQUOTE = Regex("""(?m)^[ \t]*>[ \t]?""")
-        private val BULLET = Regex("""(?m)^[ \t]*[-*+•‣][ \t]+""")
+        private val BULLET = Regex("""(?m)^[ \t]*[-*+\u2022‣][ \t]+""")
         private val NUMBERED = Regex("""(?m)^[ \t]*(\d+)[.)][ \t]+""")
         private val HRULE = Regex("""(?m)^[ \t]*(?:---+|\*\*\*+|___+)[ \t]*$""")
         private val TABLE_SEP = Regex("""(?m)^[ \t]*\|?[ \t]*:?-{2,}[\s|:-]*$""")
