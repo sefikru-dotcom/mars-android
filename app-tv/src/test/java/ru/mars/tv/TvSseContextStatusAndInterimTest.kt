@@ -108,8 +108,12 @@ class TvSseContextStatusAndInterimTest {
 
     @Test fun alreadyStreamedInterimIsNotDuplicatedInTheAnswerZone() {
         val run = run()
-        // Дубль с already_streamed=true отбрасывает транспорт: в потоке два чанка, не три.
-        assertEquals(2, run.events.filterIsInstance<ChatEvent.Chunk>().size)
+        // Кадр с already_streamed=true приходит как ЧИСТЫЙ маркер границы: текст не
+        // повторяется (иначе ответ задвоится), поэтому в зоне ответа он пуст.
+        val chunks = run.events.filterIsInstance<ChatEvent.Chunk>()
+        assertEquals(2, chunks.size)
+        assertEquals("", chunks.last().text)
+        assertTrue("маркер несёт границу сегментов", chunks.last().breaksSegment)
     }
 
     @Test fun finalAnswerKeepsTheInterimTextAndDoneLocksTheBubble() {

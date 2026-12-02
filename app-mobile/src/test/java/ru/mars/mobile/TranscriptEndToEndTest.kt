@@ -317,15 +317,18 @@ class TranscriptEndToEndTest {
         )
         for ((name, payload) in frames) feed(state, name, payload)
 
-        val assistant = state.messages[1]
-        assertEquals("Итоговый ответ", assistant.text)
-        assertFalse(assistant.text.contains("стена"))
-        assertFalse(assistant.text.contains("binary"))
-        assertFalse(assistant.text.contains("промежуточный"))
-        // Tool-вывод живёт ТОЛЬКО в сворачиваемой карточке.
-        assertEquals(1, assistant.tools.size)
-        assertEquals("binary wall", assistant.tools.single().result)
-        assertFalse(assistant.tools.single().expanded)
+        // Маркер `interim_assistant` разрезает ход: служебные кадры и работа
+        // инструментов остались в первом пузыре, финальный ответ — в своём.
+        val first = state.messages[1]
+        val final = state.messages.last()
+        assertEquals("Итоговый ответ", final.text)
+        assertFalse(first.text.contains("стена"))
+        assertFalse(final.text.contains("binary"))
+        assertFalse("текст уже стримленного дубля не повторяется", final.text.contains("промежуточный"))
+        // Tool-вывод живёт ТОЛЬКО в сворачиваемой карточке своей реплики.
+        assertEquals(1, first.tools.size)
+        assertEquals("binary wall", first.tools.single().result)
+        assertFalse(first.tools.single().expanded)
     }
 
     @Test

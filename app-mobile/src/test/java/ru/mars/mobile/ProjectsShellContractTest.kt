@@ -54,8 +54,8 @@ class ProjectsShellContractTest {
                 buildView.contains("onRefresh = {")
         )
         assertTrue(
-            "«Обновить» обязан перезагружать и метрики, и живой список проектов",
-            buildView.contains("loadMetrics()") && buildView.contains("loadProjects()")
+            "«Обновить» обязан перезагружать метрики, а проекты приходят в том же ответе",
+            buildView.contains("loadMetrics()")
         )
         assertTrue("Контент обязан добавляться в scaffold.content", projects.contains("scaffold.content.addView"))
         assertTrue("Корень экрана — scaffold.root", projects.contains("return scaffold.root"))
@@ -200,8 +200,8 @@ class ProjectsShellContractTest {
             projects.contains("if (loading || isFinishing) return")
         )
         assertTrue(
-            "Параллельные загрузки списка проектов отсечены своим guard'ом",
-            projects.contains("if (projectsLoading || isFinishing) return")
+            "Секция проектов перерисовывается из того же ответа дашборда (без второго запроса)",
+            projects.contains("DashboardProjectsParser.parse(data)")
         )
     }
 
@@ -214,8 +214,12 @@ class ProjectsShellContractTest {
             projects.contains("ProjectsListPolicy.decide(")
         )
         assertTrue(
-            "Список приходит из GET /api/projects через общий репозиторий",
-            projects.contains("projectsFeedLoader.load(MarsApi.BASE_URL, credential)")
+            "Проекты приходят из того же дашборда, что и веб-вкладка «Проекты»",
+            projects.contains("DashboardProjectsParser.parse(data)")
+        )
+        assertTrue(
+            "Сбой сети рисует пригодный снимок, а не пустую секцию",
+            projects.contains("renderProjectSection(live = null, cached = dashProjects")
         )
         val fallback = projects.substringAfter("private fun renderFallback").substringBefore("private fun addService")
         assertFalse(
@@ -226,10 +230,10 @@ class ProjectsShellContractTest {
             "Offline-строка сохранена и считает реально показанные проекты",
             fallback.contains("ProjectsSummary.offlineLine(")
         )
-        assertEquals(
-            "Снимок списка проектов живёт в отдельном prefs-файле, а не в кэше метрик",
-            "mars_projects_list_offline",
-            Regex("PROJECTS_LIST_OFFLINE_PREFS = \"([^\"]+)\"").find(projects)?.groupValues?.get(1),
+        assertFalse(
+            "Реестр агентских каталогов больше не источник секции — он пуст на сервере",
+            projects.contains("GET /api/projects через общий репозиторий") ||
+                projects.contains("projectsFeedLoader.load(MarsApi.BASE_URL, credential)")
         )
     }
 

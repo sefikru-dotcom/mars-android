@@ -92,7 +92,25 @@ sealed interface ChatEvent {
         val model: String? = null,
         val provider: String? = null,
     ) : ChatEvent
-    data class Chunk(val text: String, val eventId: String? = null) : ChatEvent
+    /**
+     * Дельта текста ответа. [eventId] — курсор Last-Event-ID кадра.
+     *
+     * [breaksSegment] — кадр `interim_assistant` (серверная граница между
+     * промежуточными репликами агента): хост обязан начать СЛЕДУЮЩИЙ пузырь,
+     * а не дописать текст в текущий (паритет с WebUI static/messages.js).
+     * Флаг аддитивен с дефолтом false — прежние конструкторы и равенство
+     * (`ChatEvent.Chunk("x")`) сохраняются.
+     *
+     * [alreadyStreamed] — `already_streamed` кадра: текст реплики уже пришёл
+     * предыдущими дельтами и повторно НЕ применяется (иначе он задвоится);
+     * такой кадр работает только как маркер границы.
+     */
+    data class Chunk(
+        val text: String,
+        val eventId: String? = null,
+        val breaksSegment: Boolean = false,
+        val alreadyStreamed: Boolean = false,
+    ) : ChatEvent
     data class Thought(val text: String) : ChatEvent
     data class ToolCall(val id: String?, val name: String, val arguments: String) : ChatEvent
     data class ToolResult(val id: String?, val name: String, val result: String) : ChatEvent

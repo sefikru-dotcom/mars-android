@@ -389,7 +389,9 @@ class ChatRepositoryTest {
                 ChatEvent.Chunk("Привет", "e1"),
                 ChatEvent.ToolCall("call_1", "terminal", "{\"command\":\"ls\"}"),
                 ChatEvent.ToolResult("call_1", "terminal", "a.txt"),
-                ChatEvent.Chunk("Смотрю файлы.", null),
+                ChatEvent.Chunk("Смотрю файлы.", null, breaksSegment = true),
+                // already_streamed: только граница, текст не дублируется.
+                ChatEvent.Chunk("", null, breaksSegment = true, alreadyStreamed = true),
                 // approval/clarify now map to typed events preserving ids/options (interactive contracts).
                 ChatEvent.ApprovalRequired(ru.mars.network.model.ApprovalPayload(
                     approvalId = null, command = "", description = "Выполнить rm?", pendingCount = 1)),

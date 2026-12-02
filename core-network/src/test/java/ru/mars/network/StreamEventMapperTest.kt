@@ -166,12 +166,21 @@ class StreamEventMapperTest {
 
     @Test fun mapsInterimAssistantToChunkOnce() {
         val payload = """{"text":"Проверяю файл.","already_streamed":false}"""
-        assertEquals(ChatEvent.Chunk("Проверяю файл.", "e3"), StreamEventMapper.map("interim_assistant", "e3", payload))
+        // Кадр несёт текст реплики И помечает границу сегментов хода: без флага
+        // хост склеивал бы все реплики агента в один пузырь (паритет WebUI).
+        assertEquals(
+            ChatEvent.Chunk("Проверяю файл.", "e3", breaksSegment = true),
+            StreamEventMapper.map("interim_assistant", "e3", payload),
+        )
     }
 
-    @Test fun dropsAlreadyStreamedInterimAssistantToAvoidDuplication() {
+    @Test fun alreadyStreamedInterimAssistantBecomesABoundaryMarkerWithoutText() {
         val payload = """{"text":"Проверяю файл.","already_streamed":true}"""
-        assertNull(StreamEventMapper.map("interim_assistant", "e3", payload))
+        // Текст уже пришёл дельтами: кадр закрывает пузырь, но текст НЕ дублирует.
+        assertEquals(
+            ChatEvent.Chunk("", "e3", breaksSegment = true, alreadyStreamed = true),
+            StreamEventMapper.map("interim_assistant", "e3", payload),
+        )
     }
 
     @Test fun dropsBlankInterimAssistant() {

@@ -395,13 +395,29 @@ object StreamEventMapper {
      */
     fun contextUsageOf(payload: Map<String, Any?>?): ChatEvent.ContextUsage? = contextUsage(payload)
 
+    /**
+     * Кадр `interim_assistant` — промежуточная реплика агента между вызовами
+     * инструментов (hermes-webui api/streaming.py). Это ГРАНИЦА сегментов хода,
+     * а не продолжение текущего текста: без неё весь ход склеивается в одно
+     * полотно (WebUI static/messages.js разрезает ответ на отдельные пузыри).
+     *
+     * `already_streamed = true` — текст реплики уже пришёл дельтами: кадр лишь
+     * закрывает текущий пузырь, применять [ChatEvent.Chunk.text] повторно нельзя
+     * (иначе текст задвоится). Такой кадр отдаётся с пустым текстом и
+     * [ChatEvent.Chunk.breaksSegment] = true.
+     */
     private fun interimAssistant(obj: Map<String, Any?>?, eventId: String?): ChatEvent? {
         if (obj == null) return null
-        // Duplicate guard: text already streamed as token chunks must not be appended twice.
-        if (obj["already_streamed"] == true) return null
         val text = stringOnly(obj, "text")?.trim().orEmpty()
-        if (text.isEmpty()) return null
-        return ChatEvent.Chunk(text, eventId)
+        val alreadyStreamed = obj["already_streamed"] == true
+        // Пустой текст без маркера — доставлять нечего.
+        if (text.isEmpty() && !alreadyStreamed) return null
+        return ChatEvent.Chunk(
+            text = if (alreadyStreamed) "" else text,
+            eventId = eventId,
+            breaksSegment = true,
+            alreadyStreamed = alreadyStreamed,
+        )
     }
 
     private fun toolCall(obj: Map<String, Any?>?): ChatEvent.ToolCall? = obj?.let { m ->

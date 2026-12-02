@@ -38,6 +38,9 @@ class MarsApplication : Application() {
         // первое чтение кэша в onCreate экрана не делало диск на главной ветке.
         // Ошибка прогрева не фатальна: экран откроет базу сам при первом обращении.
         OfflineStores.warmUp(this)
+        // Учёт «приложение на экране» для политики уведомлений: пока чат открыт,
+        // push о готовом ответе не нужен — он уже виден в транскрипте.
+        AppForeground.attach(this)
     }
 
     override fun onTrimMemory(level: Int) {
