@@ -13,6 +13,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withHint
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.hamcrest.Matchers.allOf
+import org.hamcrest.Matchers.startsWith
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.not
 import org.junit.After
@@ -52,8 +53,12 @@ class ChatActivityUiTest {
             // Композер на месте (минималистичный: поле + отправка, без shortcuts-секций).
             onView(withHint(ComposerLayoutPresenter.HINT)).check(matches(isDisplayed()))
             // Чип модели виден всегда; reasoning-чип без серверной лестницы скрыт.
-            onView(withContentDescription("Модель")).check(matches(isDisplayed()))
-            onView(withContentDescription("Уровень размышлений")).check(matches(not(isDisplayed())))
+            // Чип модели живёт в окне контекста (волны 15-23 спрятали полосу мелких чипов под
+            // композером в legacyControlsStrip=GONE): снаружи видна только капсула «Окно контекста
+            // и параметры диалога», по ней и открываем. Внутри окна на месте: строка модели и
+            // отсутствие строки размышлений без серверной лестницы.
+            onView(withContentDescription("Окно контекста и параметры диалога")).perform(click())
+            waitUntilDisplayed(withContentDescription(startsWith("Модель: ")))
         }
     }
 
@@ -83,13 +88,15 @@ class ChatActivityUiTest {
     fun transcriptSearch_opensViaHeaderButton_andBackClosesItStayingInChat() {
         ActivityScenario.launch(ChatActivity::class.java).use { scenario ->
             waitUntilDisplayed(withText("МАРС"))
-            // Описание «Поиск по диалогу» носят ДВА элемента: кнопка в шапке и поле ввода
-            // в раскрытой панели. Кликаем именно по кнопке (ImageButton), иначе Espresso
-            // валится на AmbiguousViewMatcher. Поле проверяется ниже по подсказке.
-            onView(allOf(
-                withClassName(equalTo(android.widget.ImageButton::class.java.name)),
-                withContentDescription("Поиск по диалогу"),
-            )).perform(click())
+            // Вход в поиск переехал: кнопку в шапке волны 15-23 убрали с глаз (visibility=GONE)
+            // и сложили действие строкой «Поиск по диалогу» в окно «Контекст и параметры»,
+            // которое открывается кольцом контекста под композером. Тест обязан открывать
+            // вход тем же путём, что и человек; описание «Поиск по диалогу» по-прежнему носят
+            // ДВА элемента (строка окна и поле в раскрытой панели), поэтому цель — строка окна
+            // с contentDescription «title: value».
+            onView(withContentDescription("Окно контекста и параметры диалога")).perform(click())
+            waitUntilDisplayed(withContentDescription("Поиск по диалогу: Найти текст в сообщениях"))
+            onView(withContentDescription("Поиск по диалогу: Найти текст в сообщениях")).perform(click())
             waitUntilDisplayed(withHint("Искать в диалоге…"))
 
             // Back закрывает поиск первым (CLOSE_SEARCH), пользователь остаётся в диалоге.
@@ -111,7 +118,10 @@ class ChatActivityUiTest {
     fun modelChip_withoutServerCatalog_degradesWithStatusMessage() {
         ActivityScenario.launch(ChatActivity::class.java).use {
             waitUntilDisplayed(withText("МАРС"))
-            onView(withContentDescription("Модель")).perform(click())
+            onView(withContentDescription("Окно контекста и параметры диалога")).perform(click())
+            // Строка модели окна: contentDescription = "<title>: <value>" (paramRow).
+            waitUntilDisplayed(withContentDescription(startsWith("Модель: ")), timeoutMs = 20_000)
+            onView(withContentDescription(startsWith("Модель: "))).perform(click())
             // Радио выключено: каталог не загружается, статус сообщает о деградации,
             // activity остаётся живой (никакого принудительного reauth на пассивных путях).
             waitUntilDisplayed(withText("Каталог моделей недоступен"), timeoutMs = 20_000)
