@@ -116,11 +116,20 @@ android {
         create("uiTest") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".uitest"
+            // GL-фон (MarsSpaceBackgroundView) на этом варианте выключен: в эмуляторе-раннере
+            // GLSurfaceView рисуется программно (swiftshader) по 6-25 секунд на кадр, окно не
+            // получает фокус, и КАЖДЫЙ UI-тест падает на RootViewWithoutFocusException, не
+            // проверяя своё поведение. Фон — визуальный декор; тесты проверяют вёрстку
+            // экранов, поэтому вариант для тестов идёт без него. Боевые debug/release не
+            // затрагиваются.
+            buildConfigField("boolean", "SPACE_BACKGROUND_ENABLED", "false")
             // core-network (библиотечный модуль) знает только debug/release:
             // зависимость резолвится в debug-вариант библиотеки.
             matchingFallbacks += listOf("debug")
         }
     }
+
+    buildFeatures { buildConfig = true }
 
     // androidTest собирается и подключается только к варианту uiTest:
     // connectedAndroidTest → connectedUiTestAndroidTest (изолированный пакет).

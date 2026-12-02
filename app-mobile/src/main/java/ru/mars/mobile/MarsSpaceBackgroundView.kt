@@ -1050,6 +1050,20 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
     }
 
     companion object {
+        /**
+         * Включён ли GL-слой в этой сборке.
+         *
+         * Флаг объявлен только у варианта `uiTest` (см. app-mobile/build.gradle.kts) и равен там
+         * `false`: на эмуляторе-раннере программный рендер не успевает, окно теряет фокус и весь
+         * набор Espresso падает не на своём предмете. У debug/release такого поля в `BuildConfig`
+         * нет вовсе — рефлексия возвращает «включено», и прод-поведение не меняется.
+         */
+        private fun spaceBackgroundEnabled(): Boolean = runCatching {
+            Class.forName("ru.mars.mobile.BuildConfig")
+                .getField("SPACE_BACKGROUND_ENABLED")
+                .getBoolean(null)
+        }.getOrDefault(true)
+
         private const val TAG = "MarsSpaceBg"
 
         /** `reqGlEsVersion` для ES 2.0 и ES 3.0 — те же коды, что в `ActivityManager`. */
@@ -1085,6 +1099,22 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
                 existingParent.getChildAt(1) === contentView
             ) {
                 return existingParent
+            }
+            // Тестовый вариант сборки (ru.mars.mobile.uitest) идёт без GL-слоя: в эмуляторе-раннере
+            // программный swiftshader рисует кадр по 6-25 с, окно не берёт фокус, и весь набор
+            // Espresso падает на RootViewWithoutFocusException вместо проверки вёрстки.
+            // Фон — декор, поэтому и флага хватает. Боевые debug/release флаг не объявляют.
+            if (!spaceBackgroundEnabled()) {
+                return FrameLayout(context).apply {
+                    clipToPadding = false
+                    addView(
+                        contentView,
+                        FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT,
+                            FrameLayout.LayoutParams.MATCH_PARENT,
+                        ),
+                    )
+                }
             }
 
             val container = FrameLayout(context)
