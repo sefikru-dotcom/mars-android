@@ -5,6 +5,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withClassName
@@ -95,8 +96,11 @@ class ChatActivityUiTest {
             // ДВА элемента (строка окна и поле в раскрытой панели), поэтому цель — строка окна
             // с contentDescription «title: value».
             onView(withContentDescription("Окно контекста и параметры диалога")).perform(click())
-            waitUntilDisplayed(withContentDescription("Поиск по диалогу: Найти текст в сообщениях"))
-            onView(withContentDescription("Поиск по диалогу: Найти текст в сообщениях")).perform(click())
+            // Прокрутка обязательна: строка поиска лежит в ТРЕТЬЕЙ секции окна («Режим чата,
+            // поиск и озвучка»), ниже сгиба прокручиваемого контента. Espresso сам не скроллит
+            // Dialog — waitUntilDisplayed видел матчер, но getGlobalVisibleRect() был пуст.
+            onView(withContentDescription("Поиск по диалогу: Найти текст в сообщениях"))
+                .perform(scrollTo(), click())
             waitUntilDisplayed(withHint("Искать в диалоге…"))
 
             // Back закрывает поиск первым (CLOSE_SEARCH), пользователь остаётся в диалоге.
