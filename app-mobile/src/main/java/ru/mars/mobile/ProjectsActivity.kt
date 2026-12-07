@@ -12,6 +12,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -21,12 +22,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import ru.mars.network.api.MarsApi
 import ru.mars.network.cache.ProjectsOfflineCache
 import ru.mars.network.cache.SharedPreferencesKeyValueStore
-import ru.mars.network.credential.AndroidKeyStoreCredentialStore
-import ru.mars.network.repository.ProjectsFeed
-import ru.mars.network.repository.ProjectsFeedLoader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -90,27 +87,8 @@ class ProjectsActivity : ComponentActivity() {
         )
     }
 
-    /** Device Bearer для `GET /api/projects` — тот же credential-путь, что у остальных экранов. */
-    private val credentialStore by lazy { AndroidKeyStoreCredentialStore(this) }
-
-    /**
-     * Список проектов с сервера: сеть -> пригодный снимок -> «данных нет» (последнее
-     * уже рисует вшитый [MarsProjects.all]). Свой prefs-файл, не общий с метриками:
-     * два разных контракта не должны вытеснять снимки друг друга.
-     */
-    private val projectsFeedLoader by lazy {
-        ProjectsFeedLoader(
-            cache = ProjectsOfflineCache(
-                SharedPreferencesKeyValueStore(
-                    getSharedPreferences(PROJECTS_LIST_OFFLINE_PREFS, Context.MODE_PRIVATE),
-                ),
-            ),
-            maxAgeMs = OfflineCacheUiPolicy.PROJECTS_MAX_AGE_MS,
-        )
-    }
-
-    /** Запрос списка в полёте: периодический тик не наслаивается на предыдущий. */
-    private var projectsLoading = false
+    /** Последние разобранные проекты из ответа дашборда (null — ответа не было). */
+    private var dashProjects: List<DashboardProject>? = null
 
     /** Сколько карточек проектов сейчас на экране (для offline-строки метрик). */
     private var projectsShown = 0
@@ -118,15 +96,13 @@ class ProjectsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(buildView())
+        // Один источник: метрики и проекты приходят в одном ответе дашборда.
         showCachedMetrics()
         loadMetrics()
-        showCachedProjects()
-        loadProjects()
         refreshJob = lifecycleScope.launch {
             while (isActive) {
                 delay(25_000)
                 loadMetrics()
-                loadProjects()
             }
         }
     }
@@ -142,7 +118,6 @@ class ProjectsActivity : ComponentActivity() {
             "Проекты",
             onRefresh = {
                 loadMetrics()
-                loadProjects()
             },
         )
 
@@ -196,12 +171,16 @@ class ProjectsActivity : ComponentActivity() {
         }
         cacheShown = false
         render(data)
+        // Проекты — из ТОГО ЖЕ ответа: список совпадает с веб-вкладкой «Проекты».
+        // Сбой сети ниже отрисует пригодный снимок, а не вшитый список.
+        dashProjects = DashboardProjectsParser.parse(data)
+        renderProjectSection(live = dashProjects, cached = null, savedAtMs = null)
     }
 
     /**
-     * Сбой сети: если кэш пригоден — сохраняем отображение кэшированных проектов
-     * (не затираем!), подсвечивая бейджем «Кэш (N мин назад)» и отметкой о сбое;
-     * иначе прежний статический фолбэк.
+     * Сбой сети: если кэш пригоден, показываем снимок проектов и метрик с бейджем
+     * возраста — сбой не затирает то, что уже видел человек. Иначе — честный
+     * фолбэк: проекты из вшитого списка с предупреждающим бейджем.
      */
     private fun onFetchFailure() {
         val decision = decisionFor(OfflineFetchState.FAILURE)
@@ -216,6 +195,9 @@ class ProjectsActivity : ComponentActivity() {
         }
         cacheShown = false
         renderFallback()
+        // Проекты: снимка нет — секция честно уходит на вшитый список с
+        // предупреждением, а не остаётся пустой.
+        renderProjectSection(live = null, cached = dashProjects, savedAtMs = offlineCache.getSavedTimestamp())
     }
 
     /** Мгновенный показ кэшированного JSON метрик при старте экрана (до ответа сети). */
@@ -235,6 +217,7 @@ class ProjectsActivity : ComponentActivity() {
         val data = json?.let { runCatching { JSONObject(it) }.getOrNull() }
         if (data == null) {
             cacheShown = false
+            dashProjects = null
             return
         }
         val parsed = ProjectsMetricsParser.parse(data)
@@ -242,41 +225,38 @@ class ProjectsActivity : ComponentActivity() {
         renderSections(parsed)
         cacheShown = list.childCount > 0
         if (!cacheShown) list.removeAllViews()
-    }
-
-    /** Мгновенный показ снимка списка проектов (до ответа сети), если он пригоден. */
-    private fun showCachedProjects() {
-        val feed = projectsFeedLoader.readCache()
-        if (feed is ProjectsFeed.Cached) renderProjects(feed)
-    }
-
-    /**
-     * Загрузка списка проектов. Без device-credential (устройство не спарено) в сеть
-     * не идём — секция сразу честно уходит на вшитый фолбэк.
-     */
-    private fun loadProjects() {
-        if (projectsLoading || isFinishing) return
-        val credential = credentialStore.read()
-        if (credential == null) {
-            renderProjects(ProjectsFeed.Unavailable(NO_CREDENTIAL))
-            return
-        }
-        projectsLoading = true
-        lifecycleScope.launch {
-            val feed = projectsFeedLoader.load(MarsApi.BASE_URL, credential)
-            projectsLoading = false
-            if (isFinishing) return@launch
-            renderProjects(feed)
-        }
+        // Проекты живут в том же ответе, что и метрики: снимок даёт список без
+        // отдельного запроса — секция показывает его с бейджем возраста.
+        dashProjects = DashboardProjectsParser.parse(data)
+        renderProjectSection(live = null, cached = dashProjects, savedAtMs = offlineCache.getSavedTimestamp())
     }
 
     /**
-     * Рендер секции по решению [ProjectsListPolicy]: карточки и бейдж источника.
-     * Секция живёт в своём контейнере, поэтому рендер метрик ([render]/[renderFallback])
-     * её не затирает.
+     * Рендер секции «Проекты» по решению [ProjectsListPolicy].
+     *
+     * @param live проекты свежего ответа дашборда; null — сети не было/сбой.
+     * @param cached проекты последнего снимка; null — снимка нет.
+     * @param savedAtMs момент сохранения снимка (для бейджа возраста).
      */
-    private fun renderProjects(feed: ProjectsFeed) {
-        val decision = ProjectsListPolicy.decide(feed, MarsProjects.all, System.currentTimeMillis())
+    private fun renderProjectSection(
+        live: List<DashboardProject>?,
+        cached: List<DashboardProject>?,
+        savedAtMs: Long?,
+    ) {
+        val liveIsEmpty = live != null && live.isEmpty()
+        val decision = ProjectsListPolicy.decide(
+            // Пустой ЖИВОЙ ответ — честное «проектов нет», а не повод для фолбэка:
+            // политика получает его как валидный список.
+            projects = live,
+            savedAtMs = savedAtMs,
+            nowMs = System.currentTimeMillis(),
+            staticProjects = MarsProjects.all,
+            cachedProjects = if (liveIsEmpty) null else cached,
+        )
+        renderDecision(decision)
+    }
+
+    private fun renderDecision(decision: ProjectsListDecision) {
         projectsBox.removeAllViews()
         projectsShown = decision.cards.size
         val card = newSectionCard()
@@ -289,7 +269,11 @@ class ProjectsActivity : ComponentActivity() {
         projectsBox.addView(card, margin())
     }
 
-    /** Строка проекта: имя + бейдж профиля, ниже серверный путь (если сервер его отдал). */
+    /**
+     * Строка проекта: имя + бейдж статуса, под ним детали из дашборда и кнопки
+     * взаимодействия. Ссылки открываются во внешнем браузере — это те же адреса,
+     * что веб-дашборд открывает в новых вкладках (клиент гостя и админка).
+     */
     private fun projectRow(project: ProjectStatus): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -313,7 +297,49 @@ class ProjectsActivity : ComponentActivity() {
         )
         row.addView(line)
         if (project.description.isNotBlank()) row.addView(sectionBody(project.description, topPadDp = 2))
+        project.details.forEach { detail ->
+            row.addView(sectionBody(detail, topPadDp = 1))
+        }
+
+        // Действия — только по реально отданным сервером адресам: выдуманная
+        // ссылка хуже её отсутствия (то же правило, что у кнопки «Открыть сервис»).
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        if (project.url.isNotBlank() && URL_PATTERN.matches(project.url)) {
+            actions.addView(
+                projectActionButton("Открыть") { openProjectUrl(project.url) },
+                LinearLayout.LayoutParams(0, dp(40), 1f),
+            )
+        }
+        if (project.adminUrl.isNotBlank() && URL_PATTERN.matches(project.adminUrl)) {
+            actions.addView(
+                projectActionButton("Админка") { openProjectUrl(project.adminUrl) },
+                LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(8) },
+            )
+        }
+        if (actions.childCount > 0) {
+            row.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        }
         return row
+    }
+
+    private fun projectActionButton(label: String, onClick: () -> Unit): Button =
+        Button(this).apply {
+            text = label
+            textSize = 13f
+            setTextColor(MarsTheme.TEXT_STRONG)
+            background = MarsTheme.button(
+                this@ProjectsActivity,
+                MarsTheme.SURFACE_SUBTLE,
+                radiusDp = 10,
+                strokeColor = MarsTheme.BORDER,
+            )
+            setOnClickListener { onClick() }
+        }
+
+    /** Открывает адрес проекта во внешнем браузере; битый URL не роняет экран. */
+    private fun openProjectUrl(url: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .onFailure { Toast.makeText(this, "Не удалось открыть $url", Toast.LENGTH_SHORT).show() }
     }
 
     /** Тон бейджа секции -> цвет темы. */
@@ -626,14 +652,10 @@ class ProjectsActivity : ComponentActivity() {
 
     companion object {
         private const val METRICS_URL = "https://marscore.ru/dashboard/api/metrics"
-        /** Приватный prefs-файл офлайн-кэша метрик проектов (входит в logout-cleanup). */
+        /** Приватный prefs-файл офлайн-кэша метрик и проектов (входит в logout-cleanup). */
         private const val PROJECTS_OFFLINE_PREFS = "mars_projects_offline"
-        /** Приватный prefs-файл офлайн-кэша СПИСКА проектов (GET /api/projects), отдельный от метрик. */
-        private const val PROJECTS_LIST_OFFLINE_PREFS = "mars_projects_list_offline"
-        /** Причина отказа без сети: device-credential не сохранён (устройство не спарено). */
-        private const val NO_CREDENTIAL = "no_credential"
-        /** Бейджи, означающие активный проект (вшитый список использует «OK»). */
-        private val ACTIVE_STATUSES = setOf(ProjectsListPolicy.ACTIVE_BADGE, "OK")
+        /** Бейджи, означающие работающий проект (статусы дашборда + вшитый фолбэк). */
+        private val ACTIVE_STATUSES = ProjectsListPolicy.ACTIVE_STATUSES
         private val URL_PATTERN = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
     }
 }

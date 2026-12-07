@@ -84,10 +84,15 @@ class MusicWidgetContractTest {
     /** Виджет не должен быть доступен сторонним приложениям: только системный broadcast. */
     @Test
     fun `ресивер виджета не экспортирован наружу`() {
-        val block = manifest.substring(
-            manifest.indexOf("<receiver"),
-            manifest.indexOf("</receiver>"),
-        )
+        // Блок именно МУЗЫКАЛЬНОГО ресивера, а не первый <receiver> в файле: после
+        // слияния волн в манифесте живут и виджеты волны 17, и первый по порядку —
+        // чужой. Якорь — объявление .widget.MusicWidgetProvider.
+        val start = manifest.indexOf(".widget.MusicWidgetProvider")
+        assertTrue("ресивер .widget.MusicWidgetProvider не объявлен", start >= 0)
+        val tagStart = manifest.lastIndexOf("<receiver", start)
+        val tagEnd = manifest.indexOf("</receiver>", start)
+        assertTrue("блок ресивера музыкального виджета не закрыт", tagStart >= 0 && tagEnd > tagStart)
+        val block = manifest.substring(tagStart, tagEnd)
         assertTrue("в блоке ресивера нет exported=false", block.contains("android:exported=\"false\""))
         assertFalse("ресивер экспортирован наружу", block.contains("android:exported=\"true\""))
     }

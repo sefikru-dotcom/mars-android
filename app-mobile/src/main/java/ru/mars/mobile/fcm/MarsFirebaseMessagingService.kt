@@ -40,7 +40,10 @@ class MarsFirebaseMessagingService : FirebaseMessagingService() {
             notificationBody = message.notification?.body,
             data = data,
         ) ?: return
-        PushNotifications.show(this, spec)
+        // Серия промежуточных обновлений схлопывается в одно итоговое уведомление
+        // (ошибка — сразу, ответ — после паузы, foreground — без показа вовсе):
+        // решение принимает чистая PushDisplayPolicy, таймеры держит PushDebouncer.
+        PushDebouncer.deliver(this, spec)
     }
 
     override fun onNewToken(token: String) {

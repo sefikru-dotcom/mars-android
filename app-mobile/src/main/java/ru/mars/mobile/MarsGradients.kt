@@ -263,6 +263,14 @@ object MarsGradients {
 
     fun alphaOf(color: Int): Int = (color ushr 24) and 0xff
 
+    /**
+     * Микро-подсветка: едва заметный белый штрих, которым рисуется верхняя кромка
+     * карточек — имитация света, падающего на обсидиановое стекло.
+     *
+     * @param alpha доля белого 0..255; по умолчанию 0x0d — на грани восприятия.
+     */
+    fun microHighlight(alpha: Int = 0x0d): Int = withAlpha(0xffffffff.toInt(), alpha)
+
     fun isOpaque(color: Int): Boolean = alphaOf(color) == 0xff
 
     /** Relative luminance of the RGB part (0.0 = black .. 1.0 = white), WCAG-style. */
@@ -277,8 +285,111 @@ object MarsGradients {
     fun glowRing(color: Int): Int = withAlpha(color, GLOW_RING_ALPHA)
 
     /**
-     * Micro-highlight: a faint white hairline tint used on the top edge of cards
-     * to imitate light falling on obsidian glass.
+     * Палитра космического фона «Глубокий космос с красной планетой Марс».
+     * Цвета перенесены из MarsSpaceShaderPolicy для централизации палитры.
+     * Значения НЕ менять — это регрессия внешнего вида.
      */
-    fun microHighlight(alpha: Int = 0x0d): Int = withAlpha(0xffffffff.toInt(), alpha)
+
+    /** Верх космоса: обсидиан с холодным уклоном (0.004, 0.006, 0.014). */
+    const val SPACE_VOID_TOP = 0xFF010204.toInt()
+
+    /** Низ космоса: ржавая дымка у горизонта Марса (0.024, 0.009, 0.012). */
+    const val SPACE_VOID_BOTTOM = 0xFF060203.toInt()
+
+    /** Рубиновый газ туманности: vec3(0.46, 0.10, 0.12). */
+    const val NEBULA_RUBY = 0xFF751A1F.toInt()
+
+    /** Янтарный газ туманности: vec3(0.52, 0.26, 0.08). */
+    const val NEBULA_AMBER = 0xFF854214.toInt()
+
+    /** Сливовый газ туманности: vec3(0.24, 0.08, 0.22). */
+    const val NEBULA_PLUM = 0xFF3D1438.toInt()
+
+    /** Внешний ореол пылевой атмосферы: vec3(0.92, 0.28, 0.14). */
+    const val ATMOSPHERE = 0xFFEB4724.toInt()
+
+    /** Ядро ореола (ближе к лимбу): vec3(1.00, 0.45, 0.22). */
+    const val ATMOSPHERE_CORE = 0xFFFF7338.toInt()
+
+    /** Тёмный рельеф: vec3(0.32, 0.08, 0.04). */
+    const val SURFACE_DARK = 0xFF52140A.toInt()
+
+    /** Освещённый рельеф: vec3(0.78, 0.24, 0.10). */
+    const val SURFACE_LIT = 0xFFC73D1A.toInt()
+
+    /** Ночная сторона: vec3(0.015, 0.005, 0.006) — почти чёрный с багровым подтоном. */
+    const val NIGHT_SIDE = 0xFF040102.toInt()
+
+    /** Рубиново-огненный серп на лимбе: vec3(0.96, 0.36, 0.18). */
+    const val LIMB_CRESCENT = 0xFFF55C2E.toInt()
+
+    /** Тёплый белый звёзд: vec3(1.00, 0.86, 0.74). */
+    const val STAR_WARM = 0xFFFFDBBD.toInt()
+
+    // ---- Canvas fallback nebula blobs (MarsSpaceBackgroundView) ----
+
+    /**
+     * Цвета градиентов туманности для Canvas-фоллбэка.
+     * Яркость и альфа подобраны под визуальный паритет с GLSL-шейдером.
+     */
+    const val NEBULA_BLOB_1_CORE = 0x55751A1F.toInt()
+    const val NEBULA_BLOB_1_EDGE = 0x22751A1F.toInt()
+    const val NEBULA_BLOB_2_CORE = 0x4A854214.toInt()
+    const val NEBULA_BLOB_2_EDGE = 0x18854214.toInt()
+    const val NEBULA_BLOB_3_CORE = 0x3D3D1438.toInt()
+    const val NEBULA_BLOB_3_EDGE = 0x103D1438.toInt()
+
+    // ---- Mars atmosphere halo (Canvas fallback) ----
+
+    /** Атмосферное гало: ореол (альфа 0x66) и ядро (альфа 0x33). */
+    const val ATMOSPHERE_HALO_OUTER = 0x66EB4724.toInt()
+    const val ATMOSPHERE_HALO_INNER = 0x33F55C2E.toInt()
+
+    // ---- Mars surface details (Canvas fallback) ----
+
+    /** Тёмный рельеф в кратерах и тенях. */
+    const val MARS_SURFACE_DEEP = 0xFF2A0A06.toInt()
+
+    /** Кратеры: тень. */
+    const val CRATER_SHADOW = 0x55200A06.toInt()
+
+    /** Кратеры: подсветка (янтарный отблеск). */
+    const val CRATER_HIGHLIGHT = 0x44FF9A62.toInt()
+
+    /** Пылевая буря: полупрозрачная взвесь. */
+    const val DUST_STORM = 0x55864214.toInt()
+
+    /** Серп на лимбе: основной цвет. */
+    const val CRESCENT_GLOW = 0x55F55C2E.toInt()
+
+    /** Серп на лимбе: дуга (более насыщенный). */
+    const val CRESCENT_ARC = 0xCCFF8A4A.toInt()
+
+    // ---- Voice mode orb colors ----
+
+    /** Слабый тёплый подсвет ночной стороны (альфа уже в цвете). */
+    const val VOICE_ORB_NIGHT_FILL = 0x143C1814.toInt()
+
+    /** Холодная кромка ночного лимба. */
+    const val VOICE_ORB_NIGHT_RIM = 0xFF8C5A5A.toInt()
+
+    /** Неоновые фазы голосового орба. */
+    const val VOICE_ORB_IDLE = 0xFFB8293D.toInt()
+    const val VOICE_ORB_LISTENING = 0xFFE84A58.toInt()
+    const val VOICE_ORB_THINKING = 0xFFE58B42.toInt()
+    const val VOICE_ORB_SPEAKING = 0xFFF2A679.toInt()
+
+    /** Limb darkening: прозрачный → полупрозрачный чёрный градиент. */
+    const val VOICE_ORB_SHADE_START = 0x00000000.toInt()
+    const val VOICE_ORB_SHADE_MID = 0x00000000.toInt()
+    const val VOICE_ORB_SHADE_END = 0x57000000.toInt()
+
+    // ---- Text colors for LocalChatActivity ----
+
+    /**
+     * Вторичный текст / подписи: #9AA0A6.
+     * Используется для статусной строки и подсказок в чате.
+     */
+    const val TEXT_SECONDARY = 0xFF9AA0A6.toInt()
+
 }

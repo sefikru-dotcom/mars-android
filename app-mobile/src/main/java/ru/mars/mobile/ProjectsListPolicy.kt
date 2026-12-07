@@ -1,11 +1,8 @@
 package ru.mars.mobile
 
-import ru.mars.network.model.ProjectEntry
-import ru.mars.network.repository.ProjectsFeed
-
 /** Откуда взялся список проектов на экране. */
 enum class ProjectsListSource {
-    /** Ответ `GET /api/projects` (в том числе валидный пустой список). */
+    /** Свежий ответ `/dashboard/api/metrics` (в том числе валидный пустой список). */
     SERVER,
 
     /** Последний успешный снимок из офлайн-кэша. */
@@ -23,8 +20,9 @@ enum class ProjectsListSource {
 enum class ProjectsListTone { OK, NEUTRAL, WARNING }
 
 /**
- * Готовое к рендеру решение [ProjectsListPolicy.decide]: источник, карточки проектов,
- * текст бейджа секции, тон бейджа и стабильный машиночитаемый [reason] для тестов.
+ * Готовое к рендеру решение [ProjectsListPolicy.decide]: источник, карточки
+ * проектов, текст бейджа секции, тон бейджа и стабильный машиночитаемый
+ * [reason] для тестов.
  */
 data class ProjectsListDecision(
     val source: ProjectsListSource,
@@ -38,20 +36,23 @@ data class ProjectsListDecision(
  * Чистая политика выбора источника для секции «Проекты» экрана [ProjectsActivity]
  * (без Android и I/O — JVM-тесты: `ProjectsListPolicyTest`).
  *
+ * Источник данных — ТОТ ЖЕ дашборд, что рисует вкладку «Проекты» в веб-версии:
+ * `prod.services[]` и `nfc[]` из `/dashboard/api/metrics`. Поэтому список
+ * приложения совпадает с веб-версией по составу, именам и статусам.
+ * `/api/projects` (реестр рабочих каталогов агента) для этой секции не
+ * используется: на сервере он пуст, и приложение показывало пустой список там,
+ * где в вебе пять живых проектов.
+ *
  * Правила (продуктовый контракт экрана):
  * - живой ответ сервера — [ProjectsListSource.SERVER], даже если список пуст:
  *   пустой ответ — это факт «проектов нет», а не повод показать вшитый список;
- * - сбой сети/битый ответ при пригодном снимке — [ProjectsListSource.CACHE] с бейджем
- *   возраста из [OfflineCacheUiPolicy] (окно пригодности проверяет
- *   [ru.mars.network.repository.ProjectsFeedLoader], политика лишь подписывает возраст);
+ * - сбой сети при пригодном снимке — [ProjectsListSource.CACHE] с бейджем
+ *   возраста ([OfflineCacheUiPolicy.cacheBadgeText]);
  * - показывать нечего — [ProjectsListSource.STATIC]: вшитый список остаётся
- *   ОКОНЧАТЕЛЬНЫМ фолбэком и помечается предупреждающим бейджем, чтобы устаревшие
- *   данные не выглядели живыми.
+ *   ОКОНЧАТЕЛЬНЫМ фолбэком и помечается предупреждающим бейджем, чтобы
+ *   устаревшие данные не выглядели живыми.
  */
 object ProjectsListPolicy {
-
-    /** Бейдж проекта активного профиля (совпадает с вшитым списком). */
-    const val ACTIVE_BADGE = "Активен"
 
     /** Бейдж секции при живом ответе сервера. */
     const val BADGE_LIVE = "Сервер"
@@ -62,18 +63,29 @@ object ProjectsListPolicy {
     /** Бейдж секции на окончательном фолбэке. */
     const val BADGE_STATIC = "Из приложения"
 
+    /** Подпись статуса работающего проекта (совпадает с [DashboardProjectsParser]). */
+    const val ACTIVE_BADGE = "Работает"
+
+    /** Бейджи, означающие активный проект. */
+    val ACTIVE_STATUSES = setOf(ACTIVE_BADGE, "Активен", "OK")
+
     /**
-     * Решение по фактическому источнику [feed]. [nowMs] нужен только для подписи
-     * возраста снимка.
+     * Решение по фактическому источнику.
+     *
+     * @param projects разобранные проекты свежего ответа; `null` — ответа нет
+     *   (сбой сети/битое тело), и политике решать «кэш или фолбэк».
+     * @param savedAtMs момент сохранения снимка для подписи возраста.
      */
     fun decide(
-        feed: ProjectsFeed,
-        staticProjects: List<ProjectStatus>,
+        projects: List<DashboardProject>?,
+        savedAtMs: Long?,
         nowMs: Long,
-    ): ProjectsListDecision = when (feed) {
-        is ProjectsFeed.Live -> {
-            val cards = feed.snapshot.projects.map { toCard(it, feed.snapshot.activeProfile) }
-            ProjectsListDecision(
+        staticProjects: List<ProjectStatus>,
+        cachedProjects: List<DashboardProject>? = null,
+    ): ProjectsListDecision {
+        if (projects != null) {
+            val cards = projects.map(::toCard)
+            return ProjectsListDecision(
                 source = ProjectsListSource.SERVER,
                 cards = cards,
                 badgeText = if (cards.isEmpty()) BADGE_EMPTY else BADGE_LIVE,
@@ -81,16 +93,16 @@ object ProjectsListPolicy {
                 reason = if (cards.isEmpty()) "live_empty" else "live_data",
             )
         }
-
-        is ProjectsFeed.Cached -> ProjectsListDecision(
-            source = ProjectsListSource.CACHE,
-            cards = feed.snapshot.projects.map { toCard(it, feed.snapshot.activeProfile) },
-            badgeText = OfflineCacheUiPolicy.cacheBadgeText(feed.savedAtMs, nowMs),
-            tone = ProjectsListTone.NEUTRAL,
-            reason = "cached_snapshot",
-        )
-
-        is ProjectsFeed.Unavailable -> ProjectsListDecision(
+        if (cachedProjects != null && savedAtMs != null) {
+            return ProjectsListDecision(
+                source = ProjectsListSource.CACHE,
+                cards = cachedProjects.map(::toCard),
+                badgeText = OfflineCacheUiPolicy.cacheBadgeText(savedAtMs, nowMs),
+                tone = ProjectsListTone.NEUTRAL,
+                reason = "cached_snapshot",
+            )
+        }
+        return ProjectsListDecision(
             source = ProjectsListSource.STATIC,
             cards = staticProjects,
             badgeText = BADGE_STATIC,
@@ -100,22 +112,18 @@ object ProjectsListPolicy {
     }
 
     /**
-     * Строка сервера -> карточка экрана.
+     * Проект дашборда -> строка экрана.
      *
-     * `url` пустой намеренно: `path` проекта — серверный путь, а не адрес сервиса;
-     * выдумывать ссылку нельзя (кнопка «Открыть сервис» появляется только у настоящего
-     * URL, см. `ProjectsActivity.addCard`). Описание — путь, если сервер его отдал.
-     * Бейдж: проект активного профиля «Активен», чужой — именем своего профиля
-     * (агрегат `?all_profiles=1` не должен выглядеть как один общий список).
+     * Бейдж — готовая подпись состояния проекта ([DashboardProject.stateLabel]);
+     * детали строки — то, что человек читает в веб-версии (аптайм, рестарты,
+     * счётчики NFC); адреса переносятся как есть.
      */
-    fun toCard(entry: ProjectEntry, activeProfile: String): ProjectStatus {
-        val profile = entry.profile?.takeIf { it.isNotBlank() }
-        val belongsToActive = profile == null || activeProfile.isBlank() || profile == activeProfile
-        return ProjectStatus(
-            name = entry.name,
-            url = "",
-            description = entry.path,
-            status = if (belongsToActive) ACTIVE_BADGE else profile!!,
-        )
-    }
+    fun toCard(entry: DashboardProject): ProjectStatus = ProjectStatus(
+        name = entry.title,
+        url = entry.clientUrl,
+        description = entry.description,
+        status = entry.stateLabel,
+        adminUrl = entry.adminUrl,
+        details = entry.details,
+    )
 }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -108,8 +109,17 @@ class TvSseContextStatusAndInterimTest {
 
     @Test fun alreadyStreamedInterimIsNotDuplicatedInTheAnswerZone() {
         val run = run()
-        // Дубль с already_streamed=true отбрасывает транспорт: в потоке два чанка, не три.
-        assertEquals(2, run.events.filterIsInstance<ChatEvent.Chunk>().size)
+        // Кадр с already_streamed=true доставляется как ЧИСТЫЙ маркер границы: текст
+        // не повторяется (иначе ответ задвоится), поэтому в зоне ответа он пуст.
+        // Всего чанков три: реплика, маркер-граница, финальный текст.
+        val chunks = run.events.filterIsInstance<ChatEvent.Chunk>()
+        assertEquals(3, chunks.size)
+        assertEquals("Смотрю файлы.", chunks[0].text)
+        assertEquals("маркер-граница идёт пустым", "", chunks[1].text)
+        assertTrue("маркер несёт границу сегментов", chunks[1].breaksSegment)
+        assertTrue("реплика агента тоже открывает сегмент", chunks[0].breaksSegment)
+        assertEquals("Готово: файл a.txt", chunks[2].text)
+        assertFalse("финальный текст — продолжение, не граница", chunks[2].breaksSegment)
     }
 
     @Test fun finalAnswerKeepsTheInterimTextAndDoneLocksTheBubble() {

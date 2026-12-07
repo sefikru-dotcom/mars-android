@@ -300,6 +300,14 @@ class ChatUiState(
             is ChatEvent.ContextUsage -> contextUsage = event
             else -> Unit
         }
+        // Граница промежуточной реплики агента (`interim_assistant`): ход режется на
+        // самостоятельные сообщения — та же семантика, что в WebUI: реплика, её
+        // карточки инструментов, следующая реплика — каждая в своём пузыре.
+        // Решение «резать или нет» — чистая [InterimSegmentPolicy]; разрез
+        // выполняется ДО поиска целевого пузыря, чтобы текст лёг уже в новый.
+        applySegmentBoundary(event)
+        // Кадр-маркер (`already_streamed`) нёс только границу: дописывать нечего.
+        if (event is ChatEvent.Chunk && event.breaksSegment && event.text.isBlank()) return
         val index = messages.indexOfLast { it.role == "assistant" }
         if (index < 0) return
         val current = messages[index]
@@ -357,6 +365,40 @@ class ChatUiState(
             ChatEvent.Done -> complete()
             is ChatEvent.Error -> fail()
             else -> Unit
+        }
+    }
+
+    /**
+     * Применяет границу сегмента (`interim_assistant`) к транскрипту.
+     *
+     * Решение принимает чистая [InterimSegmentPolicy]; здесь — переход состояния:
+     * - [InterimSegmentPolicy.Decision.RESTART_EMPTY]: текущий пузырь пуст,
+     *   нового не открываем (иначе стрим плодил бы пустые карточки);
+     * - [InterimSegmentPolicy.Decision.START_NEW_BUBBLE]: текущий пузырь
+     *   финализируется (он завершён как самостоятельное сообщение) и открывается
+     *   следующий стримящийся — текст реплики ляжет уже в него;
+     * - [InterimSegmentPolicy.Decision.KEEP]: границы нет.
+     *
+     * Вызывается ДО обработки самого кадра: [ChatUiState.onEvent] ищет «последний
+     * assistant-пузырь» уже после разреза, поэтому дельта попадает в новый пузырь.
+     */
+    private fun applySegmentBoundary(event: ChatEvent) {
+        if (event !is ChatEvent.Chunk || !event.breaksSegment) return
+        val index = messages.indexOfLast { it.role == "assistant" }
+        val current = messages.getOrNull(index)
+        val decision = InterimSegmentPolicy.onInterimFrame(
+            bubbleHasContent = current != null && InterimSegmentPolicy.hasContent(current),
+            markerFrame = event.alreadyStreamed,
+        )
+        when (decision) {
+            InterimSegmentPolicy.Decision.KEEP -> Unit
+            InterimSegmentPolicy.Decision.RESTART_EMPTY -> Unit
+            InterimSegmentPolicy.Decision.START_NEW_BUBBLE -> {
+                if (current != null) {
+                    messages[index] = current.copy(status = MessageStatus.COMPLETE)
+                }
+                messages += ChatMessage("assistant", status = MessageStatus.STREAMING)
+            }
         }
     }
 

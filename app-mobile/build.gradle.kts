@@ -43,8 +43,8 @@ android {
         applicationId = "ru.mars.mobile"
         minSdk = 28
         targetSdk = 34
-        versionCode = 46
-        versionName = "1.9.1"
+        versionCode = 48
+        versionName = "1.9.3"
         // Локали: свои строки живут ТОЛЬКО в values/ (ru) — каталогов values-en/
         // и других локалей в модуле нет, поэтому весь UI-текст и так русский.
         // Библиотеки (appcompat, firebase, core) тянут ~84 локали: без среза в APK
@@ -116,11 +116,20 @@ android {
         create("uiTest") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".uitest"
+            // GL-фон (MarsSpaceBackgroundView) на этом варианте выключен: в эмуляторе-раннере
+            // GLSurfaceView рисуется программно (swiftshader) по 6-25 секунд на кадр, окно не
+            // получает фокус, и КАЖДЫЙ UI-тест падает на RootViewWithoutFocusException, не
+            // проверяя своё поведение. Фон — визуальный декор; тесты проверяют вёрстку
+            // экранов, поэтому вариант для тестов идёт без него. Боевые debug/release не
+            // затрагиваются.
+            buildConfigField("boolean", "SPACE_BACKGROUND_ENABLED", "false")
             // core-network (библиотечный модуль) знает только debug/release:
             // зависимость резолвится в debug-вариант библиотеки.
             matchingFallbacks += listOf("debug")
         }
     }
+
+    buildFeatures { buildConfig = true }
 
     // androidTest собирается и подключается только к варианту uiTest:
     // connectedAndroidTest → connectedUiTestAndroidTest (изолированный пакет).
