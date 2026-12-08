@@ -89,17 +89,22 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal var suggestionsRunId = 0
 
     internal var currentTab = MusicTab.CHART
+    /** Активный экран нижней навигации после редизайна (Главная/Поиск/Медиатека). */
+    internal var currentScreen = MusicScreen.HOME
+    /** Активный подраздел медиатеки. */
+    internal var librarySection = MusicLibrarySection.FAVORITES
+    /** Данные карусели главной и выбранная карточка. */
+    internal var carouselFolders: List<ru.mars.network.model.MusicFolder> = emptyList()
+    internal var carouselIndex = 0
+    internal lateinit var homeNavButton: LinearLayout
+    internal lateinit var searchNavButton: LinearLayout
+    internal lateinit var libraryNavButton: LinearLayout
+    /** Кнопки подразделов медиатеки по секциям (для подсветки активной). */
+    internal val librarySectionButtons = linkedMapOf<MusicLibrarySection, android.widget.TextView>()
     internal val favoriteIds = linkedSetOf<String>()
     internal val heartButtons = HashMap<String, MutableList<ImageButton>>()
 
     internal val trackRows = HashMap<String, MutableList<TrackRowHolder>>()
-    internal lateinit var chartTabButton: TextView
-    internal lateinit var flowTabButton: TextView
-    internal lateinit var forYouTabButton: TextView
-    internal lateinit var favoritesTabButton: TextView
-    internal lateinit var queueTabButton: TextView
-    internal lateinit var playlistsTabButton: TextView
-    internal lateinit var historyTabButton: TextView
     /** Server-side playlists of the «Плейлисты» tab, newest first as the service returns them. */
     internal var playlists = emptyList<Playlist>()
     /** Server-side listening history of the «История» tab; also the queue for history playback. */
@@ -203,12 +208,73 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         MarsMusicPlayer.registerListener(this)
         requestNotificationPermission()
         seek.post(ticker)
-        updateTabStyles()
+        updateNavStyles()
+        selectScreen(MusicScreen.HOME, initial = true)
         updateQueueIcons()
         updateEqIcon()
         updateQualityIcon()
         refreshFavoriteIds()
-        loadHome()
+    }
+
+    /**
+     * Переключение экрана нижней навигации. `initial = true` — первый показ
+     * (не перезаписывает выбор пользователя повторным вызовом).
+     */
+    internal fun selectScreen(screen: MusicScreen, initial: Boolean = false) {
+        if (!initial && currentScreen == screen) return
+        currentScreen = screen
+        updateNavStyles()
+        showStatus(null)
+        job?.cancel()
+        libraryJob?.cancel()
+        when (screen) {
+            MusicScreen.HOME -> loadHomeTab()
+            MusicScreen.SEARCH -> {
+                resetList()
+                updateSearchHistoryOverlay()
+            }
+            MusicScreen.LIBRARY -> {
+                resetList()
+                results.addView(
+                    buildLibrarySectionRow(),
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) },
+                )
+                loadLibrarySection(librarySection)
+            }
+        }
+    }
+
+    /** Содержимое активного подраздела медиатеки (прежние вкладки внутри одного экрана). */
+    internal fun loadLibrarySection(section: MusicLibrarySection) {
+        librarySection = section
+        updateLibrarySectionStyles()
+        when (section) {
+            MusicLibrarySection.FAVORITES -> loadFavorites()
+            MusicLibrarySection.PLAYLISTS -> loadPlaylists()
+            MusicLibrarySection.HISTORY -> loadHistory()
+            MusicLibrarySection.FLOW -> loadFlow()
+            MusicLibrarySection.QUEUE -> renderQueue()
+            MusicLibrarySection.CHART -> loadHome()
+        }
+    }
+
+    /** Re-loads the content of the currently active screen (used by the clear-search button). */
+    internal fun reloadActiveTab() {
+        when (currentScreen) {
+            MusicScreen.HOME -> loadHomeTab()
+            MusicScreen.SEARCH -> {
+                resetList()
+                updateSearchHistoryOverlay()
+            }
+            MusicScreen.LIBRARY -> {
+                resetList()
+                results.addView(
+                    buildLibrarySectionRow(),
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) },
+                )
+                loadLibrarySection(librarySection)
+            }
+        }
     }
 
     override fun onResume() {
@@ -363,34 +429,19 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     }
 
     internal fun selectTab(tab: MusicTab) {
-        if (currentTab == tab) return
-        currentTab = tab
-        updateTabStyles()
-        loadTab(tab)
-    }
-
-    /** Re-loads the content of the currently active tab (used by the clear-search button). */
-    internal fun reloadActiveTab() = loadTab(currentTab)
-
-    /**
-     * Единственная точка «показать содержимое вкладки»: гасит статус, отменяет прежний
-     * запрос и грузит контент. `selectTab` и `reloadActiveTab` различались только тем,
-     * откуда берётся [tab], — два одинаковых `when` держали одну и ту же маршрутизацию
-     * в двух копиях (план §7 D7).
-     */
-    private fun loadTab(tab: MusicTab) {
-        showStatus(null)
-        job?.cancel()
-        libraryJob?.cancel()
-        when (tab) {
-            MusicTab.CHART -> loadHome()
-            MusicTab.FLOW -> loadFlow()
-            MusicTab.FOR_YOU -> loadForYou()
-            MusicTab.FAVORITES -> loadFavorites()
-            MusicTab.QUEUE -> renderQueue()
-            MusicTab.PLAYLISTS -> loadPlaylists()
-            MusicTab.HISTORY -> loadHistory()
+        // Прежний диспетчер вкладок сохранён для совместимости: все прежние
+        // вкладки теперь живут внутри экрана «Медиатека».
+        val section = when (tab) {
+            MusicTab.CHART -> MusicLibrarySection.CHART
+            MusicTab.FLOW -> MusicLibrarySection.FLOW
+            MusicTab.FOR_YOU -> MusicLibrarySection.FAVORITES
+            MusicTab.FAVORITES -> MusicLibrarySection.FAVORITES
+            MusicTab.QUEUE -> MusicLibrarySection.QUEUE
+            MusicTab.PLAYLISTS -> MusicLibrarySection.PLAYLISTS
+            MusicTab.HISTORY -> MusicLibrarySection.HISTORY
         }
+        selectScreen(MusicScreen.LIBRARY)
+        loadLibrarySection(section)
     }
 
     // ------------------------------------------------------------------ библиотека

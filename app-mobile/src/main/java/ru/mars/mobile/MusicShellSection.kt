@@ -38,34 +38,9 @@ internal fun MusicActivity.buildView(): View {
     // Header
     root.addView(buildHeader())
 
-    // Tabs: Чарт / Волна / Избранное / Очередь / Плейлисты / История (pill toggles).
-    // Horizontally scrollable: six weighted pills clip «Избранное» on narrow screens,
-    // chips must stay whole.
-    val tabRow = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-    }
-    chartTabButton = tabButton("Чарт") { selectTab(MusicTab.CHART) }
-    flowTabButton = tabButton("Волна") { selectTab(MusicTab.FLOW) }
-    forYouTabButton = tabButton(getString(R.string.music_tab_for_you)) { selectTab(MusicTab.FOR_YOU) }
-    favoritesTabButton = tabButton("Избранное") { selectTab(MusicTab.FAVORITES) }
-    playlistsTabButton = tabButton("Плейлисты") { selectTab(MusicTab.PLAYLISTS) }
-    historyTabButton = tabButton("История") { selectTab(MusicTab.HISTORY) }
-    queueTabButton = tabButton("Очередь") { selectTab(MusicTab.QUEUE) }
-    tabRow.addView(chartTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    tabRow.addView(flowTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    // «Для тебя» — персональная лента /api/home: в общем ряду вкладок, на узком
-    // экране ряд листается горизонтально (перенос ломал бы быструю навигацию).
-    tabRow.addView(forYouTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    tabRow.addView(favoritesTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    tabRow.addView(playlistsTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    tabRow.addView(historyTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    tabRow.addView(queueTabButton, LinearLayout.LayoutParams(-2, -2))
-    val tabScroll = android.widget.HorizontalScrollView(this).apply {
-        isHorizontalScrollBarEnabled = false
-        addView(tabRow, ViewGroup.LayoutParams(-2, -2))
-    }
-    root.addView(tabScroll, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    // Поиск переехал наверх и привязан к экрану «Поиск»: на главной и в
+    // медиатеке строка скрыта, на экране поиска видна.
+    root.addView(buildSearchBar(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
 
     // Transient status line (favorites/queue feedback), hidden by default.
     // POLITE live region (MUS-M2): TalkBack announces the feedback on its own,
@@ -81,9 +56,6 @@ internal fun MusicActivity.buildView(): View {
         visibility = View.GONE
     }
     root.addView(statusText, LinearLayout.LayoutParams(-1, -2))
-
-    // Search Bar (Floating Capsule)
-    root.addView(buildSearchBar(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
 
     // Track list; the search-history overlay floats above it (FrameLayout),
     // so showing history never displaces the tab content or the player.
@@ -110,8 +82,9 @@ internal fun MusicActivity.buildView(): View {
     }
     root.addView(listArea, LinearLayout.LayoutParams(-1, 0, 1f))
 
-    // Bottom Player Bar
+    // Bottom Player Bar, затем нижняя навигация экранов (Главная/Поиск/Медиатека).
     root.addView(buildPlayerBar(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+    root.addView(buildBottomNav(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
     return MarsSpaceBackgroundView.wrap(this, root)
 }
@@ -185,24 +158,47 @@ internal fun MusicActivity.tabButton(label: String, onClick: () -> Unit): TextVi
     setOnClickListener { onClick() }
 }
 
-internal fun MusicActivity.updateTabStyles() {
-    fun style(button: TextView, active: Boolean) {
+/**
+ * Ряд подразделов медиатеки (Избранное / Плейлисты / История / Волна / Очередь / Чарт)
+ * — горизонтально листаемые пилюли, как прежний ряд вкладок, но внутри экрана
+ * «Медиатека» нижней навигации.
+ */
+internal fun MusicActivity.buildLibrarySectionRow(): View {
+    val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    librarySectionButtons.clear()
+    fun add(label: String, section: MusicLibrarySection) {
+        val btn = tabButton(label) { loadLibrarySection(section) }
+        librarySectionButtons[section] = btn
+        row.addView(btn, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+    }
+    add("Избранное", MusicLibrarySection.FAVORITES)
+    add("Плейлисты", MusicLibrarySection.PLAYLISTS)
+    add("История", MusicLibrarySection.HISTORY)
+    add("Волна", MusicLibrarySection.FLOW)
+    add("Очередь", MusicLibrarySection.QUEUE)
+    add("Чарт", MusicLibrarySection.CHART)
+    val scroll = android.widget.HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(row, ViewGroup.LayoutParams(-2, -2))
+    }
+    updateLibrarySectionStyles()
+    return scroll
+}
+
+internal fun MusicActivity.updateLibrarySectionStyles() {
+    librarySectionButtons.forEach { (section, button) ->
+        val active = librarySection == section
         button.setTextColor(if (active) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
         button.background = if (active) {
             MarsTheme.pill(this, MarsTheme.ACCENT_BG, MarsTheme.ACCENT)
         } else {
             MarsTheme.pill(this, MarsTheme.SURFACE)
         }
-        // MUS-M3: TalkBack reads which tab is currently open
         button.contentDescription = MusicA11yPolicy.tabDescription(button.text.toString(), active)
     }
-    style(chartTabButton, currentTab == MusicTab.CHART)
-    style(flowTabButton, currentTab == MusicTab.FLOW)
-    style(forYouTabButton, currentTab == MusicTab.FOR_YOU)
-    style(favoritesTabButton, currentTab == MusicTab.FAVORITES)
-    style(playlistsTabButton, currentTab == MusicTab.PLAYLISTS)
-    style(historyTabButton, currentTab == MusicTab.HISTORY)
-    style(queueTabButton, currentTab == MusicTab.QUEUE)
 }
 
 /** Статусная строка экрана (live region POLITE, см. [buildView]). */

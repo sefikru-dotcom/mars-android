@@ -21,6 +21,9 @@ import okhttp3.WebSocketListener
 import ru.mars.network.http.HttpClients
 import ru.mars.network.model.HistoryEntry
 import ru.mars.network.model.LyricsResult
+import ru.mars.network.model.MusicArtistChip
+import ru.mars.network.model.MusicFolder
+import ru.mars.network.model.MusicHomePage
 import ru.mars.network.model.MusicPlayerState
 import ru.mars.network.model.MusicShelf
 import ru.mars.network.model.MusicTrack
@@ -141,6 +144,17 @@ class MusicRepository(
     suspend fun getHome(): List<MusicShelf> {
         val body = getJson("api/home") { it.source().readUtf8() }
         return parseHomeShelves(body)
+    }
+
+    /**
+     * GET /api/home — full home page: hero track, mood carousel (`folders` with
+     * their tracks), artist chips, recent tracks and personal shelves
+     * (`shelf.sections`). Empty sections are a normal state, not an error;
+     * `success:false` or a network failure throws (same semantics as [getHome]).
+     */
+    suspend fun getHomePage(): MusicHomePage {
+        val body = getJson("api/home") { it.source().readUtf8() }
+        return parseHomePage(body)
     }
 
     /**
@@ -1036,6 +1050,25 @@ class MusicRepository(
     }
 
     /**
+     * Full typed parse of GET /api/home for the redesigned home tab. Tolerant to
+     * every optional block: missing `hero`/`folders`/`artists`/`recent` become
+     * empty lists, `success:false` throws like in [parseHomeShelves]. Track rows
+     * reuse the same forgiving [ShelfTrackDto] shape as shelves.
+     */
+    private fun parseHomePage(body: String): MusicHomePage {
+        val parsed = moshi.adapter(HomeEnvelope::class.java).fromJson(body)
+            ?: throw IOException("Empty home response")
+        if (parsed.success == false) throw IllegalStateException(parsed.error ?: "Music request failed")
+        return MusicHomePage(
+            hero = parsed.hero?.toModel(),
+            folders = parsed.folders.map { it.toModel() },
+            artists = parsed.artists.mapNotNull { it.toModel() },
+            recent = parsed.recent.mapNotNull { it.toModel() },
+            shelves = (parsed.shelf?.sections ?: parsed.sections).map { it.toModel() },
+        )
+    }
+
+    /**
      * Разбор ответа GET /api/suggestions: `{"suggestions":["…",…]}` (сервер отдаёт
      * не больше 8 и пустой массив при любом сбое). Пустые/пробельные строки
      * отбрасываются, список ограничивается [MAX_SUGGESTIONS] со стороны клиента.
@@ -1058,10 +1091,48 @@ class MusicRepository(
     @JsonClass(generateAdapter = false)
     private data class HomeEnvelope(
         val success: Boolean? = null,
+        val hero: ShelfTrackDto? = null,
+        val folders: List<FolderDto> = emptyList(),
+        val artists: List<ArtistChipDto> = emptyList(),
+        val recent: List<ShelfTrackDto> = emptyList(),
         val shelf: ShelfPageDto? = null,
         val sections: List<ShelfDto> = emptyList(),
         val error: String? = null,
     )
+
+    /** One mood/mix card of the home carousel with its playable tracks. */
+    @JsonClass(generateAdapter = false)
+    private data class FolderDto(
+        val id: String? = null,
+        val title: String? = null,
+        val desc: String? = null,
+        val tag: String? = null,
+        val count: Int? = null,
+        val cover: String? = null,
+        val items: List<ShelfTrackDto> = emptyList(),
+    ) {
+        fun toModel(): MusicFolder = MusicFolder(
+            id = id?.takeIf { it.isNotBlank() } ?: title.orEmpty(),
+            title = title?.takeIf { it.isNotBlank() } ?: "Подборка",
+            desc = desc.orEmpty(),
+            tag = tag.orEmpty(),
+            count = count ?: items.size,
+            cover = cover?.takeIf { it.isNotBlank() },
+            items = items.mapNotNull { it.toModel() },
+        )
+    }
+
+    /** Circular artist chip; a row without a name is not renderable. */
+    @JsonClass(generateAdapter = false)
+    private data class ArtistChipDto(
+        val name: String? = null,
+        val thumbnail: String? = null,
+    ) {
+        fun toModel(): MusicArtistChip? {
+            val name = name?.takeIf { it.isNotBlank() } ?: return null
+            return MusicArtistChip(name, thumbnail?.takeIf { it.isNotBlank() })
+        }
+    }
 
     @JsonClass(generateAdapter = false)
     private data class ShelfPageDto(

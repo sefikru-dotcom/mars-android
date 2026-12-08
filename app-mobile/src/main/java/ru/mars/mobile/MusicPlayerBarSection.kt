@@ -252,7 +252,7 @@ internal fun MusicActivity.renderPlayerState(track: MusicTrack?, isPlaying: Bool
         refreshTrackRows()
         // Keep the queue tab in sync with player state (active track, play/pause,
         // auto-advance): re-render it whenever the queue view is on screen.
-        if (currentTab == MusicTab.QUEUE && isResultsReady()) renderQueue()
+        if (currentScreen == MusicScreen.LIBRARY && librarySection == MusicLibrarySection.QUEUE && isResultsReady()) renderQueue()
         recordPlayedTrack(track)
         track?.thumbnail?.let {
             artwork.visibility = View.VISIBLE
