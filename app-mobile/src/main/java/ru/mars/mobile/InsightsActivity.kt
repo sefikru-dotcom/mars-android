@@ -609,6 +609,8 @@ class InsightsActivity : ComponentActivity() {
             typeface = Typeface.MONOSPACE
             setTextColor(MarsTheme.TEXT_EM)
             setTextIsSelectable(true)
+            maxLines = 6
+            ellipsize = TextUtils.TruncateAt.END
             val h = MarsTheme.dp(this@InsightsActivity, 10)
             val v = MarsTheme.dp(this@InsightsActivity, 5)
             background = MarsTheme.card(this@InsightsActivity, MarsTheme.BOT_CARD, radiusDp = 8, strokeColor = MarsTheme.CODE_BORDER)

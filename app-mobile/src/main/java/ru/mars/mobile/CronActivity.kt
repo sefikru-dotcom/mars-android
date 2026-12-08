@@ -151,6 +151,8 @@ class CronActivity : ComponentActivity() {
             val nameView = TextView(this).apply {
                 text = job.name
                 textSize = 16f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(MarsTheme.TEXT_STRONG)
             }
@@ -172,6 +174,8 @@ class CronActivity : ComponentActivity() {
             val subView = TextView(this).apply {
                 text = "Расписание: $scheduleText$modelText"
                 textSize = 12.5f
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setPadding(0, dp(4), 0, 0)
             }
@@ -223,6 +227,7 @@ class CronActivity : ComponentActivity() {
     private fun cardAction(label: String, onClick: () -> Unit): Button =
         MarsDialog.quietButton(this, label, onClick = onClick).apply {
             textSize = 12f
+            minimumHeight = MarsTheme.dp(context, 48)
             setPadding(dp(10), dp(6), dp(10), dp(6))
         }
 

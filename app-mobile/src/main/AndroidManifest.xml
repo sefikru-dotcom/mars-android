@@ -101,6 +101,7 @@
             </intent-filter>
         </service>
         <activity android:name=".ProjectsActivity" />
+        <activity android:name=".ProjectsDetailActivity" />
         <activity android:name=".MemoryActivity" />
         <activity android:name=".SkillsActivity" />
         <activity android:name=".TodosActivity" />

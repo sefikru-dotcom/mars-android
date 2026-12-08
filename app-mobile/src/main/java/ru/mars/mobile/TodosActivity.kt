@@ -307,6 +307,7 @@ class TodosActivity : ComponentActivity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = MarsTheme.dp(context, 48)
                 background = MarsTheme.card(
                     this@TodosActivity,
                     if (inProgress) MarsTheme.SURFACE_CARD else MarsTheme.SURFACE,
@@ -328,6 +329,8 @@ class TodosActivity : ComponentActivity() {
 
             val textView = TextView(this).apply {
                 textSize = 14f
+                maxLines = 3
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setLineSpacing(dp(2).toFloat(), 1f)
                 if (isDone) {
                     val ssb = SpannableStringBuilder(item.content)
@@ -350,8 +353,10 @@ class TodosActivity : ComponentActivity() {
                     else -> "Ожидает"
                 }
                 textSize = 11f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(if (inProgress) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
-                setPadding(dp(6), dp(2), dp(6), dp(2))
+                setPadding(dp(6), dp(6), dp(6), dp(6))
                 background = MarsTheme.pill(this@TodosActivity, MarsTheme.SURFACE_0, strokeColor = 0)
             }
             card.addView(badge, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })

@@ -8,11 +8,9 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -31,48 +29,60 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Экран «Проекты»: метрики хостов и сервисов. Волна 3 — общий shell разделов
- * [SectionScaffold] (safe-area, заголовок, «Назад», спиннер, «Обновить»);
- * офлайн-кэш и статусная семантика экрана сохранены без изменений: мгновенный
- * показ свежего снимка (24 ч) с бейджем возраста, сбой сети НЕ затирает
- * показанный кэш (бейдж + ненавязчивый баннер), без годного снимка — честный
- * фолбэк [MarsProjects] с offline-строкой ([OfflineCacheUiPolicy]).
+ * «Проекты» — хаб управления, а не одна лента карточек.
  *
- * Список проектов — живой: секция «Проекты» (первая на экране) рисуется из
- * `GET /api/projects` (device Bearer), при сбое сети — из офлайн-снимка с бейджем
- * возраста, и только когда нет ни сети, ни пригодного снимка — из вшитого
- * [MarsProjects.all] (окончательный фолбэк, предупреждающий бейдж). Источник
- * выбирает чистая [ProjectsListPolicy]; лестницу «сеть -> кэш -> нет данных» —
- * [ProjectsFeedLoader]. Метрики хостов/сервисов остаются прежними и независимыми:
- * свой контейнер [list], своя периодичность, свой офлайн-кэш.
+ * Экран собран из трёх рабочих вкладок ([ProjectsTab]) на общем shell разделов
+ * ([SectionScaffold]): 3D-обои Марса, safe-area и шапка остаются едиными со
+ * всем приложением.
+ * - **Обзор** ([ProjectsOverviewSection]): сводка здоровья, «требует
+ *   внимания», закреплённые проекты;
+ * - **Проекты** ([ProjectsCatalogSection]): каталог сервисов и NFC-меток с
+ *   поиском, фильтрами и закреплением;
+ * - **Инфраструктура** ([ProjectsInfraSection]): серверы, VPN, туннели,
+ *   бэкапы, алерты и журнал рестартов.
  *
- * P0-4 (волна 4): каждый хост показывается ПОД СВОИМ именем — Aeza из блока
- * «local», прод 45.129.2.36 из «prod.host» (раньше прод-метрики подписывались
- * чужим именем); мёртвая строка про пинг удалена (сервер поле задержки не
- * отдаёт никогда), вместо неё реальные restarts/http; статус-строка показывает
- * возраст ДАННЫХ по «ts» ответа ([MetricsTimestamp]), а не время запроса.
+ * Данные — один запрос `/dashboard/api/metrics` (тот же, что рисует веб-версию),
+ * разбор — [ProjectsMetricsParser] и [DashboardProjectsParser]. Лестница
+ * «сеть → снимок → вшитый фолбэк» сохранена без изменения семантики: сбой сети
+ * НЕ затирает показанный снимок, а вшитый список остаётся окончательным
+ * фолбэком [ProjectsListPolicy].
+ *
+ * Состояние каталога (запрос, фильтр, закрепление) хранится в prefs и входит в
+ * logout-cleanup ([AuthExitStores]).
  */
 class ProjectsActivity : ComponentActivity() {
+
     private lateinit var scaffold: SectionScaffold.Parts
-    private lateinit var list: LinearLayout
 
-    /** Контейнер живой секции «Проекты» (GET /api/projects): над метриками, независим от них. */
-    private lateinit var projectsBox: LinearLayout
+    /** Контейнер активной вкладки. */
+    private lateinit var tabHost: LinearLayout
 
-    /**
-     * Статус-строка и спиннер общего shell. В shell статус-строка по умолчанию
-     * скрыта — экран метрик показывает её всегда (от «Загрузка метрик…» при
-     * старте до кэш-бейджа и offline-строки), поэтому [buildView] делает её
-     * видимой один раз, а вся прежняя логика записи текста/цвета сохранена.
-     */
+    /** Полоса вкладок «Обзор · Проекты · Инфраструктура». */
+    private lateinit var tabsBar: LinearLayout
+
     private val updated: TextView get() = scaffold.statusLine
     private val progress: View get() = scaffold.progress
 
     private var loading = false
     private var refreshJob: Job? = null
 
-    /** На экране сейчас метрики из кэша (сбой сети их не затирает, лишь добавляет бейдж). */
+    /** На экране сейчас данные из кэша (сбой сети их не затирает, лишь добавляет бейдж). */
     private var cacheShown = false
+
+    /** Активная вкладка хаба. */
+    private var activeTab: ProjectsTab = ProjectsTab.OVERVIEW
+
+    /** Последний разобранный ответ дашборда (null — данных ещё нет). */
+    private var metrics: ParsedMetrics? = null
+
+    /** Проекты из последнего ответа дашборда. */
+    private var dashProjects: List<DashboardProject> = emptyList()
+
+    /** Сколько проектов сейчас на экране (для offline-строки). */
+    private var projectsShown = 0
+
+    /** Состояние каталога: сохраняется между запусками. */
+    private var catalogState = ProjectsCatalogState()
 
     /**
      * Офлайн-кэш сырого JSON метрик (core-network): мгновенный показ при старте,
@@ -87,14 +97,14 @@ class ProjectsActivity : ComponentActivity() {
         )
     }
 
-    /** Последние разобранные проекты из ответа дашборда (null — ответа не было). */
-    private var dashProjects: List<DashboardProject>? = null
-
-    /** Сколько карточек проектов сейчас на экране (для offline-строки метрик). */
-    private var projectsShown = 0
+    /** Хранилище состояния каталога (запрос/фильтр/закрепление). */
+    private val catalogPrefs by lazy {
+        getSharedPreferences(PROJECTS_CATALOG_PREFS, Context.MODE_PRIVATE)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        catalogState = loadCatalogState()
         setContentView(buildView())
         // Один источник: метрики и проекты приходят в одном ответе дашборда.
         showCachedMetrics()
@@ -125,14 +135,13 @@ class ProjectsActivity : ComponentActivity() {
         updated.text = "Загрузка метрик…"
         updated.setTextColor(MarsTheme.TEXT_MUTED)
 
-        projectsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        // Секция живых проектов стоит над метриками в том же ScrollView: safe-area,
-        // отступы и прокрутка остаются у общего shell.
+        tabsBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        tabHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(projectsBox, ViewGroup.LayoutParams(-1, -2))
-            addView(list, ViewGroup.LayoutParams(-1, -2))
+            addView(tabsBar, ViewGroup.LayoutParams(-1, -2))
+            addView(tabHost, ViewGroup.LayoutParams(-1, -2))
         }
         scaffold.content.addView(
             ScrollView(this).apply {
@@ -141,7 +150,80 @@ class ProjectsActivity : ComponentActivity() {
             },
             LinearLayout.LayoutParams(-1, 0, 1f)
         )
+        renderTabs()
         return scaffold.root
+    }
+
+    /** Полоса вкладок: три равные цели, активная подчёркнута акцентом. */
+    private fun renderTabs() {
+        tabsBar.removeAllViews()
+        ProjectsHubPolicy.tabs.forEach { tab ->
+            val selected = tab == activeTab
+            val badge = if (tab == ProjectsTab.PROJECTS) ProjectsHubPolicy.projectsTabBadge(dashProjects) else 0
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                minimumHeight = MarsTheme.dp(this@ProjectsActivity, 48)
+                contentDescription = tab.label + if (badge > 0) ", требуют внимания: $badge" else ""
+                setOnClickListener { selectTab(tab) }
+                setPadding(0, MarsTheme.dp(this@ProjectsActivity, 10), 0, 0)
+            }
+            val labelRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                addView(TextView(this@ProjectsActivity).apply {
+                    text = tab.label
+                    textSize = 14f
+                    typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    setTextColor(if (selected) MarsTheme.TEXT_STRONG else MarsTheme.TEXT_MUTED)
+                })
+                if (badge > 0) {
+                    addView(TextView(this@ProjectsActivity).apply {
+                        text = badge.toString()
+                        textSize = 11f
+                        typeface = Typeface.DEFAULT_BOLD
+                        gravity = Gravity.CENTER
+                        setTextColor(MarsTheme.STATUS_ERROR)
+                        setPadding(MarsTheme.dp(this@ProjectsActivity, 6), 0, MarsTheme.dp(this@ProjectsActivity, 6), 0)
+                        background = MarsTheme.pill(
+                            this@ProjectsActivity,
+                            MarsGradients.withAlpha(MarsTheme.STATUS_ERROR, 0x26),
+                            MarsGradients.withAlpha(MarsTheme.STATUS_ERROR, 0x4d),
+                        )
+                    }, LinearLayout.LayoutParams(-2, MarsTheme.dp(this@ProjectsActivity, 18)).apply {
+                        marginStart = MarsTheme.dp(this@ProjectsActivity, 6)
+                    })
+                }
+            }
+            cell.addView(labelRow)
+            cell.addView(View(this@ProjectsActivity).apply {
+                setBackgroundColor(if (selected) MarsTheme.ACCENT else android.graphics.Color.TRANSPARENT)
+            }, LinearLayout.LayoutParams(-1, MarsTheme.dp(this@ProjectsActivity, 2)).apply {
+                topMargin = MarsTheme.dp(this@ProjectsActivity, 8)
+            })
+            tabsBar.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+    }
+
+    /** Переключение вкладки: только перерисовка, без сети. */
+    private fun selectTab(tab: ProjectsTab) {
+        if (tab == activeTab) return
+        activeTab = tab
+        renderTabs()
+        renderActiveTab()
+    }
+
+    /** Рисует активную вкладку из текущих данных. */
+    private fun renderActiveTab() {
+        tabHost.removeAllViews()
+        val view = when (activeTab) {
+            ProjectsTab.OVERVIEW -> buildOverviewTab()
+            ProjectsTab.PROJECTS -> buildCatalogTab()
+            ProjectsTab.INFRA -> buildInfraTab()
+        }
+        tabHost.addView(view, ViewGroup.LayoutParams(-1, -2))
     }
 
     private fun loadMetrics() {
@@ -173,14 +255,19 @@ class ProjectsActivity : ComponentActivity() {
         render(data)
         // Проекты — из ТОГО ЖЕ ответа: список совпадает с веб-вкладкой «Проекты».
         // Сбой сети ниже отрисует пригодный снимок, а не вшитый список.
-        dashProjects = DashboardProjectsParser.parse(data)
-        renderProjectSection(live = dashProjects, cached = null, savedAtMs = null)
+        dashProjects = renderProjectSection(
+            live = DashboardProjectsParser.parse(data),
+            cached = null,
+            savedAtMs = null,
+        )
+        renderTabs()
+        renderActiveTab()
     }
 
     /**
-     * Сбой сети: если кэш пригоден, показываем снимок проектов и метрик с бейджем
-     * возраста — сбой не затирает то, что уже видел человек. Иначе — честный
-     * фолбэк: проекты из вшитого списка с предупреждающим бейджем.
+     * Сбой сети: если кэш пригоден, показываем снимок с бейджем возраста — сбой
+     * не затирает то, что уже видел человек. Иначе — честный фолбэк: проекты из
+     * вшитого списка с предупреждающим бейджем.
      */
     private fun onFetchFailure() {
         val decision = decisionFor(OfflineFetchState.FAILURE)
@@ -195,12 +282,9 @@ class ProjectsActivity : ComponentActivity() {
         }
         cacheShown = false
         renderFallback()
-        // Проекты: снимка нет — секция честно уходит на вшитый список с
-        // предупреждением, а не остаётся пустой.
-        renderProjectSection(live = null, cached = dashProjects, savedAtMs = offlineCache.getSavedTimestamp())
     }
 
-    /** Мгновенный показ кэшированного JSON метрик при старте экрана (до ответа сети). */
+    /** Мгновенный показ кэшированного JSON при старте экрана (до ответа сети). */
     private fun showCachedMetrics() {
         val decision = decisionFor(OfflineFetchState.PENDING)
         if (!decision.showCachedContent) return
@@ -211,28 +295,35 @@ class ProjectsActivity : ComponentActivity() {
         }
     }
 
-    /** Рендер содержимого из кэша; cacheShown=false, если JSON битый или список пуст. */
+    /** Рендер содержимого из кэша; cacheShown=false, если JSON битый или пустой. */
     private fun renderCachedContent() {
         val json = offlineCache.loadProjectsJson()
         val data = json?.let { runCatching { JSONObject(it) }.getOrNull() }
         if (data == null) {
             cacheShown = false
-            dashProjects = null
             return
         }
         val parsed = ProjectsMetricsParser.parse(data)
-        list.removeAllViews()
-        renderSections(parsed)
-        cacheShown = list.childCount > 0
-        if (!cacheShown) list.removeAllViews()
+        metrics = parsed
         // Проекты живут в том же ответе, что и метрики: снимок даёт список без
         // отдельного запроса — секция показывает его с бейджем возраста.
-        dashProjects = DashboardProjectsParser.parse(data)
-        renderProjectSection(live = null, cached = dashProjects, savedAtMs = offlineCache.getSavedTimestamp())
+        dashProjects = renderProjectSection(
+            live = null,
+            cached = DashboardProjectsParser.parse(data),
+            savedAtMs = offlineCache.getSavedTimestamp(),
+        )
+        cacheShown = parsed.services.isNotEmpty() || dashProjects.isNotEmpty() || parsed.hosts.isNotEmpty()
+        if (!cacheShown) {
+            metrics = null
+            dashProjects = emptyList()
+            return
+        }
+        renderTabs()
+        renderActiveTab()
     }
 
     /**
-     * Рендер секции «Проекты» по решению [ProjectsListPolicy].
+     * Список проектов по решению [ProjectsListPolicy] (через [ProjectsHubPolicy.resolveProjects]).
      *
      * @param live проекты свежего ответа дашборда; null — сети не было/сбой.
      * @param cached проекты последнего снимка; null — снимка нет.
@@ -242,108 +333,20 @@ class ProjectsActivity : ComponentActivity() {
         live: List<DashboardProject>?,
         cached: List<DashboardProject>?,
         savedAtMs: Long?,
-    ) {
-        val liveIsEmpty = live != null && live.isEmpty()
-        val decision = ProjectsListPolicy.decide(
-            // Пустой ЖИВОЙ ответ — честное «проектов нет», а не повод для фолбэка:
-            // политика получает его как валидный список.
-            projects = live,
+    ): List<DashboardProject> {
+        val resolution = ProjectsHubPolicy.resolveProjects(
+            live = live,
+            cached = cached,
             savedAtMs = savedAtMs,
             nowMs = System.currentTimeMillis(),
             staticProjects = MarsProjects.all,
-            cachedProjects = if (liveIsEmpty) null else cached,
         )
-        renderDecision(decision)
+        projectsShown = resolution.projects.size
+        return resolution.projects
     }
 
-    private fun renderDecision(decision: ProjectsListDecision) {
-        projectsBox.removeAllViews()
-        projectsShown = decision.cards.size
-        val card = newSectionCard()
-        card.addView(sectionHeader("Проекты", decision.badgeText, toneColor(decision.tone)))
-        if (decision.cards.isEmpty()) {
-            card.addView(sectionBody("Проектов нет", topPadDp = 8))
-        } else {
-            decision.cards.forEach { card.addView(projectRow(it)) }
-        }
-        projectsBox.addView(card, margin())
-    }
-
-    /**
-     * Строка проекта: имя + бейдж статуса, под ним детали из дашборда и кнопки
-     * взаимодействия. Ссылки открываются во внешнем браузере — это те же адреса,
-     * что веб-дашборд открывает в новых вкладках (клиент гостя и админка).
-     */
-    private fun projectRow(project: ProjectStatus): View {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(10), 0, 0)
-        }
-        val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        line.addView(
-            TextView(this).apply {
-                text = project.name
-                textSize = 15f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(MarsTheme.TEXT_STRONG)
-            },
-            LinearLayout.LayoutParams(0, -2, 1f),
-        )
-        line.addView(
-            statusBadge(
-                project.status,
-                if (project.status in ACTIVE_STATUSES) MarsTheme.STATUS_ONLINE else MarsTheme.TEXT_MUTED,
-            ),
-        )
-        row.addView(line)
-        if (project.description.isNotBlank()) row.addView(sectionBody(project.description, topPadDp = 2))
-        project.details.forEach { detail ->
-            row.addView(sectionBody(detail, topPadDp = 1))
-        }
-
-        // Действия — только по реально отданным сервером адресам: выдуманная
-        // ссылка хуже её отсутствия (то же правило, что у кнопки «Открыть сервис»).
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        if (project.url.isNotBlank() && URL_PATTERN.matches(project.url)) {
-            actions.addView(
-                projectActionButton("Открыть") { openProjectUrl(project.url) },
-                LinearLayout.LayoutParams(0, dp(40), 1f),
-            )
-        }
-        if (project.adminUrl.isNotBlank() && URL_PATTERN.matches(project.adminUrl)) {
-            actions.addView(
-                projectActionButton("Админка") { openProjectUrl(project.adminUrl) },
-                LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(8) },
-            )
-        }
-        if (actions.childCount > 0) {
-            row.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
-        }
-        return row
-    }
-
-    private fun projectActionButton(label: String, onClick: () -> Unit): Button =
-        Button(this).apply {
-            text = label
-            textSize = 13f
-            setTextColor(MarsTheme.TEXT_STRONG)
-            background = MarsTheme.button(
-                this@ProjectsActivity,
-                MarsTheme.SURFACE_SUBTLE,
-                radiusDp = 10,
-                strokeColor = MarsTheme.BORDER,
-            )
-            setOnClickListener { onClick() }
-        }
-
-    /** Открывает адрес проекта во внешнем браузере; битый URL не роняет экран. */
-    private fun openProjectUrl(url: String) {
-        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-            .onFailure { Toast.makeText(this, "Не удалось открыть $url", Toast.LENGTH_SHORT).show() }
-    }
-
-    /** Тон бейджа секции -> цвет темы. */
-    private fun toneColor(tone: ProjectsListTone): Int = when (tone) {
+    /** Тон бейджа секции → цвет темы. */
+    internal fun toneColor(tone: ProjectsListTone): Int = when (tone) {
         ProjectsListTone.OK -> MarsTheme.STATUS_ONLINE
         ProjectsListTone.NEUTRAL -> MarsTheme.TEXT_MUTED
         ProjectsListTone.WARNING -> MarsTheme.STATUS_WARNING
@@ -373,24 +376,14 @@ class ProjectsActivity : ComponentActivity() {
 
     private fun render(data: JSONObject) {
         val parsed = ProjectsMetricsParser.parse(data)
-        list.removeAllViews()
-        renderSections(parsed)
+        metrics = parsed
         val summary = ProjectsSummary.of(parsed.services)
         updated.text = ProjectsSummary.statusLine(summary, freshnessOf(parsed.timestamp))
+        updated.visibility = View.VISIBLE
         updated.setTextColor(if (summary.hasOffline) MarsTheme.STATUS_WARNING else MarsTheme.TEXT_MUTED)
-        if (list.childCount == 0) renderFallback()
-    }
-
-    /** A12: секции полного дашборда в порядке показа; пустые секции не рисуются. */
-    private fun renderSections(parsed: ParsedMetrics) {
-        parsed.hosts.forEach { addHost(it) }
-        parsed.services.forEach { addService(it) }
-        addVpnSection(parsed.vpn)
-        addTunnelsSection(parsed.tunnels)
-        addHostServicesSection(parsed.hostServices, parsed.radarProducts)
-        addAlertsSection(parsed.alerts)
-        addBackupsSection(parsed.backups)
-        addRestartsSection(parsed.restartLog)
+        if (parsed.services.isEmpty() && parsed.hosts.isEmpty() && dashProjects.isEmpty()) {
+            renderFallback()
+        }
     }
 
     /**
@@ -404,258 +397,87 @@ class ProjectsActivity : ComponentActivity() {
     )
 
     private fun renderFallback() {
-        // Вшитый [MarsProjects.all] больше не рисуется здесь: список проектов ведёт своя
-        // секция ([renderProjects]), и статика — лишь её окончательный фолбэк. Метрики
-        // недоступны — говорим об этом честно и называем, сколько проектов на экране.
-        list.removeAllViews()
+        // Вшитый [MarsProjects.all] не рисуется в обход политики: он — окончательный
+        // фолбэк списка проектов, а не содержимое экрана при живых метриках.
         val shown = if (projectsShown > 0) projectsShown else MarsProjects.all.size
         updated.text = ProjectsSummary.offlineLine(shown)
+        updated.visibility = View.VISIBLE
         updated.setTextColor(MarsTheme.STATUS_WARNING)
-    }
-
-    private fun addService(s: ParsedService) {
-        // Детали — только из реально отданных сервером полей (чистая ProjectsSummary):
-        // аптайм/рестарты/HTTP-код проверки; мёртвой ветки про пинг больше нет.
-        val desc = listOf(s.description, ProjectsSummary.serviceDetails(s))
-            .filter { it.isNotBlank() }.joinToString("\n")
-        addCard(s.title, desc, s.url, s.state, s.active)
-    }
-
-    private fun addHost(h: ParsedHost) {
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = MarsTheme.card(this@ProjectsActivity, MarsTheme.SURFACE_CARD, radiusDp = 14)
+        metrics = null
+        if (dashProjects.isEmpty()) {
+            dashProjects = renderProjectSection(live = null, cached = null, savedAtMs = null)
         }
-        val titleRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        titleRow.addView(TextView(this).apply {
-            // Честное имя хоста из парсера: Aeza — из блока local, прод — из prod.host
-            // (P0-4: прод-данные больше не подписываются чужим именем).
-            text = h.title
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(MarsTheme.TEXT_STRONG)
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-
-        titleRow.addView(statusBadge("Онлайн", MarsTheme.STATUS_ONLINE))
-        card.addView(titleRow)
-
-        val lines = ProjectsSummary.hostLines(h)
-        if (lines.isNotBlank()) {
-            val metricsText = TextView(this).apply {
-                text = lines
-                textSize = 13f
-                setTextColor(MarsTheme.TEXT_MUTED)
-                setLineSpacing(dp(3).toFloat(), 1f)
-                setPadding(0, dp(8), 0, 0)
-            }
-            card.addView(metricsText)
-        }
-
-        list.addView(card, margin())
     }
 
-    // --- A12: секции полного дашборда (VPN, туннели, службы хоста, алерты, бэкапы, рестарты) ---
+    // --- Контракт секций: данные и действия ------------------------------------------------
+
+    /** Метрики последнего ответа (null — данных ещё нет или фолбэк). */
+    internal fun hubMetrics(): ParsedMetrics? = metrics
+
+    /** Проекты последнего ответа. */
+    internal fun hubProjects(): List<DashboardProject> = dashProjects
+
+    /** Текущее состояние каталога. */
+    internal fun hubCatalog(): ProjectsCatalogState = catalogState
 
     /**
-     * Компоненты VPN-узла. Метрики его железа (vpn.host) уже рисуются отдельной
-     * карточкой хоста в parsed.hosts. Вердикт «В сети» — по эталонному /dashboard/:
-     * xray И caddy активны. Пустая/отсутствующая секция — карточки нет.
+     * Применяет новое состояние каталога: сохраняет в prefs и перерисовывает
+     * активную вкладку. Сеть не трогает — фильтр работает по уже полученным данным.
      */
-    private fun addVpnSection(vpn: ParsedVpn?) {
-        if (vpn == null || vpn.states.isEmpty()) return
-        val online = ProjectsSummary.vpnOnline(vpn.states)
-        addSectionCard(
-            title = "VPN-узел STV",
-            body = ProjectsSummary.stateLines(vpn.states),
-            badge = if (online) "В сети" to MarsTheme.STATUS_ONLINE else "Сбой" to MarsTheme.STATUS_ERROR,
-        )
+    internal fun applyCatalog(next: ProjectsCatalogState) {
+        val reconciled = ProjectsHubPolicy.reconcilePinned(next.pinned, dashProjects)
+        catalogState = if (reconciled != null) next.copy(pinned = reconciled) else next
+        saveCatalogState(catalogState)
+        renderActiveTab()
     }
 
-    /** Туннели связи: честный бейдж каждому — «Ожидание» (warning) вместо «Онлайн» для offline. */
-    private fun addTunnelsSection(tunnels: List<ParsedTunnel>) {
-        if (tunnels.isEmpty()) return
-        val card = newSectionCard()
-        val online = tunnels.count { it.online }
-        card.addView(sectionHeader(
-            "Туннели связи",
-            "$online из ${tunnels.size}",
-            if (online == tunnels.size) MarsTheme.STATUS_ONLINE else MarsTheme.STATUS_WARNING,
-        ))
-        tunnels.forEach { t ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, dp(10), 0, 0)
+    /** Открывает адрес проекта во внешнем браузере; битый URL не роняет экран. */
+    internal fun openProjectUrl(url: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .onFailure {
+                android.widget.Toast.makeText(this, "Не удалось открыть $url", android.widget.Toast.LENGTH_SHORT).show()
             }
-            val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-            line.addView(TextView(this).apply {
-                text = t.name
-                textSize = 14f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(MarsTheme.TEXT_STRONG)
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            line.addView(statusBadge(
-                if (t.online) "Подключен" else "Ожидание",
-                if (t.online) MarsTheme.STATUS_ONLINE else MarsTheme.STATUS_WARNING,
-            ))
-            row.addView(line)
-            val details = ProjectsSummary.tunnelDetails(t)
-            if (details.isNotBlank()) row.addView(sectionBody(details, topPadDp = 2))
-            card.addView(row)
-        }
-        list.addView(card, margin())
     }
 
-    /** Службы хоста Aeza (local.services) + число товаров прайс-радара (local.radar_products). */
-    private fun addHostServicesSection(states: List<ParsedStateEntry>, radarProducts: Int?) {
-        val body = listOf(
-            ProjectsSummary.stateLines(states).takeIf { it.isNotBlank() },
-            ProjectsSummary.radarLine(radarProducts),
-        ).filterNotNull().joinToString("\n")
-        if (body.isBlank()) return
-        val badge = when {
-            states.isEmpty() -> null
-            states.all { it.active } -> "Онлайн" to MarsTheme.STATUS_ONLINE
-            else -> "${states.count { it.active }} из ${states.size}" to MarsTheme.STATUS_WARNING
-        }
-        addSectionCard("Службы хоста Aeza", body, badge)
+    /** Открывает полноэкранную карточку проекта. */
+    internal fun openProjectDetail(project: DashboardProject) {
+        startActivity(ProjectsDetailActivity.intent(this, project))
     }
 
-    /** Алерты: пустой список — карточки нет; текст подсвечен предупреждением. */
-    private fun addAlertsSection(alerts: List<String>) {
-        if (alerts.isEmpty()) return
-        addSectionCard(
-            title = "Алерты",
-            body = alerts.joinToString("\n"),
-            badge = alerts.size.toString() to MarsTheme.STATUS_WARNING,
-            bodyColor = MarsTheme.STATUS_WARNING,
+    // --- Состояние каталога ----------------------------------------------------------------
+
+    private fun loadCatalogState(): ProjectsCatalogState {
+        val pinned = catalogPrefs.getStringSet(KEY_PINNED, emptySet()).orEmpty()
+        val filter = ProjectsFilter.entries
+            .firstOrNull { it.name == catalogPrefs.getString(KEY_FILTER, null) }
+            ?: ProjectsFilter.ALL
+        return ProjectsCatalogState(
+            query = catalogPrefs.getString(KEY_QUERY, "").orEmpty(),
+            filter = filter,
+            pinned = pinned,
         )
     }
 
-    /** Бэкапы prod-сервера (prod.backups): свежие сверху, не больше четырёх. */
-    private fun addBackupsSection(backups: List<ParsedBackup>) {
-        val body = ProjectsSummary.backupLines(backups)
-        if (body.isBlank()) return
-        addSectionCard("Бэкапы (прод)", body)
+    private fun saveCatalogState(state: ProjectsCatalogState) {
+        catalogPrefs.edit()
+            .putString(KEY_QUERY, state.query)
+            .putString(KEY_FILTER, state.filter.name)
+            .putStringSet(KEY_PINNED, state.pinned)
+            .apply()
     }
 
-    /** Журнал рестартов прод-сервисов (prod.restart_log), дубли схлопнуты в «xN». */
-    private fun addRestartsSection(log: List<ParsedRestart>) {
-        val body = ProjectsSummary.restartLines(log)
-        if (body.isBlank()) return
-        addSectionCard("Журнал рестартов (прод)", body)
-    }
-
-    /** Универсальная карточка секции: заголовок с бейджем + многострочный текст. */
-    private fun addSectionCard(
-        title: String,
-        body: String,
-        badge: Pair<String, Int>? = null,
-        bodyColor: Int = MarsTheme.TEXT_MUTED,
-    ) {
-        val card = newSectionCard()
-        card.addView(sectionHeader(title, badge?.first, badge?.second ?: MarsTheme.TEXT_MUTED))
-        if (body.isNotBlank()) card.addView(sectionBody(body, topPadDp = 8, color = bodyColor))
-        list.addView(card, margin())
-    }
-
-    private fun newSectionCard(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(14), dp(16), dp(14))
-        background = MarsTheme.card(this@ProjectsActivity, MarsTheme.SURFACE_CARD, radiusDp = 14)
-    }
-
-    private fun sectionHeader(title: String, badgeLabel: String? = null, badgeColor: Int = MarsTheme.TEXT_MUTED): LinearLayout =
-        LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(TextView(this@ProjectsActivity).apply {
-                text = title
-                textSize = 17f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(MarsTheme.TEXT_STRONG)
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            if (badgeLabel != null) addView(statusBadge(badgeLabel, badgeColor))
-        }
-
-    private fun sectionBody(text: String, topPadDp: Int, color: Int = MarsTheme.TEXT_MUTED): TextView =
-        TextView(this).apply {
-            this.text = text
-            textSize = 13f
-            setTextColor(color)
-            setLineSpacing(dp(3).toFloat(), 1f)
-            setPadding(0, dp(topPadDp), 0, 0)
-        }
-
-    private fun addCard(title: String, desc: String, url: String, status: String, active: Boolean?) {
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = MarsTheme.card(this@ProjectsActivity, MarsTheme.SURFACE, radiusDp = 14)
-        }
-        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        row.addView(TextView(this).apply {
-            text = title
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(MarsTheme.TEXT_STRONG)
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-
-        val isOnline = active != false
-        row.addView(statusBadge(status, if (isOnline) MarsTheme.STATUS_ONLINE else MarsTheme.STATUS_ERROR))
-        card.addView(row)
-
-        if (desc.isNotBlank()) {
-            card.addView(TextView(this).apply {
-                text = desc
-                textSize = 13f
-                setTextColor(MarsTheme.TEXT_MUTED)
-                setLineSpacing(dp(2).toFloat(), 1f)
-                setPadding(0, dp(6), 0, dp(4))
-            })
-        }
-
-        if (url.isNotBlank() && URL_PATTERN.matches(url)) {
-            val openBtn = Button(this).apply {
-                text = "Открыть сервис"
-                textSize = 13f
-                setTextColor(MarsTheme.TEXT_STRONG)
-                background = MarsTheme.button(this@ProjectsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = 10, strokeColor = MarsTheme.BORDER)
-                setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-            }
-            card.addView(openBtn, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
-        }
-        list.addView(card, margin())
-    }
-
-    /** Status badge: themed circular dot (vector-drawn, not the font `●` glyph) + bold label. */
-    private fun statusBadge(label: String, color: Int): View {
-        val badge = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        badge.addView(
-            MarsTheme.statusDot(this, color),
-            LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(6) }
-        )
-        badge.addView(TextView(this).apply {
-            text = label
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(color)
-        })
-        return badge
-    }
-
-    private fun margin() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
-    private fun dp(v: Int) = MarsTheme.dp(this, v)
     private fun clock() = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
 
     companion object {
         private const val METRICS_URL = "https://marscore.ru/dashboard/api/metrics"
         /** Приватный prefs-файл офлайн-кэша метрик и проектов (входит в logout-cleanup). */
         private const val PROJECTS_OFFLINE_PREFS = "mars_projects_offline"
+        /** Состояние каталога: запрос, фильтр, закреплённые проекты. */
+        internal const val PROJECTS_CATALOG_PREFS = "mars_projects_catalog"
+        private const val KEY_QUERY = "query"
+        private const val KEY_FILTER = "filter"
+        private const val KEY_PINNED = "pinned"
         /** Бейджи, означающие работающий проект (статусы дашборда + вшитый фолбэк). */
         private val ACTIVE_STATUSES = ProjectsListPolicy.ACTIVE_STATUSES
-        private val URL_PATTERN = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
     }
 }

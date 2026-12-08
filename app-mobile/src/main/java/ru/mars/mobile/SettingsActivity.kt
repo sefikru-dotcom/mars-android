@@ -1,8 +1,8 @@
 package ru.mars.mobile
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.app.Dialog
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Build
@@ -106,7 +106,7 @@ class SettingsActivity : ComponentActivity() {
         ).apply {
             setOnClickListener { finish() }
         }
-        header.addView(backBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+        header.addView(backBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
 
         val title = TextView(this).apply {
             text = "Настройки"
@@ -162,7 +162,7 @@ class SettingsActivity : ComponentActivity() {
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener { checkConnection() }
             }
-            addView(recheckBtn, LinearLayout.LayoutParams(-1, dp(40)).apply {
+            addView(recheckBtn, LinearLayout.LayoutParams(-1, dp(44)).apply {
                 setMargins(dp(12), dp(8), dp(12), dp(12))
             })
 
@@ -243,7 +243,7 @@ class SettingsActivity : ComponentActivity() {
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener { clearCache() }
             }
-            addView(clearCacheBtn, LinearLayout.LayoutParams(-1, dp(40)).apply {
+            addView(clearCacheBtn, LinearLayout.LayoutParams(-1, dp(44)).apply {
                 setMargins(dp(12), dp(4), dp(12), dp(12))
             })
         }
@@ -463,12 +463,29 @@ class SettingsActivity : ComponentActivity() {
      * стирается — единственный путь [performLogout]/[LogoutFlow].
      */
     private fun clearCache() {
+        var dialog: Dialog? = null
+        dialog = MarsDialog.show(this) { root ->
+            root.addView(MarsDialog.header(this, "Очистка кэша", null))
+            root.addView(MarsDialog.paragraph(this, "Очистить офлайн-кэш и временные файлы?"))
+            root.addView(
+                MarsDialog.buttonRow(
+                    this,
+                    MarsDialog.quietButton(this, "Отмена") { dialog?.dismiss() },
+                    MarsDialog.primaryButton(this, "Очистить") {
+                        dialog?.dismiss()
+                        doClearCache()
+                    },
+                ),
+            )
+            emptyList()
+        }
+    }
+
+    private fun doClearCache() {
         lifecycleScope.launch(Dispatchers.IO) {
             SettingsCachePolicy.CACHE_PREFS_FILES.forEach { name ->
                 runCatching { AuthExitStores.defaultStore(this@SettingsActivity, name).clearAll() }
             }
-            // Очередь и кэш диалогов живут в SQLite: чистим базу той же кнопкой (одна
-            // транзакция), иначе «очистить кэш» оставлял бы неотправленные сообщения.
             runCatching { OfflineStores.clearAll(this@SettingsActivity) }
             cacheDir.deleteRecursively()
             cacheDir.mkdirs()
@@ -509,12 +526,22 @@ class SettingsActivity : ComponentActivity() {
     }.getOrDefault("Марс")
 
     private fun confirmLogout() {
-        AlertDialog.Builder(this)
-            .setTitle("Выход")
-            .setMessage("Действительно выйти из профиля Марса на этом устройстве?")
-            .setPositiveButton("Выйти") { _, _ -> performLogout() }
-            .setNegativeButton("Отмена", null)
-            .show()
+        var dialog: Dialog? = null
+        dialog = MarsDialog.show(this) { root ->
+            root.addView(MarsDialog.header(this, "Выход", null))
+            root.addView(MarsDialog.paragraph(this, "Действительно выйти из профиля Марса на этом устройстве?"))
+            root.addView(
+                MarsDialog.buttonRow(
+                    this,
+                    MarsDialog.quietButton(this, "Отмена") { dialog?.dismiss() },
+                    MarsDialog.primaryButton(this, "Выйти") {
+                        dialog?.dismiss()
+                        performLogout()
+                    },
+                ),
+            )
+            emptyList()
+        }
     }
 
     /**

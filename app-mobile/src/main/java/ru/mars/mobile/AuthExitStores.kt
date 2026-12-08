@@ -45,6 +45,13 @@ object AuthExitStores {
     const val PROJECTS_OFFLINE_PREFS = "mars_projects_offline"
 
     /**
+     * Состояние каталога проектов (ProjectsActivity): поисковый запрос, фильтр и
+     * закреплённые проекты. Пользовательские предпочтения — стираются на выходе
+     * из аккаунта вместе с остальными приватными prefs.
+     */
+    const val PROJECTS_CATALOG_PREFS = "mars_projects_catalog"
+
+    /**
      * Офлайн-кэш списка проектов (`GET /api/projects`, секция «Проекты» на экране
      * [ProjectsActivity]). Отдельный файл от [PROJECTS_OFFLINE_PREFS]: метрики и список
      * проектов — разные контракты и не должны вытеснять снимки друг друга.
@@ -81,6 +88,7 @@ object AuthExitStores {
         OFFLINE_CACHE_PREFS,
         TODOS_OFFLINE_PREFS,
         PROJECTS_OFFLINE_PREFS,
+        PROJECTS_CATALOG_PREFS,
         PROJECTS_LIST_OFFLINE_PREFS,
         KNOWLEDGE_OFFLINE_PREFS,
         MUSIC_OFFLINE_PREFS,
