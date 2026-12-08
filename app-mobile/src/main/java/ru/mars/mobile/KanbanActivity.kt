@@ -1280,7 +1280,13 @@ class KanbanActivity : ComponentActivity() {
         return !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private fun columnMargin() = LinearLayout.LayoutParams(dp(COLUMN_WIDTH_DP), -1).apply { marginEnd = dp(10) }
+    private fun columnMargin(): LinearLayout.LayoutParams {
+        val screenWidthPx = resources.displayMetrics.widthPixels
+        val density = resources.displayMetrics.density
+        val screenWidthDp = (screenWidthPx / density).toInt()
+        val widthDp = minOf(COLUMN_WIDTH_DP, screenWidthDp - 32).coerceAtLeast(240)
+        return LinearLayout.LayoutParams(dp(widthDp), -1).apply { marginEnd = dp(10) }
+    }
     private fun dp(v: Int) = MarsTheme.dp(this, v)
 
     companion object {
