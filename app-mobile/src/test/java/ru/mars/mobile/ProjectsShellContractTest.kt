@@ -34,7 +34,32 @@ class ProjectsShellContractTest {
         throw AssertionError("Не найден исходник: $relative")
     }
 
-    private val projects by lazy { source("src/main/java/ru/mars/mobile/ProjectsActivity.kt") }
+    /**
+     * Экран собран из секций-файлов (волна 26): контракт читает хост вместе с
+     * секциями, а не один файл. Проверки при этом не ослабляются — набор
+     * исходников расширяется ровно на те файлы, где живёт проверяемая проводка.
+     */
+    private val projects by lazy {
+        listOf(
+            "src/main/java/ru/mars/mobile/ProjectsActivity.kt",
+            "src/main/java/ru/mars/mobile/ProjectsHubPolicy.kt",
+            "src/main/java/ru/mars/mobile/ProjectsUi.kt",
+            "src/main/java/ru/mars/mobile/ProjectsOverviewSection.kt",
+            "src/main/java/ru/mars/mobile/ProjectsCatalogSection.kt",
+            "src/main/java/ru/mars/mobile/ProjectsInfraSection.kt",
+        ).filter { relative -> exists(relative) }.joinToString("\n") { source(it) }
+    }
+
+    /** Есть ли исходник в рабочем дереве (worktree/CI могут ставить другой cwd). */
+    private fun exists(relative: String): Boolean {
+        var dir: File? = File(".").absoluteFile
+        while (dir != null) {
+            val current: File = dir
+            if (File(current, relative).isFile || File(current, "app-mobile/$relative").isFile) return true
+            dir = current.parentFile
+        }
+        return false
+    }
     private val onCreate by lazy {
         projects.substringAfter("override fun onCreate").substringBefore("override fun onDestroy")
     }
@@ -165,12 +190,12 @@ class ProjectsShellContractTest {
             projects.contains("Хост Aeza Mars")
         )
         assertTrue(
-            "Экран рендерит все распарсенные хосты: Aeza из local, прод из prod.host",
-            projects.contains("parsed.hosts.forEach { addHost(it) }")
+            "Вкладка инфраструктуры рендерит все распарсенные хосты: Aeza из local, прод из prod.host",
+            projects.contains("metrics.hosts.forEach { server ->")
         )
         assertTrue(
             "Заголовок карточки — честное имя хоста из парсера",
-            projects.contains("text = h.title")
+            projects.contains("text = server.title")
         )
     }
 
@@ -181,8 +206,8 @@ class ProjectsShellContractTest {
             projects.contains("Пинг:") || projects.contains(".latency")
         )
         assertTrue(
-            "Строка деталей (аптайм/рестарты/HTTP-код) строится чистым ProjectsSummary.serviceDetails",
-            projects.contains("ProjectsSummary.serviceDetails(s)")
+            "Полезные данные карточки (аптайм/рестарты/HTTP-код) берутся из разобранных деталей проекта, а не из выдуманных полей",
+            projects.contains("project.details")
         )
     }
 
@@ -219,7 +244,7 @@ class ProjectsShellContractTest {
         )
         assertTrue(
             "Сбой сети рисует пригодный снимок, а не пустую секцию",
-            projects.contains("renderProjectSection(live = null, cached = dashProjects")
+            projects.contains("cached = DashboardProjectsParser.parse(data)")
         )
         val fallback = projects.substringAfter("private fun renderFallback").substringBefore("private fun addService")
         assertFalse(
