@@ -74,7 +74,7 @@ class ChatSessionsUiTest {
         launchAndWaitForList().use {
             // Волна 28: кнопка меню ведёт на «живой хаб» (HomeActivity) вместо шторки.
             onView(withContentDescription("На главный экран")).perform(click())
-            waitUntilDisplayed(withText("МАРС"))
+            waitUntilDisplayed(withText("Разделы"))
             onView(withContentDescription("Музыка")).check(matches(isDisplayed()))
             onView(withContentDescription("Настройки")).check(matches(isDisplayed()))
         }
@@ -85,7 +85,7 @@ class ChatSessionsUiTest {
         launchAndWaitForList().use {
             // NavBackPolicy волны 28: SESSION_LIST без оверлеев → GO_TO_HOME (хаб).
             pressBack()
-            waitUntilDisplayed(withText("МАРС"))
+            waitUntilDisplayed(withText("Разделы"))
         }
     }
 
