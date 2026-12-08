@@ -1,4 +1,4 @@
-package ru.mars.mobile
+package ru.mars.ui
 
 import kotlin.math.sqrt
 import kotlin.math.tanh

@@ -1,4 +1,4 @@
-package ru.mars.mobile
+package ru.mars.ui
 
 import kotlin.math.PI
 import kotlin.math.cos
@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
  * раскрылось, уехало) с верхней границей [MarsMotion.slowMs], а пульсация —
  * ЦИКЛ. Смешивать их нельзя, иначе «reduce motion» начнёт резать период с
  * 3 s до нуля и точка станет мигать. Гашение в статику выполняется здесь
- * ([modeFor]), где [MotionPolicy.isReducedMotion] выступает одним из условий.
+ * ([modeFor]), где [ReducedMotion.isReducedMotion] выступает одним из условий.
  *
  * Пульсирует ТОЛЬКО альфа ореол-слоя: геометрия, размер и текст не трогаются,
  * иначе перерисовка выходит за границы точки.
@@ -121,7 +121,7 @@ object MarsPulsePolicy {
      * - пульсация выключена вызывающим ([animationsRequested] = false);
      * - системно выключены аниматоры (`ValueAnimator.areAnimatorsEnabled()`);
      * - включён режим экономии батареи;
-     * - сработал «reduce motion» ([MotionPolicy.isReducedMotion]: duration scale 0/NaN/отрицательный).
+     * - сработал «reduce motion» ([ReducedMotion.isReducedMotion]: duration scale 0/NaN/отрицательный).
      *
      * Условия приходят «снаружи», но решение принимается здесь: так escape-hatch
      * покрыт чистым JVM-тестом, а не только поведением на устройстве.
@@ -135,7 +135,7 @@ object MarsPulsePolicy {
         if (!animationsRequested) return PulseMode.STATIC
         if (!animatorsEnabled) return PulseMode.STATIC
         if (powerSaveMode) return PulseMode.STATIC
-        if (MotionPolicy.isReducedMotion(animatorDurationScale)) return PulseMode.STATIC
+        if (ReducedMotion.isReducedMotion(animatorDurationScale)) return PulseMode.STATIC
         return PulseMode.PULSE
     }
 

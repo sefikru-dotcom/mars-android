@@ -44,7 +44,7 @@ object TvMotionPolicy {
      * аниматоров равен 0 («анимации выключены»), отрицателен или не является числом.
      */
     fun isReducedMotion(animatorDurationScale: Float): Boolean =
-        animatorDurationScale.isNaN() || animatorDurationScale <= 0f
+        ru.mars.ui.ReducedMotion.isReducedMotion(animatorDurationScale)
 
     /**
      * Длительность в миллисекундах для [cue]. Возвращает 0 при [reducedMotion] — тогда

@@ -1,5 +1,7 @@
 package ru.mars.mobile
 
+import ru.mars.ui.MarsPulsePolicy
+
 /**
  * Политика показа стартовой заставки: сколько её держать, как долго гасить и
  * пульсировать ли ореол.

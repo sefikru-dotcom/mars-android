@@ -1,5 +1,7 @@
-package ru.mars.mobile
+package ru.mars.ui
 
+import ru.mars.ui.MarsGradients
+import ru.mars.ui.MarsSpaceShaderPolicy
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Canvas
@@ -39,13 +41,13 @@ import kotlin.math.sin
  *
  * Устройство слоя:
  *  - внутри [GLSurfaceView] с ES 3.0 (или ES 2.0, если телефон не умеет 3.0) и полноэкранным
- *    шейдером из [MarsSpaceShaderPolicy] — звёзды, туманность, кометы и Марс считаются целиком
+ *    шейдером из `MarsSpaceShaderPolicy` — звёзды, туманность, кометы и Марс считаются целиком
  *    на GPU, без единого битмапа и без Canvas-оверлея;
  *  - если GL-контекст не поднялся, шейдер не собрался или устройство вообще без OpenGL —
- *    включается Canvas-фоллбэк ([CanvasBackdrop]) с той же палитрой: градиент космоса,
+ *    включается Canvas-фоллбэк (`CanvasBackdrop`) с той же палитрой: градиент космоса,
  *    туманность, звёзды, кометы и планета с атмосферным ореолом;
  *  - кадры выдаёт [Choreographer], а ритм (24 fps в покое, 60 fps при скролле) считает
- *    [MarsSpaceShaderPolicy]; режим `RENDERMODE_WHEN_DIRTY` означает, что без запроса
+ *    `MarsSpaceShaderPolicy`; режим `RENDERMODE_WHEN_DIRTY` означает, что без запроса
  *    кадра GPU не работает вообще;
  *  - режим голосового орба ([setVoiceOrbMode] + [setVoiceState]) превращает ту же заставку в
  *    акустическое гало экрана разговора: газовые облака FBM и центральная рэлеевская корона
@@ -119,7 +121,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
      * осознанно). Пока шейдер получал это число напрямую, неоновая туманность вспыхивала
      * ступенькой каждые 60–100 мс — при 60 кадрах в секунду это читается как рывки, и хуже
      * всего то, что корона планеты в этот момент уже шла плавно (сглаживание уровня живёт в
-     * [OrbMotionPolicy]). Теперь фон догоняет цель по кадрам тем же сглаживанием
+     * `OrbMotionPolicy`). Теперь фон догоняет цель по кадрам тем же сглаживанием
      * ([OrbMotionPolicy.smoothLevel]), и оба индикатора дышат синхронно.
      */
     private var voiceLevelTarget = 0f
@@ -1059,7 +1061,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
          * нет вовсе — рефлексия возвращает «включено», и прод-поведение не меняется.
          */
         private fun spaceBackgroundEnabled(): Boolean = runCatching {
-            Class.forName("ru.mars.mobile.BuildConfig")
+            Class.forName("ru.mars.ui.BuildConfig")
                 .getField("SPACE_BACKGROUND_ENABLED")
                 .getBoolean(null)
         }.getOrDefault(true)

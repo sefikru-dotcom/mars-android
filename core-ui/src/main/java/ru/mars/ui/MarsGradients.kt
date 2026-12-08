@@ -1,4 +1,4 @@
-package ru.mars.mobile
+package ru.mars.ui
 
 /**
  * Obsidian Depth — pure-data gradient & depth system.

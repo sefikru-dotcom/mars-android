@@ -72,5 +72,11 @@ data class VoiceModeState(
     }
 }
 
-/** Четыре роли цвета для орба и подписи фазы. */
-enum class VoiceModeTone { IDLE, LISTENING, THINKING, SPEAKING }
+/**
+ * Четыре роли цвета для орба и подписи фазы.
+ *
+ * Сам enum живёт в общем модуле `core-ui` ([ru.mars.ui.VoiceModeTone]): те же фазы
+ * красит и ТВ-клиент. Здесь — только имя, чтобы 40 существующих мест в mobile
+ * (overlay, presenters, тесты) не пришлось переписывать.
+ */
+typealias VoiceModeTone = ru.mars.ui.VoiceModeTone

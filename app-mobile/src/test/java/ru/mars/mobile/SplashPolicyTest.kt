@@ -1,5 +1,6 @@
 package ru.mars.mobile
 
+import ru.mars.ui.MarsPulsePolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

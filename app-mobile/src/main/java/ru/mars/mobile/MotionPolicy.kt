@@ -1,5 +1,7 @@
 package ru.mars.mobile
 
+import ru.mars.ui.ReducedMotion
+
 /**
  * Pure-JVM policy that maps UI motion events to durations and honors the system
  * "reduce motion" accessibility setting. No Android imports on purpose: the view layer
@@ -42,7 +44,7 @@ object MotionPolicy {
      * ("animations off"), negative, or not a number.
      */
     fun isReducedMotion(animatorDurationScale: Float): Boolean =
-        animatorDurationScale.isNaN() || animatorDurationScale <= 0f
+        ReducedMotion.isReducedMotion(animatorDurationScale)
 
     /**
      * Duration in milliseconds for [event]. Returns 0 when [reducedMotion] is true so

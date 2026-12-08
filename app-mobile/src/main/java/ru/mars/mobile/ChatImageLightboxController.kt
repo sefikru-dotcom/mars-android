@@ -1,5 +1,6 @@
 package ru.mars.mobile
 
+import ru.mars.ui.MarsGradients
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Bitmap

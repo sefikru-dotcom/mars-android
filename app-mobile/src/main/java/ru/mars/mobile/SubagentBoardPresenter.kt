@@ -1,5 +1,6 @@
 package ru.mars.mobile
 
+import ru.mars.ui.MarsGradients
 import ru.mars.network.model.SubagentState
 import ru.mars.network.model.SubagentStatus
 
