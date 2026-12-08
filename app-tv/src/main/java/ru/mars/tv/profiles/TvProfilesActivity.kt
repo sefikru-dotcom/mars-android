@@ -1,5 +1,6 @@
 package ru.mars.tv.profiles
 
+import ru.mars.tv.TvLiveBackground
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -73,6 +74,7 @@ class TvProfilesActivity : AppCompatActivity(), TvProfilesSurface {
             ),
         )
         setContentView(R.layout.activity_tv_profiles)
+        TvLiveBackground.attach(this)
         statusView = findViewById(R.id.statusView)
         loadingGroup = findViewById(R.id.loadingGroup)
         errorGroup = findViewById(R.id.errorGroup)

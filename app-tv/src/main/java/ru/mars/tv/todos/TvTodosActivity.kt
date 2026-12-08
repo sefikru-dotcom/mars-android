@@ -1,5 +1,6 @@
 package ru.mars.tv.todos
 
+import ru.mars.tv.TvLiveBackground
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Bundle
@@ -123,6 +124,7 @@ class TvTodosActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_todos)
+        TvLiveBackground.attach(this)
         store = AndroidKeyStoreCredentialStore(this)
 
         backButton = findViewById(R.id.backButton)

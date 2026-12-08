@@ -35,6 +35,7 @@ class PairingActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.activity_pairing)
+        TvLiveBackground.attach(this)
         passwordInput = findViewById(R.id.passwordInput)
         loginButton = findViewById(R.id.loginButton)
         statusText = findViewById(R.id.pairingStatus)

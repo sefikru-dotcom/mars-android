@@ -1,5 +1,6 @@
 package ru.mars.tv.spaces
 
+import ru.mars.tv.TvLiveBackground
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -109,6 +110,7 @@ class TvSpacesActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_spaces)
+        TvLiveBackground.attach(this)
         store = AndroidKeyStoreCredentialStore(this)
 
         backButton = findViewById(R.id.backButton)

@@ -183,6 +183,7 @@ class TvMusicActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_music)
+        TvLiveBackground.attach(this)
         // Global music transport: audio focus + network wake mode need an application
         // context; playback started from this screen is a good audio citizen.
         TvMusicPlayer.attachContext(this)

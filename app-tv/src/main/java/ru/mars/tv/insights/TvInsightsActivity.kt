@@ -1,5 +1,6 @@
 package ru.mars.tv.insights
 
+import ru.mars.tv.TvLiveBackground
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
@@ -166,6 +167,7 @@ class TvInsightsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_insights)
+        TvLiveBackground.attach(this)
         store = AndroidKeyStoreCredentialStore(this)
 
         backButton = findViewById(R.id.backButton)

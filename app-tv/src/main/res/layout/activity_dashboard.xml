@@ -11,8 +11,13 @@
      при показанном мини-плеере ряды автоматически становятся компактнее).
 
      КАРТОЧКИ: @drawable/bg_card_glass — 72% заливка + 1dp рамка, рубиновый селектор
-     фокуса D-pad (state_focused). Прозрачность не ломает контраст: фон-слой
-     bg_tv_root сам несёт плотный scrim, альфа заливки ниже токена не опускается.
+     фокуса D-pad (state_focused). Прозрачность не ломает контраст: за живым фоном
+     лежит подложка bg_tv_root (TvLiveBackground), и альфа заливки ниже токена
+     не опускается.
+
+     ФОН: layout больше не несёт android:background — сцену рисует общий слой
+     core-ui (TvLiveBackground.attach в DashboardActivity). Непрозрачный JPEG
+     корня перекрыл бы шейдер целиком.
 
      Все размеры — токены res/values/dimens.xml, кегли — только AppText.*.
      Все id и цепочки nextFocus сохранены — их читает DashboardActivity.kt. -->
@@ -23,7 +28,6 @@
     android:paddingEnd="@dimen/tv_screen_pad_h"
     android:paddingTop="@dimen/tv_screen_pad_top"
     android:paddingBottom="@dimen/tv_screen_pad_bottom"
-    android:background="@drawable/bg_tv_root"
     android:clipChildren="false"
     android:clipToPadding="false"
     android:layout_width="match_parent"

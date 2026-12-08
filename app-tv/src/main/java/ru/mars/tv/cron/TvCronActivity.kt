@@ -1,5 +1,6 @@
 package ru.mars.tv.cron
 
+import ru.mars.tv.TvLiveBackground
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -104,6 +105,7 @@ class TvCronActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_cron)
+        TvLiveBackground.attach(this)
         store = AndroidKeyStoreCredentialStore(this)
 
         backButton = findViewById(R.id.backButton)

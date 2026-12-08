@@ -92,6 +92,20 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
     /** Хост попросил паузу ([pauseMotion]): окно может быть ещё видимым, но кадры не нужны. */
     private var hostPaused = false
 
+    /**
+     * Профиль производительности сцены. По умолчанию телефонный; ТВ выставляет
+     * [MarsSpaceShaderPolicy.RenderProfile.TV] через [wrap] — бюджет буфера и ритм
+     * покоя там щадящие, всё остальное (палитра, кривые, геометрия) общее.
+     */
+    var renderProfile: MarsSpaceShaderPolicy.RenderProfile =
+        MarsSpaceShaderPolicy.RenderProfile.PHONE
+        set(value) {
+            if (field == value) return
+            field = value
+            // Смена профиля меняет разрешение буфера — пересчитываем на текущем размере.
+            if (width > 0 && height > 0) onSizeChanged(width, height, width, height)
+        }
+
     private var simTimeSec = MarsSpaceShaderPolicy.STATIC_TIME_SEC
     private var smoothScroll = 0f
     private var rawScrollPx = 0
@@ -415,7 +429,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val scale = MarsSpaceShaderPolicy.renderScale(w, h)
+        val scale = MarsSpaceShaderPolicy.renderScale(w, h, renderProfile)
         val bufferWidth = max(1, (w * scale).toInt())
         val bufferHeight = max(1, (h * scale).toInt())
         // Уменьшённый буфер растягивается на весь вью билинейно — газ этого не замечает.
@@ -447,7 +461,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
         // Голосовой орб — такая же «живая» сцена, как скролл: неоновая туманность обязана
         // обновляться каждый vsync, иначе свечение в такт речи шло бы рывками 24 кадра.
         val fast = scrolling || voiceOrbMode
-        if (MarsSpaceShaderPolicy.shouldDrawFrame(lastDrawMs, nowMs, fast)) {
+        if (MarsSpaceShaderPolicy.shouldDrawFrame(lastDrawMs, nowMs, fast, renderProfile)) {
             lastDrawMs = nowMs
             drawFrame(simTimeSec, smoothScroll)
         }
@@ -1093,7 +1107,13 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
          * лежит поверх вторым ребёнком с `MATCH_PARENT`, поэтому вёрстка экрана не меняется.
          */
         @JvmStatic
-        fun wrap(context: Context, contentView: View): FrameLayout {
+        @JvmOverloads
+        fun wrap(
+            context: Context,
+            contentView: View,
+            profile: MarsSpaceShaderPolicy.RenderProfile =
+                MarsSpaceShaderPolicy.RenderProfile.PHONE,
+        ): FrameLayout {
             val existingParent = contentView.parent as? ViewGroup
             if (existingParent is FrameLayout &&
                 existingParent.childCount == 2 &&
@@ -1123,6 +1143,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
             container.clipToPadding = false
 
             val background = MarsSpaceBackgroundView(context)
+            background.renderProfile = profile
             background.isClickable = false
             background.isFocusable = false
             background.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

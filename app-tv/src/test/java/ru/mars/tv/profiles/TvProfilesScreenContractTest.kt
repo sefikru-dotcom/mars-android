@@ -192,7 +192,16 @@ class TvProfilesScreenContractTest {
             assertFalse("Color.parseColor в экране", text.contains("parseColor("))
             assertFalse("именованный цвет Android", Regex("Color\\.(WHITE|BLACK)").containsMatchIn(text))
         }
-        assertTrue("экран берёт фон темы", screenLayout.contains("@drawable/bg_tv_root"))
+        assertTrue(
+            "экран берёт живой фон: TvLiveBackground.attach после setContentView " +
+                "(статичный @drawable/bg_tv_root в layout перекрыл бы шейдер)",
+            activity.contains("TvLiveBackground.attach(this)"),
+        )
+        assertFalse(
+            "layout не должен нести android:background=\"@drawable/bg_tv_root\" — " +
+                "непрозрачный JPEG перекрывает живой фон",
+            screenLayout.contains("android:background=\"@drawable/bg_tv_root\""),
+        )
         assertTrue("карточка берёт фокусный фон темы", cardLayout.contains("@drawable/bg_focus_card"))
         assertTrue("текст карточки — токен палитры", cardLayout.contains("@color/mars_text_strong"))
     }

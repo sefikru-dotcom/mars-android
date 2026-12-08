@@ -69,6 +69,7 @@ class DashboardActivity : AppCompatActivity() {
         ru.mars.tv.push.TvPushTokenSync.syncNow(this)
         ru.mars.tv.push.TvPushNotifications.ensurePostPermission(this)
         setContentView(R.layout.activity_dashboard)
+        TvLiveBackground.attach(this)
         // Resuming the transport from the dashboard toggle needs the application context
         // (audio focus + wake mode live there — same entry the chat/music screens use).
         TvMusicPlayer.attachContext(this)

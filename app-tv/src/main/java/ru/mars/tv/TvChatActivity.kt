@@ -362,6 +362,7 @@ class TvChatActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_chat)
+        TvLiveBackground.attach(this)
         // Global music transport: audio focus + network wake mode need an application
         // context (the header mini player resumes playback through TvMusicPlayer).
         TvMusicPlayer.attachContext(this)

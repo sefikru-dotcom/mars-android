@@ -1,5 +1,6 @@
 package ru.mars.tv.projects
 
+import ru.mars.tv.TvLiveBackground
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -111,6 +112,7 @@ class TvProjectsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_projects)
+        TvLiveBackground.attach(this)
 
         backButton = findViewById(R.id.backButton)
         statusView = findViewById(R.id.statusView)

@@ -2,7 +2,6 @@
 <!-- Root is a FrameLayout: the chat screen plus the «Диалоги» browser overlay on top of it. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:background="@drawable/bg_tv_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
