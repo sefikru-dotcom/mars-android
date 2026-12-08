@@ -53,6 +53,7 @@ class TvLiveBackgroundContractTest {
         "TvMemoryActivity" to "app-tv/src/main/java/ru/mars/tv/memory/TvMemoryActivity.kt",
         "TvSkillsActivity" to "app-tv/src/main/java/ru/mars/tv/skills/TvSkillsActivity.kt",
         "PairingActivity" to "app-tv/src/main/java/ru/mars/tv/PairingActivity.kt",
+        "TvSettingsActivity" to "app-tv/src/main/java/ru/mars/tv/TvSettingsActivity.kt",
     )
 
     @Test

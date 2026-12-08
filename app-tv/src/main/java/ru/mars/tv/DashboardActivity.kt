@@ -181,7 +181,9 @@ class DashboardActivity : AppCompatActivity(), TvProjectsSurface {
         findViewById<Button>(R.id.skillsButton).setOnClickListener {
             TvTransitions.start(this, Intent(this, TvSkillsActivity::class.java), reducedMotion)
         }
-        findViewById<Button>(R.id.settingsButton).setOnClickListener { logout() }
+        findViewById<Button>(R.id.settingsButton).setOnClickListener {
+            TvTransitions.start(this, Intent(this, TvSettingsActivity::class.java), reducedMotion)
+        }
         // Карточка статуса ведёт на полный разбор — тот же экран, что и кнопка «Проекты».
         statusCard.setOnClickListener {
             TvTransitions.start(this, Intent(this, TvProjectsActivity::class.java), reducedMotion)
@@ -289,18 +291,6 @@ class DashboardActivity : AppCompatActivity(), TvProjectsSurface {
             if (playing) R.drawable.ic_pause else R.drawable.ic_play, 0, 0, 0)
         nowPlayingToggle.compoundDrawableTintList =
             ContextCompat.getColorStateList(this, R.color.icon_focus_tint)
-    }
-
-    private fun logout() {
-        store.clear()
-        // Logout — не переход внутри приложения: экран входа должен появиться сразу,
-        // без нашего кроссфейда, иначе «выход» выглядит подозрительно мягко.
-        startActivity(
-            Intent(this, PairingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        )
-        finish()
-        @Suppress("DEPRECATION")
-        overridePendingTransition(0, 0)
     }
 
     override fun onDestroy() {

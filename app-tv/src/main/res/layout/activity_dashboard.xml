@@ -379,7 +379,7 @@
 
         <Button
             android:id="@+id/settingsButton"
-            android:text="Выход"
+            android:text="Настройки"
             android:textAppearance="@style/AppText.Title"
             android:textAllCaps="false"
             android:background="@drawable/bg_card_glass"
