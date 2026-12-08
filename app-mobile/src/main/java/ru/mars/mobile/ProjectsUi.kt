@@ -182,7 +182,7 @@ object ProjectsUi {
      * требует сети.
      */
     fun projectIcon(context: Context, title: String, project: DashboardProject, sizeDp: Int = 42): View {
-        val letter = title.trim().firstOrNull()?.uppercase() ?: "•"
+        val letter = title.trim().firstOrNull()?.uppercase() ?: "П"
         val accent = if (!project.healthy) MarsTheme.STATUS_ERROR else {
             if (project.group == ProjectGroup.NFC) MarsTheme.ACCENT else MarsTheme.STATUS_ONLINE
         }
