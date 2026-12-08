@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextUtils
 import android.text.method.LinkMovementMethod
 import android.text.style.BackgroundColorSpan
 import android.text.style.BulletSpan
@@ -81,11 +82,11 @@ class MemoryActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         copyBtn = MarsTheme.circleIconButton(this, R.drawable.ic_copy, "Копировать секцию", bg = MarsTheme.SURFACE, iconTint = MarsTheme.TEXT)
             .apply { setOnClickListener { copyCurrentSection() } }
-        controlsRow.addView(copyBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginStart = dp(8) })
+        controlsRow.addView(copyBtn, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(8) })
         // Правка секции — та же скромная круглая иконка, что copy: минимализм без крупных кнопок.
         editBtn = MarsTheme.circleIconButton(this, R.drawable.ic_edit, "Править секцию", bg = MarsTheme.SURFACE, iconTint = MarsTheme.TEXT)
             .apply { setOnClickListener { openEditor() } }
-        controlsRow.addView(editBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginStart = dp(8) })
+        controlsRow.addView(editBtn, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(8) })
         scaffold.content.addView(controlsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
 
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -201,6 +202,7 @@ class MemoryActivity : ComponentActivity() {
                 typeface = Typeface.MONOSPACE
                 minLines = 8
                 maxLines = 18
+                ellipsize = TextUtils.TruncateAt.END
             }
             root.addView(input)
             val error = MarsDialog.errorStrip(this)
