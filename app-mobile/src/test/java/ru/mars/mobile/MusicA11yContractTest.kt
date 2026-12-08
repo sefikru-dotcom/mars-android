@@ -176,12 +176,15 @@ class MusicA11yContractTest {
     }
 
     @Test fun tabsAnnounceTheActiveTab() {
-        val block = musicSources
-            .substringAfter("fun MusicActivity.updateTabStyles()")
-            .substringBefore("fun MusicActivity.showStatus(")
+        val navBlock = musicSources.substringAfter("fun MusicActivity.updateNavStyles()")
+        val libraryBlock = musicSources.substringAfter("fun MusicActivity.updateLibrarySectionStyles()")
         assertTrue(
-            "Активная вкладка обязана озвучиваться («… — активная вкладка») через политику",
-            block.contains("MusicA11yPolicy.tabDescription("),
+            "Активный экран нижней навигации обязан озвучиваться через политику",
+            navBlock.contains("MusicA11yPolicy.tabDescription("),
+        )
+        assertTrue(
+            "Активный подраздел медиатеки обязан озвучиваться через ту же политику",
+            libraryBlock.contains("MusicA11yPolicy.tabDescription("),
         )
     }
 

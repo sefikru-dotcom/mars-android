@@ -132,7 +132,7 @@ internal fun MusicActivity.onRadioClicked() {
                 if (additions.isEmpty()) "Радио: новых похожих треков нет"
                 else "Радио: +${additions.size} треков в очередь"
             )
-            if (currentTab == MusicTab.QUEUE) renderQueue()
+            if (currentScreen == MusicScreen.LIBRARY && librarySection == MusicLibrarySection.QUEUE) renderQueue()
         }.onFailure {
             showStatus("Радио недоступно — проверьте сеть")
         }
