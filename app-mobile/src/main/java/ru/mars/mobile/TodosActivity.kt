@@ -307,7 +307,7 @@ class TodosActivity : ComponentActivity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = MarsTheme.dp(this, 48)
+                minimumHeight = MarsTheme.dp(context, 48)
                 background = MarsTheme.card(
                     this@TodosActivity,
                     if (inProgress) MarsTheme.SURFACE_CARD else MarsTheme.SURFACE,

@@ -2,6 +2,7 @@ package ru.mars.mobile
 
 import android.content.Context
 import android.content.Intent
+import android.app.Dialog
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Build
@@ -491,6 +492,7 @@ class SettingsActivity : ComponentActivity() {
             ImageLoader.trimMemoryCache()
             MarkdownFormatter.trimCache()
             withContext(Dispatchers.Main) {
+                Toast.makeText(this@SettingsActivity, "Кэш очищен успешно", Toast.LENGTH_SHORT).show()
                 updateCacheSize()
             }
         }

@@ -227,7 +227,7 @@ class CronActivity : ComponentActivity() {
     private fun cardAction(label: String, onClick: () -> Unit): Button =
         MarsDialog.quietButton(this, label, onClick = onClick).apply {
             textSize = 12f
-            minimumHeight = MarsTheme.dp(this, 48)
+            minimumHeight = MarsTheme.dp(context, 48)
             setPadding(dp(10), dp(6), dp(10), dp(6))
         }
 
