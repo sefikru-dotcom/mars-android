@@ -89,7 +89,8 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
         background = null
         setOnClickListener { onTrackRowClicked(index) }
         setOnLongClickListener {
-            if (action == null) promptAddToPlaylist(t)
+            // Wave 24 виток 3: долгий тап открывает нижний лист действий вместо диалога.
+            showTrackActionsWithDefaults(t, index)
             true
         }
     }

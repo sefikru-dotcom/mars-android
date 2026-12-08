@@ -129,6 +129,12 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal lateinit var streamQuality: StreamQualitySettings
     /** Header button for the explicit original/standard/economy picker. */
     internal lateinit var qualityBtn: ImageButton
+    /** Диалог нижнего листа действий трека (null, когда закрыт). */
+    internal var trackActionsDialogField: android.app.Dialog? = null
+    /** Шапка экрана для схлопывания при скролле (wave 24, виток 3). */
+    internal var headerViewField: View? = null
+    /** Подложка под схлопнутой шапкой (появляется при скролле вниз). */
+    internal var headerScrimField: View? = null
     /** In-flight radio fetch; guards against double taps (same debounce as [lyricsJob]). */
     internal var radioJob: Job? = null
     /** In-flight lyrics fetch; the dialog body is updated when it completes. */

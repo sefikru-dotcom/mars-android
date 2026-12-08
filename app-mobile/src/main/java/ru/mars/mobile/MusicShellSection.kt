@@ -27,6 +27,9 @@ internal fun MusicActivity.buildView(): View {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(MarsTheme.SCREEN_VEIL)
         setPadding(dp(16), dp(16), dp(16), dp(12))
+        // Wave 24 виток 3: обрезка по границам — схлопнутая шапка уходит за верх экрана.
+        clipToPadding = true
+        clipChildren = true
     }
 
     ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
@@ -35,8 +38,20 @@ internal fun MusicActivity.buildView(): View {
         insets
     }
 
-    // Header
-    root.addView(buildHeader())
+    // Collapsible header area (wave 24 виток 3): шапка + подложка, уезжающие при скролле.
+    val headerArea = FrameLayout(this).apply {
+        // Полупрозрачная подложка под схлопнутой шапкой (прозрачность включает скролл-слушатель)
+        val scrim = View(this@buildView).apply {
+            setBackgroundColor(MarsTheme.SURFACE)
+            alpha = 0f
+        }
+        addView(scrim, FrameLayout.LayoutParams(-1, -1))
+        val header = buildHeader()
+        addView(header, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        headerViewField = header
+        headerScrimField = scrim
+    }
+    root.addView(headerArea, LinearLayout.LayoutParams(-1, -2))
 
     // Tabs: «Главная» / «Медиатека» — два больших сегмента вместо семи пилюль
     // (wave 24). Поиск живёт в отдельной строке ниже и перекрывает оба раздела.
@@ -92,6 +107,9 @@ internal fun MusicActivity.buildView(): View {
         addView(historyOverlay, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
     }
     root.addView(listArea, LinearLayout.LayoutParams(-1, 0, 1f))
+
+    // Wave 24 виток 3: скролл ленты схлопывает шапку (заголовок уезжает вверх).
+    attachHeaderCollapse(listScroll, headerViewField!!, headerScrimField)
 
     // Bottom Player Bar
     root.addView(buildPlayerBar(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
