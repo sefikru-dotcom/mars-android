@@ -64,12 +64,13 @@ class ChatActivityUiTest {
     }
 
     @Test
-    fun drawer_chatSection_navigatesToDialogsLevel() {
+    fun menuButton_opensHomeHub_andChatTileNavigatesToDialogsLevel() {
         ActivityScenario.launch(ChatActivity::class.java).use {
             waitUntilDisplayed(withText("МАРС"))
-            onView(withContentDescription("Разделы")).perform(click())
+            // Волна 28: кнопка меню в шапке чата ведёт на «живой HAB» (хаб с разделами).
+            onView(withContentDescription("На главный экран")).perform(click())
             waitUntilDisplayed(withContentDescription("Музыка"))
-            // Клик по разделу «Чат» на уровне диалога → корень раздела (список диалогов).
+            // Клик по разделу «Чат» на хабе → корень раздела (список диалогов).
             onView(withContentDescription("Чат")).perform(click())
             waitUntilDisplayed(withText("Диалоги"))
         }
