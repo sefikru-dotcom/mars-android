@@ -206,7 +206,7 @@ class TvMusicActivity : AppCompatActivity() {
         forYouButton = findViewById(R.id.forYouButton)
         playlistsButton = findViewById(R.id.playlistsButton)
         historyButton = findViewById(R.id.historyButton)
-        backButton.setOnClickListener { finish() }
+        backButton.setOnClickListener { TvTransitions.finish(this) }
         // Retry repeats the LAST operation of the ACTIVE branch: charts/search and the feed
         // are the screen controller's, playlists and history belong to the library
         // controller — «Повторить» under «Плейлисты» must never reload the charts.

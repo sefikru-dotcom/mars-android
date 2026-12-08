@@ -149,42 +149,42 @@ class DashboardActivity : AppCompatActivity(), TvProjectsSurface {
 
     private fun wireNavigation() {
         findViewById<Button>(R.id.chatButton).setOnClickListener {
-            startActivity(Intent(this, TvChatActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvChatActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.projectsButton).setOnClickListener {
-            startActivity(Intent(this, TvProjectsActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvProjectsActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.todosButton).setOnClickListener {
-            startActivity(Intent(this, TvTodosActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvTodosActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.musicButton).setOnClickListener {
-            startActivity(Intent(this, TvMusicActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvMusicActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.cronButton).setOnClickListener {
-            startActivity(Intent(this, TvCronActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvCronActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.kanbanButton).setOnClickListener {
-            startActivity(Intent(this, TvKanbanActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvKanbanActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.insightsButton).setOnClickListener {
-            startActivity(Intent(this, TvInsightsActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvInsightsActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.spacesButton).setOnClickListener {
-            startActivity(Intent(this, TvSpacesActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvSpacesActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.profilesButton).setOnClickListener {
-            startActivity(Intent(this, TvProfilesActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvProfilesActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.memoryButton).setOnClickListener {
-            startActivity(Intent(this, TvMemoryActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvMemoryActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.skillsButton).setOnClickListener {
-            startActivity(Intent(this, TvSkillsActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvSkillsActivity::class.java), reducedMotion)
         }
         findViewById<Button>(R.id.settingsButton).setOnClickListener { logout() }
         // Карточка статуса ведёт на полный разбор — тот же экран, что и кнопка «Проекты».
         statusCard.setOnClickListener {
-            startActivity(Intent(this, TvProjectsActivity::class.java))
+            TvTransitions.start(this, Intent(this, TvProjectsActivity::class.java), reducedMotion)
         }
     }
 
@@ -293,8 +293,14 @@ class DashboardActivity : AppCompatActivity(), TvProjectsSurface {
 
     private fun logout() {
         store.clear()
-        startActivity(Intent(this, PairingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        // Logout — не переход внутри приложения: экран входа должен появиться сразу,
+        // без нашего кроссфейда, иначе «выход» выглядит подозрительно мягко.
+        startActivity(
+            Intent(this, PairingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        )
         finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
     }
 
     override fun onDestroy() {

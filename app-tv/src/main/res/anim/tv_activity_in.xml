@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Вход экрана: мягкое проявление без сдвига и масштаба.
+
+    Почему кроссфейд, а не «slide/push»: телевизор смотрят с дивана, и любой сдвиг
+    на 1080p читается как рывок камеры — особенно при частых переходах между
+    разделами через D-pad. Кроссфейд объясняет смену контекста и не двигает мир.
+
+    200 мс совпадают с TvMotionTokens.baseMs: длительность в анимации окна не может
+    быть короче системного минимума восприятия и не должна длиннее slowMs (300 ms),
+    иначе переход начинает «плыть» на медленном SoC.
+-->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="200"
+    android:fromAlpha="0.0"
+    android:toAlpha="1.0"
+    android:interpolator="@android:anim/decelerate_interpolator" />

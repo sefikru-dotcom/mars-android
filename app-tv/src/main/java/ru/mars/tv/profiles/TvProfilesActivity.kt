@@ -1,5 +1,6 @@
 package ru.mars.tv.profiles
 
+import ru.mars.tv.TvTransitions
 import ru.mars.tv.TvLiveBackground
 import android.content.Intent
 import android.os.Bundle
@@ -84,7 +85,7 @@ class TvProfilesActivity : AppCompatActivity(), TvProfilesSurface {
         profilesContainer = findViewById(R.id.profilesContainer)
 
         val back = findViewById<Button>(R.id.backButton)
-        back.setOnClickListener { finish() }
+        back.setOnClickListener { TvTransitions.finish(this) }
         val refresh = findViewById<Button>(R.id.refreshButton)
         refresh.setOnClickListener { reload() }
         val retry = findViewById<Button>(R.id.retryButton)

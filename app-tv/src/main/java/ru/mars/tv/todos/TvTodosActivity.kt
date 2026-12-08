@@ -1,5 +1,6 @@
 package ru.mars.tv.todos
 
+import ru.mars.tv.TvTransitions
 import ru.mars.tv.TvLiveBackground
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -144,7 +145,7 @@ class TvTodosActivity : AppCompatActivity() {
             findViewById(R.id.filterPending),
         )
 
-        backButton.setOnClickListener { finish() }
+        backButton.setOnClickListener { TvTransitions.finish(this) }
         refreshButton.setOnClickListener { controller.load() }
         retryButton.setOnClickListener { controller.load() }
         chips.forEachIndexed { index, chip -> chip.setOnClickListener { selectFilter(index) } }

@@ -1,5 +1,6 @@
 package ru.mars.tv.memory
 
+import ru.mars.tv.TvTransitions
 import ru.mars.tv.TvLiveBackground
 import android.os.Bundle
 import android.os.Handler
@@ -137,7 +138,7 @@ class TvMemoryActivity : AppCompatActivity() {
         }
         renderTabs()
 
-        backButton.setOnClickListener { finish() }
+        backButton.setOnClickListener { TvTransitions.finish(this) }
         refreshButton.setOnClickListener { controller.load() }
         retryButton.setOnClickListener { controller.load() }
 

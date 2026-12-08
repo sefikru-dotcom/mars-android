@@ -1,5 +1,6 @@
 package ru.mars.tv.cron
 
+import ru.mars.tv.TvTransitions
 import ru.mars.tv.TvLiveBackground
 import android.os.Bundle
 import android.os.Handler
@@ -124,7 +125,7 @@ class TvCronActivity : AppCompatActivity() {
             findViewById(R.id.filterPaused),
         )
 
-        backButton.setOnClickListener { finish() }
+        backButton.setOnClickListener { TvTransitions.finish(this) }
         refreshButton.setOnClickListener { controller.load() }
         retryButton.setOnClickListener { controller.load() }
         chips.forEachIndexed { index, chip -> chip.setOnClickListener { selectFilter(index) } }

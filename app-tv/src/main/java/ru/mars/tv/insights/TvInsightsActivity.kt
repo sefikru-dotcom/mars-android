@@ -1,5 +1,6 @@
 package ru.mars.tv.insights
 
+import ru.mars.tv.TvTransitions
 import ru.mars.tv.TvLiveBackground
 import android.graphics.Typeface
 import android.os.Bundle
@@ -215,7 +216,7 @@ class TvInsightsActivity : AppCompatActivity() {
         renderChipSelection()
         tabInsights.isSelected = true
 
-        backButton.setOnClickListener { finish() }
+        backButton.setOnClickListener { TvTransitions.finish(this) }
         refreshButton.setOnClickListener { reloadActiveTab() }
         insightsRetryButton.setOnClickListener { controller.loadInsights(currentDays) }
         logsRetryButton.setOnClickListener { controller.loadLogs(currentFile, currentTail) }

@@ -1,5 +1,6 @@
 package ru.mars.tv.skills
 
+import ru.mars.tv.TvTransitions
 import ru.mars.tv.TvLiveBackground
 import android.os.Bundle
 import android.os.Handler
@@ -141,7 +142,7 @@ class TvSkillsActivity : AppCompatActivity() {
         sortButton.text = TvSkillsPolicy.sortLabel(sortMode)
         sortButton.setOnClickListener { toggleSort() }
 
-        backButton.setOnClickListener { finish() }
+        backButton.setOnClickListener { TvTransitions.finish(this) }
         refreshButton.setOnClickListener { controller.load() }
         retryButton.setOnClickListener { controller.load() }
 

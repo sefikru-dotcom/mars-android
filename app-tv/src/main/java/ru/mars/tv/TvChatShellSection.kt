@@ -152,7 +152,7 @@ internal fun TvChatActivity.bindChatViews() {
     quickChipsScroll = findViewById(R.id.quickChipsScroll)
     modelButton = findViewById(R.id.modelButton)
     reasoningButton = findViewById(R.id.reasoningButton)
-    back.setOnClickListener { finish() }
+    back.setOnClickListener { TvTransitions.finish(this) }
     newChat.setOnClickListener { startNewChat() }
     sessionsButton.setOnClickListener { openSessionBrowser() }
     closeSessions.setOnClickListener { closeSessionBrowser() }

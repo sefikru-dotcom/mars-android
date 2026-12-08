@@ -1,5 +1,6 @@
 package ru.mars.tv.kanban
 
+import ru.mars.tv.TvTransitions
 import ru.mars.tv.TvLiveBackground
 import android.os.Bundle
 import android.os.Handler
@@ -130,7 +131,7 @@ class TvKanbanActivity : AppCompatActivity() {
         val refreshButton = findViewById<Button>(R.id.refreshButton)
         findViewById<TextView>(R.id.noticeText).text = TvKanbanPolicy.NOTICE_READ_ONLY
 
-        backButton.setOnClickListener { finish() }
+        backButton.setOnClickListener { TvTransitions.finish(this) }
         refreshButton.setOnClickListener { controller.load() }
         retryButton.setOnClickListener { controller.load() }
 
