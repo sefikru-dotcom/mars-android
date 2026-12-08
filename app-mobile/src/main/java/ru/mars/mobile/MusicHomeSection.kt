@@ -57,6 +57,13 @@ internal fun MusicActivity.renderHomePage(page: MusicHome) {
     resetList()
     showStatus(null)
 
+    // Wave 24 debug-страховка: пустая главная видна как баг, а не как «ещё грузится» —
+    // сразу пишем в статус, сколько блоков пришло с сервера.
+    showStatus(
+        "Загружено: hero=${if (page.hero != null) 1 else 0}, миксов=${page.folders.size}, " +
+            "артистов=${page.artists.size}, recent=${page.recent.size}, полок=${page.shelves.size}"
+    )
+
     // Hero-баннер
     page.hero?.let { results.addView(heroCard(it), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }) }
 
