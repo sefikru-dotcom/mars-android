@@ -77,6 +77,44 @@ object MarsGradients {
     const val COMPOSER_STROKE = 0xff252d3f.toInt()
     const val COMPOSER_GLOW = 0x142563eb
 
+    // ---- Music wave 24: hero & mood gradients (ruby Mars family) ----
+    /** Hero card: deep ruby glass, top stop (angled). */
+    const val MUSIC_HERO_TOP = 0xcc3d1016.toInt()
+    /** Hero card: darker ruby-maroon bottom stop. */
+    const val MUSIC_HERO_BOTTOM = 0xcc1a0709.toInt()
+    /** Hero hairline: translucent ruby rim. */
+    const val MUSIC_HERO_STROKE = 0x59ef4444.toInt()
+
+    /** Mood tile top: violet-graphite (calm). */
+    const val MOOD_TOP = 0xb32a2f45.toInt()
+    /** Mood tile bottom: deep indigo. */
+    const val MOOD_BOTTOM = 0xb3141226.toInt()
+    /** Mood tile hairline. */
+    const val MOOD_STROKE = 0x40ffffff.toInt()
+
+    /** Music hero banner spec (wave 24). */
+    val MUSIC_HERO = GradientSpec(
+        name = "musicHero",
+        startColor = MUSIC_HERO_TOP,
+        endColor = MUSIC_HERO_BOTTOM,
+        angle = Angle.TL_BR,
+        radiusDp = 20,
+        strokeColor = MUSIC_HERO_STROKE,
+        paddingDp = 14,
+    )
+
+    /** Mood tile spec for the bottom "подборки под настроение" carousel (wave 24). */
+    val MOOD_TILE = GradientSpec(
+        name = "moodTile",
+        startColor = MOOD_TOP,
+        endColor = MOOD_BOTTOM,
+        angle = Angle.TOP_BOTTOM,
+        radiusDp = 16,
+        strokeColor = MOOD_STROKE,
+        paddingDp = 12,
+    )
+
+
     // ---- Status palette (dots & badges) ----
     const val STATUS_ONLINE = 0xff22c55e.toInt()
     const val STATUS_ERROR = 0xffef4444.toInt()

@@ -21,6 +21,7 @@ object MusicHomePolicy {
     const val FOLDERS_TITLE = "Миксы для вас"
     const val ARTISTS_TITLE = "Топ исполнителей"
     const val RECENT_TITLE = "Недавно слушали"
+    const val MOODS_TITLE = "Подборки под настроение"
 
     /** Полки для рендера: пустые пропускаются, остальные идут в серверном порядке. */
     fun visibleShelves(shelves: List<MusicShelf>): List<MusicShelf> =
@@ -72,4 +73,25 @@ object MusicHomePolicy {
         visibleShelves(page.shelves).forEach { addAll(it.items) }
         return queue
     }
+
+    /**
+     * Статический набор «подборок под настроение» для нижней карусели главной
+     * (как в Яндекс Музыке). Тап по плитке — поиск соответствующего запроса.
+     * Список фиксирован: серверные «настроения» пока не приходят в /api/home.
+     */
+    fun moods(): List<MusicMood> = listOf(
+        MusicMood("Бодрое утро", "Энергичные треки на день", "утренняя энергия"),
+        MusicMood("В дороге", "За рулём и в пути", "в дороге музыка"),
+        MusicMood("Тренировка", "Для зала и пробежки", "спорт мотивация"),
+        MusicMood("Вечерний chill", "Спокойный вечер", "chill relax вечер"),
+        MusicMood("Романтика", "Для двоих", "романтическая музыка"),
+        MusicMood("Фокус", "Для работы и учёбы", "концентрация focus"),
+    )
 }
+
+/** Одна плитка настроения в нижней карусели главной. */
+data class MusicMood(
+    val title: String,
+    val subtitle: String,
+    val query: String,
+)

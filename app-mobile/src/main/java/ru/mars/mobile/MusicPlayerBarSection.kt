@@ -21,10 +21,12 @@ import ru.mars.network.model.MusicTrack
  */
 
 internal fun MusicActivity.buildPlayerBar(): View {
+    // Wave 24: мини-плеер — «пилюля» без тяжёлой карточки: полупрозрачное стекло,
+    // тонкая рамка, компактнее паддинги.
     val playerPanel = MusicBarGestureLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_CARD, radiusDp = 18, strokeColor = MarsTheme.BORDER)
-        setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_CARD, radiusDp = 16, strokeColor = MarsTheme.BORDER_SUBTLE)
+        setPadding(dp(10), dp(8), dp(10), dp(8))
     }
 
     val trackRow = LinearLayout(this).apply {
@@ -37,15 +39,15 @@ internal fun MusicActivity.buildPlayerBar(): View {
         background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_SUBTLE, radiusDp = 8)
         clipToOutline = true
     }
-    trackRow.addView(artwork, LinearLayout.LayoutParams(dp(52), dp(52)))
+    trackRow.addView(artwork, LinearLayout.LayoutParams(dp(44), dp(44)))
 
     val info = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(12), 0, dp(8), 0)
+        setPadding(dp(10), 0, dp(6), 0)
     }
     title = TextView(this).apply {
         text = "Ничего не играет"
-        textSize = 15f
+        textSize = 14f
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         isSingleLine = true
@@ -55,13 +57,11 @@ internal fun MusicActivity.buildPlayerBar(): View {
 
     artistView = TextView(this).apply {
         text = "Mars Audio"
-        textSize = 13f
+        textSize = 12f
         setTextColor(MarsTheme.ACCENT_TEXT)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
-        setPadding(0, dp(2), 0, 0)
-        // Переход к исполнителю текущего трека: цвет акцента — единственная
-        // подсказка кликабельности, поэтому он же и в палитре.
+        setPadding(0, dp(1), 0, 0)
         isClickable = true
         isFocusable = true
         setOnClickListener { onArtistClicked(MarsMusicPlayer.currentTrack?.artist) }
@@ -70,35 +70,26 @@ internal fun MusicActivity.buildPlayerBar(): View {
 
     trackRow.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
 
-    // Per-track actions: «Радио» (append similar tracks) and «Текст песни» (lyrics dialog).
-    // Disabled until something is loaded in the player (see updatePlayerActionStates).
-    radioBtn = MarsTheme.circleIconButton(
-        this,
-        R.drawable.ic_radio,
-        "Радио по треку",
-        bg = MarsTheme.SURFACE_SUBTLE,
-        iconTint = MarsTheme.TEXT_MUTED,
-        sizeDp = 34
+    // Per-track actions: ghost-кнопки вместо залитых плашек (wave 24).
+    radioBtn = MarsTheme.ghostIconButton(
+        this, R.drawable.ic_radio, "Радио по треку",
+        iconTint = MarsTheme.TEXT_MUTED, sizeDp = 32,
     ).apply {
         setOnClickListener { onRadioClicked() }
     }
-    trackRow.addView(radioBtn, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(4) })
+    trackRow.addView(radioBtn, LinearLayout.LayoutParams(dp(32), dp(32)))
 
-    lyricsBtn = MarsTheme.circleIconButton(
-        this,
-        R.drawable.ic_lyrics,
-        "Текст песни",
-        bg = MarsTheme.SURFACE_SUBTLE,
-        iconTint = MarsTheme.TEXT_MUTED,
-        sizeDp = 34
+    lyricsBtn = MarsTheme.ghostIconButton(
+        this, R.drawable.ic_lyrics, "Текст песни",
+        iconTint = MarsTheme.TEXT_MUTED, sizeDp = 32,
     ).apply {
         setOnClickListener { onLyricsClicked() }
     }
-    trackRow.addView(lyricsBtn, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(6) })
+    trackRow.addView(lyricsBtn, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(2) })
 
     playerPanel.addView(trackRow)
 
-    // Progress Seek Bar
+    // Progress Seek Bar — тонкий, без подписей времени в мини-режиме (они в фулл-плеере)
     seek = SeekBar(this).apply {
         max = 1
         progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
@@ -106,8 +97,6 @@ internal fun MusicActivity.buildPlayerBar(): View {
         setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(b: SeekBar?, p: Int, u: Boolean) {
                 if (!u) return
-                // During the drag only the time label previews the position; the player
-                // is seeked once on release — no MediaPlayer.seekTo spam mid-gesture.
                 pendingSeekMs = p
                 time.text = "${fmt(p)} / ${fmt(MarsMusicPlayer.duration)}"
             }
@@ -120,89 +109,67 @@ internal fun MusicActivity.buildPlayerBar(): View {
             }
         })
     }
-    playerPanel.addView(seek, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+    playerPanel.addView(seek, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
 
     val timeRow = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
     }
     time = TextView(this).apply {
         text = "00:00 / 00:00"
-        textSize = 11f
+        textSize = 10f
         setTextColor(MarsTheme.TEXT_MUTED)
     }
     timeRow.addView(time, LinearLayout.LayoutParams(0, -2, 1f))
     playerPanel.addView(timeRow)
 
-    // Controls (Shuffle, Previous, Play/Pause, Next, Repeat)
+    // Controls (Shuffle, Previous, Play/Pause, Next, Repeat) — ghost + primary play
     val controls = LinearLayout(this).apply {
         gravity = Gravity.CENTER
-        setPadding(0, dp(4), 0, 0)
+        setPadding(0, dp(2), 0, 0)
     }
 
-    shuffleBtn = MarsTheme.circleIconButton(
-        this,
-        R.drawable.ic_shuffle,
-        MusicA11yPolicy.shuffleAction(shuffleOn = false),
-        bg = MarsTheme.SURFACE_SUBTLE,
-        iconTint = MarsTheme.TEXT_MUTED,
-        sizeDp = 38
+    shuffleBtn = MarsTheme.ghostIconButton(
+        this, R.drawable.ic_shuffle, MusicA11yPolicy.shuffleAction(shuffleOn = false),
+        iconTint = MarsTheme.TEXT_MUTED, sizeDp = 34,
     ).apply {
         setOnClickListener { MarsMusicPlayer.toggleShuffle(); updateQueueIcons() }
     }
-    controls.addView(shuffleBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(8) })
+    controls.addView(shuffleBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginEnd = dp(6) })
 
-    val prevBtn = MarsTheme.circleIconButton(
-        this,
-        R.drawable.ic_skip_prev,
-        "Предыдущий трек",
-        bg = MarsTheme.SURFACE_SUBTLE,
-        iconTint = MarsTheme.TEXT,
-        sizeDp = 42
+    val prevBtn = MarsTheme.ghostIconButton(
+        this, R.drawable.ic_skip_prev, "Предыдущий трек",
+        iconTint = MarsTheme.TEXT, sizeDp = 38,
     ).apply {
         setOnClickListener { MarsMusicPlayer.previous() }
     }
-    controls.addView(prevBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
+    controls.addView(prevBtn, LinearLayout.LayoutParams(dp(38), dp(38)))
 
-    playButton = MarsTheme.circleIconButton(
-        this,
-        R.drawable.ic_play,
-        MusicA11yPolicy.playPauseAction(isPlaying = false),
-        bg = MarsTheme.ACCENT,
-        iconTint = MarsTheme.TEXT_STRONG,
-        sizeDp = 50,
-        strokeColor = 0
+    playButton = MarsTheme.primaryPlayButton(
+        this, R.drawable.ic_play, MusicA11yPolicy.playPauseAction(isPlaying = false), sizeDp = 46,
     ).apply {
         setOnClickListener { MarsMusicPlayer.togglePlay() }
     }
-    val playParams = LinearLayout.LayoutParams(dp(52), dp(52)).apply {
-        marginStart = dp(10)
-        marginEnd = dp(10)
+    val playParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply {
+        marginStart = dp(8)
+        marginEnd = dp(8)
     }
     controls.addView(playButton, playParams)
 
-    val nextBtn = MarsTheme.circleIconButton(
-        this,
-        R.drawable.ic_skip_next,
-        "Следующий трек",
-        bg = MarsTheme.SURFACE_SUBTLE,
-        iconTint = MarsTheme.TEXT,
-        sizeDp = 42
+    val nextBtn = MarsTheme.ghostIconButton(
+        this, R.drawable.ic_skip_next, "Следующий трек",
+        iconTint = MarsTheme.TEXT, sizeDp = 38,
     ).apply {
         setOnClickListener { MarsMusicPlayer.next() }
     }
-    controls.addView(nextBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
+    controls.addView(nextBtn, LinearLayout.LayoutParams(dp(38), dp(38)))
 
-    repeatBtn = MarsTheme.circleIconButton(
-        this,
-        R.drawable.ic_repeat,
-        MusicA11yPolicy.repeatAction(MusicQueueManager.RepeatMode.OFF),
-        bg = MarsTheme.SURFACE_SUBTLE,
-        iconTint = MarsTheme.TEXT_MUTED,
-        sizeDp = 38
+    repeatBtn = MarsTheme.ghostIconButton(
+        this, R.drawable.ic_repeat, MusicA11yPolicy.repeatAction(MusicQueueManager.RepeatMode.OFF),
+        iconTint = MarsTheme.TEXT_MUTED, sizeDp = 34,
     ).apply {
         setOnClickListener { MarsMusicPlayer.cycleRepeatMode(); updateQueueIcons() }
     }
-    controls.addView(repeatBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginStart = dp(8) })
+    controls.addView(repeatBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
 
     playerPanel.addView(controls)
 

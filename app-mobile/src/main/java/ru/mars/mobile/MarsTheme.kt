@@ -306,6 +306,64 @@ object MarsTheme {
     }
 
     /**
+     * Ghost icon button (wave 24): прозрачный круг без заливки и без рамки — только
+     * иконка с ripple. Для второстепенных действий в плотных списках музыки, где
+     * «залитая плашка» каждого контрола визуально спорит с контентом.
+     */
+    fun ghostIconButton(
+        context: Context,
+        drawableRes: Int,
+        contentDesc: String,
+        iconTint: Int = TEXT_MUTED,
+        sizeDp: Int = 36,
+    ): ImageButton {
+        return ImageButton(context).apply {
+            contentDescription = contentDesc
+            val mask = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(TEXT_STRONG)
+            }
+            background = RippleDrawable(ColorStateList.valueOf(RIPPLE), null, mask)
+            setImageDrawable(ContextCompat.getDrawable(context, drawableRes))
+            imageTintList = ColorStateList.valueOf(iconTint)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            val pad = dp(context, 8)
+            setPadding(pad, pad, pad, pad)
+        }
+    }
+
+    /**
+     * Primary round play button: ТЁМНЫЙ ореол с акцентным кольцом и светлой иконкой
+     * (тот же приём, что [sendHaloBackground] в композере) — вместо глухой
+     * красной заливки «как в раскраске».
+     */
+    fun primaryPlayButton(
+        context: Context,
+        drawableRes: Int,
+        contentDesc: String,
+        sizeDp: Int = 48,
+    ): ImageButton {
+        return ImageButton(context).apply {
+            contentDescription = contentDesc
+            val normal = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(SEND_HALO_BG)
+                setStroke(dp(context, 1), SEND_HALO_BORDER)
+            }
+            val mask = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(TEXT_STRONG)
+            }
+            background = RippleDrawable(ColorStateList.valueOf(RIPPLE), normal, mask)
+            setImageDrawable(ContextCompat.getDrawable(context, drawableRes))
+            imageTintList = ColorStateList.valueOf(SEND_STAR_TINT)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            val pad = dp(context, sizeDp / 4)
+            setPadding(pad, pad, pad, pad)
+        }
+    }
+
+    /**
      * Кнопка отправки: овальный ТЁМНЫЙ ореол со звездой внутри (паритет с WebUI
      * `.send-btn`: `rgba(26,16,22,.85)` + рубиновая грань `rgba(239,68,68,.45)`).
      *

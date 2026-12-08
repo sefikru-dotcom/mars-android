@@ -77,6 +77,11 @@ internal fun MusicActivity.renderHomePage(page: MusicHome) {
         results.addView(trackCarousel(recent) { t -> playHomeTrack(recent, t) }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
     }
 
+    // Подборки под настроение — нижняя карусель (как в Яндекс Музыке)
+    val moods = MusicHomePolicy.moods()
+    results.addView(sectionTitle(MusicHomePolicy.MOODS_TITLE))
+    results.addView(moodCarousel(moods), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+
     // Персональные полки вертикальными списками
     val shelves = MusicHomePolicy.visibleShelves(page.shelves)
     shelves.forEach { shelf ->
@@ -119,14 +124,14 @@ private fun MusicActivity.sectionTitle(title: String): TextView = TextView(this)
 }
 
 /**
- * Hero-баннер: большая обложка слева, название/артист и акцентная кнопка play справа,
- * на стеклянной карточке с радиусом 20dp.
+ * Hero-баннер: градиентная рубиновая плашка (MarsGradients.MUSIC_HERO) с большой
+ * обложкой, подписью и ghost-кнопкой play — акцент держит тёмный ореол, а не заливка.
  */
 private fun MusicActivity.heroCard(track: MusicTrack): View {
     val card = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = MarsTheme.card(this@heroCard, MarsTheme.SURFACE_CARD, radiusDp = 20, strokeColor = MarsTheme.BORDER)
+        background = MarsTheme.gradientCard(this@heroCard, MarsGradients.MUSIC_HERO)
         setPadding(dp(14), dp(14), dp(14), dp(14))
         isClickable = true
         isFocusable = true
@@ -138,11 +143,11 @@ private fun MusicActivity.heroCard(track: MusicTrack): View {
     }
     val cover = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@heroCard, MarsTheme.SURFACE_SUBTLE, radiusDp = 14)
+        background = MarsTheme.card(this@heroCard, MarsGradients.withAlpha(MarsTheme.BG, 0x40), radiusDp = 14)
         clipToOutline = true
     }
     track.thumbnail?.takeIf { it.isNotBlank() }?.let { ImageLoader.load(it, cover) }
-    card.addView(cover, LinearLayout.LayoutParams(dp(84), dp(84)))
+    card.addView(cover, LinearLayout.LayoutParams(dp(76), dp(76)))
 
     val info = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -157,7 +162,7 @@ private fun MusicActivity.heroCard(track: MusicTrack): View {
     })
     info.addView(TextView(this).apply {
         text = track.title
-        textSize = 17f
+        textSize = 16f
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         isSingleLine = true
@@ -166,7 +171,7 @@ private fun MusicActivity.heroCard(track: MusicTrack): View {
     })
     info.addView(TextView(this).apply {
         text = "${track.artist} · ${track.duration}"
-        textSize = 13f
+        textSize = 12f
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -174,15 +179,14 @@ private fun MusicActivity.heroCard(track: MusicTrack): View {
     })
     card.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
 
-    val playBtn = MarsTheme.circleIconButton(
-        this, R.drawable.ic_play, "Слушать: ${track.title}",
-        bg = MarsTheme.ACCENT, iconTint = MarsTheme.TEXT_STRONG, sizeDp = 44, strokeColor = 0,
+    val playBtn = MarsTheme.primaryPlayButton(
+        this, R.drawable.ic_play, "Слушать: ${track.title}", sizeDp = 46,
     )
-    card.addView(playBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
+    card.addView(playBtn, LinearLayout.LayoutParams(dp(46), dp(46)))
     return card
 }
 
-/** Горизонтальная карусель папок-миксов: квадратная обложка + тег + название. */
+/** Горизонтальная карусель папок-миксов: компактные плитки 108dp без тяжёлой рамки. */
 private fun MusicActivity.folderCarousel(folders: List<MusicFolder>): View {
     val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     val scroll = HorizontalScrollView(this).apply {
@@ -192,8 +196,8 @@ private fun MusicActivity.folderCarousel(folders: List<MusicFolder>): View {
     folders.forEach { folder ->
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = MarsTheme.card(this@folderCarousel, MarsTheme.SURFACE, radiusDp = 16, strokeColor = MarsTheme.BORDER)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = MarsTheme.card(this@folderCarousel, MarsTheme.SURFACE, radiusDp = 14, strokeColor = MarsTheme.BORDER_SUBTLE)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             isClickable = true
             isFocusable = true
             contentDescription = "Микс: ${folder.title}"
@@ -201,11 +205,11 @@ private fun MusicActivity.folderCarousel(folders: List<MusicFolder>): View {
         }
         val cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = MarsTheme.card(this@folderCarousel, MarsTheme.SURFACE_SUBTLE, radiusDp = 12)
+            background = MarsTheme.card(this@folderCarousel, MarsTheme.SURFACE_SUBTLE, radiusDp = 10)
             clipToOutline = true
         }
         folder.cover?.takeIf { it.isNotBlank() }?.let { ImageLoader.load(it, cover) }
-        card.addView(cover, LinearLayout.LayoutParams(dp(120), dp(120)))
+        card.addView(cover, LinearLayout.LayoutParams(dp(108), dp(108)))
         folder.tag?.let { tag ->
             card.addView(TextView(this).apply {
                 text = tag
@@ -218,21 +222,23 @@ private fun MusicActivity.folderCarousel(folders: List<MusicFolder>): View {
         }
         card.addView(TextView(this).apply {
             text = folder.title
-            textSize = 13f
+            textSize = 12f
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(0, dp(2), 0, 0)
+            maxWidth = dp(108)
         })
         card.addView(TextView(this).apply {
             text = if (folder.count > 0) "${folder.count} треков" else (folder.desc ?: "")
-            textSize = 11f
+            textSize = 10f
             setTextColor(MarsTheme.TEXT_MUTED)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = dp(108)
         })
-        row.addView(card, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(10) })
+        row.addView(card, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
     }
     return scroll
 }
@@ -322,7 +328,52 @@ private fun MusicActivity.trackCarousel(
     return scroll
 }
 
-/** Открытие папки-микса: грузим её треки поиском по id и показываем списком. */
+/**
+ * Нижняя карусель «Подборки под настроение» (wave 24): градиентные плитки
+ * (MarsGradients.MOOD_TILE) с названием настроения; тап — поиск подборки по этому
+ * запросу, как в Яндекс Музыке.
+ */
+private fun MusicActivity.moodCarousel(moods: List<MusicMood>): View {
+    val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+    val scroll = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(row, ViewGroup.LayoutParams(-2, -2))
+    }
+    moods.forEach { mood ->
+        val tile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM
+            background = MarsTheme.gradientCard(this@moodCarousel, MarsGradients.MOOD_TILE)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Подборка: ${mood.title}"
+            setOnClickListener { search(mood.query) }
+        }
+        tile.addView(TextView(this).apply {
+            text = mood.title
+            textSize = 14f
+            setTextColor(MarsTheme.TEXT_STRONG)
+            typeface = Typeface.DEFAULT_BOLD
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = dp(120)
+        })
+        tile.addView(TextView(this).apply {
+            text = mood.subtitle
+            textSize = 11f
+            setTextColor(MarsTheme.TEXT_MUTED)
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(2), 0, 0)
+            maxWidth = dp(120)
+        })
+        row.addView(tile, LinearLayout.LayoutParams(dp(136), dp(76)).apply { marginEnd = dp(8) })
+    }
+    return scroll
+}
+
+/** Открытие папки-микса: грузим её треки поиском по названию и показываем списком. */
 internal fun MusicActivity.openFolder(folder: MusicFolder) {
     showStatus(null)
     showLoading()

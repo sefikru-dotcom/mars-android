@@ -63,7 +63,13 @@ internal fun MusicActivity.showTracks(items: List<MusicTrack>, header: View? = n
     }
 
     items.forEachIndexed { i, t ->
-        results.addView(trackRow(t, i, action), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+        results.addView(trackRow(t, i, action), LinearLayout.LayoutParams(-1, -2))
+        // Разделитель-волосок между строками (кроме последней)
+        if (i < items.size - 1) {
+            results.addView(View(this).apply {
+                setBackgroundColor(MarsTheme.BORDER_SUBTLE)
+            }, LinearLayout.LayoutParams(-1, dp(1)).apply { marginStart = dp(52) })
+        }
     }
 }
 
@@ -75,10 +81,12 @@ internal fun MusicActivity.showTracks(items: List<MusicTrack>, header: View? = n
  * Строка регистрируется в [trackRows], чтобы состояние плеера перекрашивало её живьём.
  */
 internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction? = null): View {
+    // Wave 24: плоская компактная строка без карточки-плашки — прозрачный фон,
+    // разделитель снизу вместо объёмной рамки (как в Яндекс Музыке).
     val row = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(8), dp(8), dp(8))
-        background = MarsTheme.card(this@trackRow, MarsTheme.SURFACE, radiusDp = 12)
+        setPadding(dp(4), dp(7), dp(4), dp(7))
+        background = null
         setOnClickListener { onTrackRowClicked(index) }
         setOnLongClickListener {
             if (action == null) promptAddToPlaylist(t)
@@ -88,22 +96,22 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
 
     val image = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@trackRow, MarsTheme.SURFACE_SUBTLE, radiusDp = 6)
+        background = MarsTheme.card(this@trackRow, MarsTheme.SURFACE_SUBTLE, radiusDp = 8)
         clipToOutline = true
     }
     val thumb = t.thumbnail
     if (!thumb.isNullOrBlank()) {
         ImageLoader.load(thumb, image)
     }
-    row.addView(image, LinearLayout.LayoutParams(dp(44), dp(44)))
+    row.addView(image, LinearLayout.LayoutParams(dp(40), dp(40)))
 
     val trackInfo = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(12), 0, dp(8), 0)
+        setPadding(dp(10), 0, dp(6), 0)
     }
     val titleView = TextView(this).apply {
         text = t.title
-        textSize = 15f
+        textSize = 14f
         setTextColor(MarsTheme.TEXT_STRONG)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -196,59 +204,55 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
     }
     row.addView(trackInfo, LinearLayout.LayoutParams(0, -2, 1f))
 
-    val playTrackBtn = MarsTheme.circleIconButton(
+    val playTrackBtn = MarsTheme.ghostIconButton(
         this,
         R.drawable.ic_play,
         MusicA11yPolicy.ACTION_PLAY,
-        bg = MarsTheme.SURFACE_SUBTLE,
         iconTint = MarsTheme.ACCENT,
-        sizeDp = 34
+        sizeDp = 32
     ).apply {
         setOnClickListener { onTrackRowClicked(index) }
     }
-    row.addView(playTrackBtn, LinearLayout.LayoutParams(dp(34), dp(34)))
+    row.addView(playTrackBtn, LinearLayout.LayoutParams(dp(32), dp(32)))
 
     // Favorite heart: filled+accent when the track is already in favorites
     val isFav = favoriteIds.contains(t.id)
-    val heartBtn = MarsTheme.circleIconButton(
+    val heartBtn = MarsTheme.ghostIconButton(
         this,
         if (isFav) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
         MusicA11yPolicy.heartAction(isFav),
-        bg = MarsTheme.SURFACE_SUBTLE,
         iconTint = if (isFav) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED,
-        sizeDp = 34
+        sizeDp = 32
     ).apply {
         setOnClickListener { onHeartClicked(t, this) }
     }
     heartButtons.getOrPut(t.id) { mutableListOf() }.add(heartBtn)
-    row.addView(heartBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+    row.addView(heartBtn, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(2) })
 
     // Quick add to the playback queue
-    val enqueueBtn = MarsTheme.circleIconButton(
+    val enqueueBtn = MarsTheme.ghostIconButton(
         this,
         R.drawable.ic_playlist_add,
         "В очередь",
-        bg = MarsTheme.SURFACE_SUBTLE,
         iconTint = MarsTheme.TEXT_MUTED,
-        sizeDp = 34
+        sizeDp = 32
     ).apply {
         setOnClickListener { onQueueAddClicked(t) }
     }
-    row.addView(enqueueBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+    row.addView(enqueueBtn, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(2) })
 
     // Playlist drill-down only: «убрать из плейлиста» next to the usual actions.
     action?.let { extra ->
-        val extraBtn = MarsTheme.circleIconButton(
+        val extraBtn = MarsTheme.ghostIconButton(
             this,
             extra.iconRes,
             extra.description,
-            bg = MarsTheme.SURFACE_SUBTLE,
             iconTint = MarsTheme.TEXT_MUTED,
-            sizeDp = 34
+            sizeDp = 32
         ).apply {
             setOnClickListener { extra.onTap(t) }
         }
-        row.addView(extraBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+        row.addView(extraBtn, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(2) })
     }
 
     // Register the row so player state changes can highlight the current track live.
@@ -258,20 +262,34 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
     return row
 }
 
-/** Applies the pure [TrackRowUiState] to a rendered row: accent card, title, play/pause icon. */
+/** Applies the pure [TrackRowUiState] to a rendered row: accent title, play/pause icon, hairline. */
 internal fun MusicActivity.applyTrackRowState(holder: TrackRowHolder) {
     val state = TrackRowUiState.resolve(holder.trackId, MarsMusicPlayer.currentTrack?.id, MarsMusicPlayer.isPlaying)
-    holder.row.background = MarsTheme.card(
-        this,
-        if (state.active) MarsTheme.ACCENT_BG else MarsTheme.SURFACE,
-        radiusDp = 12,
-        strokeColor = if (state.active) MarsTheme.ACCENT else MarsTheme.BORDER,
-    )
+    // Wave 24: активная строка подсвечивается акцентным текстом и тонкой линией
+    // слева, а не заливкой всей карточки (строка теперь плоская, без фона).
+    holder.row.background = if (state.active) {
+        accentRowMarker()
+    } else {
+        null
+    }
     holder.titleView.setTextColor(if (state.active) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_STRONG)
     holder.titleView.typeface = if (state.active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     holder.subtitle.render(active = state.active, playing = MarsMusicPlayer.isPlaying)
     setPlayPauseGlyph(holder.playButton, state.showPauseIcon)
     holder.playButton.contentDescription = MusicA11yPolicy.playPauseAction(state.showPauseIcon)
+}
+
+/** Тонкая акцентная полоса слева у активной строки (4dp, рубин). */
+private fun MusicActivity.accentRowMarker(): android.graphics.drawable.Drawable {
+    val bar = android.graphics.drawable.GradientDrawable().apply {
+        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+        setColor(MarsTheme.ACCENT)
+        cornerRadii = floatArrayOf(0f, 0f, dp(4).toFloat(), dp(4).toFloat(), dp(4).toFloat(), dp(4).toFloat(), 0f, 0f)
+    }
+    val layers = android.graphics.drawable.LayerDrawable(arrayOf(bar))
+    layers.setLayerInset(0, 0, 0, dp(60), 0) // полоса занимает левую часть строки
+    layers.setLayerWidth(0, dp(4))
+    return layers
 }
 
 /** Re-styles every rendered chart/search row from the current player state (UI thread). */
