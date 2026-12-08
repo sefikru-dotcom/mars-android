@@ -27,9 +27,6 @@ internal fun MusicActivity.buildView(): View {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(MarsTheme.SCREEN_VEIL)
         setPadding(dp(16), dp(16), dp(16), dp(12))
-        // Wave 24 виток 3: обрезка по границам — схлопнутая шапка уходит за верх экрана.
-        clipToPadding = true
-        clipChildren = true
     }
 
     ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
@@ -39,6 +36,8 @@ internal fun MusicActivity.buildView(): View {
     }
 
     // Collapsible header area (wave 24 виток 3): шапка + подложка, уезжающие при скролле.
+    // ВАЖНО: headerArea — НЕ обрезаемый FrameLayout в потоке root: translationY шапки
+    // двигает её визуально, но место в потоке остаётся, поэтому лента НЕ прыгает.
     val headerArea = FrameLayout(this).apply {
         // Полупрозрачная подложка под схлопнутой шапкой (прозрачность включает скролл-слушатель)
         val scrim = View(this@buildView).apply {

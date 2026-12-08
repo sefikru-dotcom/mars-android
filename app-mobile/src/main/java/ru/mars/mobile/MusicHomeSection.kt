@@ -39,7 +39,10 @@ internal fun MusicActivity.loadHomePage() {
     job = lifecycleScope.launch {
         val fetched = withContext(Dispatchers.IO) { runCatching { repository.getHomePage() } }
         fetched.onSuccess { page -> renderHomePage(page) }.onFailure {
-            showHomeError()
+            // Диагностика «пустого экрана»: если /api/home упал, пробуем старый чарт —
+            // хоть что-то должно быть на экране, а не пустота.
+            val chart = withContext(Dispatchers.IO) { runCatching { repository.getCharts() } }
+            chart.onSuccess { showTracks(it) }.onFailure { showHomeError() }
         }
     }
 }
