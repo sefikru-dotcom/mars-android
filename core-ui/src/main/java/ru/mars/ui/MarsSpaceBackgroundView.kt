@@ -1069,16 +1069,20 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
         /**
          * Включён ли GL-слой в этой сборке.
          *
-         * Флаг объявлен только у варианта `uiTest` (см. app-mobile/build.gradle.kts) и равен там
-         * `false`: на эмуляторе-раннере программный рендер не успевает, окно теряет фокус и весь
-         * набор Espresso падает не на своём предмете. У debug/release такого поля в `BuildConfig`
-         * нет вовсе — рефлексия возвращает «включено», и прод-поведение не меняется.
+         * Флаг объявлен в СВОЁМ BuildConfig модуля `core-ui` и равен `false` только у
+         * варианта `uiTest`: в эмуляторе-раннере программный swiftshader рисует кадр по
+         * 6-25 секунд, окно не берёт фокус, и весь набор Espresso падает на
+         * RootViewWithoutFocusException вместо проверки вёрстки. Боевые debug/release
+         * объявляют `true` — прод-поведение не меняется.
+         *
+         * Раньше здесь была рефлексия по имени `ru.mars.mobile.BuildConfig`: фон лежал в
+         * модуле приложения, и своего BuildConfig у владельца кода не было. После переезда
+         * в библиотеку рефлексия смотрела в чужой класс, флаг «не находился», и по
+         * умолчанию включался GL — то есть ровно тот дефект, от которого флаг защищал.
+         * Прямое обращение к своему полю делает такую ошибку невозможной на этапе
+         * компиляции.
          */
-        private fun spaceBackgroundEnabled(): Boolean = runCatching {
-            Class.forName("ru.mars.ui.BuildConfig")
-                .getField("SPACE_BACKGROUND_ENABLED")
-                .getBoolean(null)
-        }.getOrDefault(true)
+        private val spaceBackgroundEnabled: Boolean = BuildConfig.SPACE_BACKGROUND_ENABLED
 
         private const val TAG = "MarsSpaceBg"
 
@@ -1126,7 +1130,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
             // программный swiftshader рисует кадр по 6-25 с, окно не берёт фокус, и весь набор
             // Espresso падает на RootViewWithoutFocusException вместо проверки вёрстки.
             // Фон — декор, поэтому и флага хватает. Боевые debug/release флаг не объявляют.
-            if (!spaceBackgroundEnabled()) {
+            if (!spaceBackgroundEnabled) {
                 return FrameLayout(context).apply {
                     clipToPadding = false
                     addView(
