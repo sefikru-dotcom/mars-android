@@ -1,5 +1,6 @@
 package ru.mars.tv.profiles
 
+import ru.mars.tv.TvFocusMemory
 import ru.mars.tv.TvTransitions
 import ru.mars.tv.TvLiveBackground
 import android.content.Intent
@@ -76,6 +77,9 @@ class TvProfilesActivity : AppCompatActivity(), TvProfilesSurface {
         )
         setContentView(R.layout.activity_tv_profiles)
         TvLiveBackground.attach(this)
+        // Позиция D-pad помнится между запусками: возврат на экран ставит курсор туда,
+        // где человек его оставил, а не на «Назад».
+        TvFocusMemory.restore(window.decorView, findViewById(R.id.backButton))
         statusView = findViewById(R.id.statusView)
         loadingGroup = findViewById(R.id.loadingGroup)
         errorGroup = findViewById(R.id.errorGroup)
@@ -101,6 +105,11 @@ class TvProfilesActivity : AppCompatActivity(), TvProfilesSurface {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_SELECTED, selectedIndex)
+    }
+
+    override fun onPause() {
+        TvFocusMemory.save(window.decorView)
+        super.onPause()
     }
 
     override fun onDestroy() {

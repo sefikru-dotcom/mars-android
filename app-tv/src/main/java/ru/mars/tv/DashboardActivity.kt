@@ -142,7 +142,10 @@ class DashboardActivity : AppCompatActivity(), TvProjectsSurface {
             nowPlayingToggle,
             statusCard,
         )
-        findViewById<Button>(R.id.chatButton).requestFocus()
+        // Позиция D-pad помнится между запусками: возврат на дашборд ставит курсор
+        // туда, где человек его оставил, а не на первую кнопку. При первом входе —
+        // «Чат» как точка старта.
+        TvFocusMemory.restore(this.window.decorView, findViewById(R.id.chatButton))
         clock.run()
         setUpMetrics()
     }
@@ -271,6 +274,9 @@ class DashboardActivity : AppCompatActivity(), TvProjectsSurface {
 
     override fun onPause() {
         TvMusicPlayer.onTransportChanged = null
+        // Позиция D-pad сохраняется здесь, а не в onSaveInstanceState: тот нужен для
+        // поворота и не переживает полное закрытие приложения.
+        TvFocusMemory.save(window.decorView)
         super.onPause()
     }
 
