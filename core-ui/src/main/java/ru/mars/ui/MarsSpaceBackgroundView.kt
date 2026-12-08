@@ -1067,22 +1067,19 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
 
     companion object {
         /**
-         * Включён ли GL-слой в этой сборке.
+         * Включён ли GL-слой в этом процессе.
          *
-         * Флаг объявлен в СВОЁМ BuildConfig модуля `core-ui` и равен `false` только у
-         * варианта `uiTest`: в эмуляторе-раннере программный swiftshader рисует кадр по
-         * 6-25 секунд, окно не берёт фокус, и весь набор Espresso падает на
-         * RootViewWithoutFocusException вместо проверки вёрстки. Боевые debug/release
-         * объявляют `true` — прод-поведение не меняется.
+         * Решение принимает чистая [SpaceBackgroundGate] по `packageName`: вариант
+         * приложения для UI-тестов (`applicationIdSuffix = ".uitest"`) идёт без фона,
+         * потому что в эмуляторе-раннере swiftshader рисует кадр по 6-25 секунд и окно
+         * теряет фокус. Боевые debug/release получают фон.
          *
-         * Раньше здесь была рефлексия по имени `ru.mars.mobile.BuildConfig`: фон лежал в
-         * модуле приложения, и своего BuildConfig у владельца кода не было. После переезда
-         * в библиотеку рефлексия смотрела в чужой класс, флаг «не находился», и по
-         * умолчанию включался GL — то есть ровно тот дефект, от которого флаг защищал.
-         * Прямое обращение к своему полю делает такую ошибку невозможной на этапе
-         * компиляции.
+         * Проверка по пакету, а не по флагу в BuildConfig библиотеки: вариант библиотеки
+         * резолвится через matchingFallbacks, и промах в сопоставлении молча включает GL
+         * — этот дефект уже случился один раз, когда слой переехал из модуля приложения.
          */
-        private val spaceBackgroundEnabled: Boolean = BuildConfig.SPACE_BACKGROUND_ENABLED
+        private fun spaceBackgroundEnabled(context: Context): Boolean =
+            SpaceBackgroundGate.shouldRender(context.packageName)
 
         private const val TAG = "MarsSpaceBg"
 
@@ -1130,7 +1127,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
             // программный swiftshader рисует кадр по 6-25 с, окно не берёт фокус, и весь набор
             // Espresso падает на RootViewWithoutFocusException вместо проверки вёрстки.
             // Фон — декор, поэтому и флага хватает. Боевые debug/release флаг не объявляют.
-            if (!spaceBackgroundEnabled) {
+            if (!spaceBackgroundEnabled(context)) {
                 return FrameLayout(context).apply {
                     clipToPadding = false
                     addView(
