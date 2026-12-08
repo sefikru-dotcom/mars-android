@@ -1280,11 +1280,22 @@ class KanbanActivity : ComponentActivity() {
         return !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
+    /**
+     * Ширина колонки доски: не больше [COLUMN_WIDTH_DP], но и не во весь экран.
+     *
+     * Жёсткие 272dp на экране 320–393dp оставляли по краям слишком мало места, и
+     * свайп между колонками не читался: казалось, что доска — это один список.
+     * Оставляем справа полосу шириной [COLUMN_PEEK_DP], чтобы следующая колонка
+     * подглядывала — это и есть подсказка жеста. Минимум [COLUMN_MIN_DP] держит
+     * колонку читаемой на самых узких устройствах.
+     */
     private fun columnMargin(): LinearLayout.LayoutParams {
-        val screenWidthPx = resources.displayMetrics.widthPixels
-        val density = resources.displayMetrics.density
-        val screenWidthDp = (screenWidthPx / density).toInt()
-        val widthDp = minOf(COLUMN_WIDTH_DP, screenWidthDp - 32).coerceAtLeast(240)
+        val metrics = resources.displayMetrics
+        val screenWidthDp = (metrics.widthPixels / metrics.density).toInt()
+        val widthDp = minOf(
+            COLUMN_WIDTH_DP,
+            (screenWidthDp - COLUMN_GUTTER_DP - COLUMN_PEEK_DP).coerceAtLeast(COLUMN_MIN_DP),
+        )
         return LinearLayout.LayoutParams(dp(widthDp), -1).apply { marginEnd = dp(10) }
     }
     private fun dp(v: Int) = MarsTheme.dp(this, v)
@@ -1295,6 +1306,15 @@ class KanbanActivity : ComponentActivity() {
 
         /** Ширина колонки: мобильный канбан — горизонтальный свайп между колонками. */
         const val COLUMN_WIDTH_DP = 272
+
+        /** Минимальная ширина колонки на самых узких экранах — ниже текст рвётся. */
+        const val COLUMN_MIN_DP = 240
+
+        /** Поля экрана слева и справа от колонки. */
+        const val COLUMN_GUTTER_DP = 24
+
+        /** Сколько видно следующей колонки: подсказка свайпа, доска не читается как список. */
+        const val COLUMN_PEEK_DP = 44
 
         /**
          * Публичная точка входа для интегратора (левый бар запускает через
