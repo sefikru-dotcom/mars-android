@@ -38,9 +38,10 @@ internal fun MusicActivity.loadHomePage() {
     showLoading()
     job = lifecycleScope.launch {
         val fetched = withContext(Dispatchers.IO) { runCatching { repository.getHomePage() } }
-        fetched.onSuccess { page -> renderHomePage(page) }.onFailure {
+        fetched.onSuccess { page -> renderHomePage(page) }.onFailure { err ->
             // Диагностика «пустого экрана»: если /api/home упал, пробуем старый чарт —
             // хоть что-то должно быть на экране, а не пустота.
+            showStatus("Главная не загрузилась (${err.message ?: err.javaClass.simpleName}) — показываю чарт")
             val chart = withContext(Dispatchers.IO) { runCatching { repository.getCharts() } }
             chart.onSuccess { showTracks(it) }.onFailure { showHomeError() }
         }

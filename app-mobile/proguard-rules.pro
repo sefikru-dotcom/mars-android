@@ -38,6 +38,12 @@
 -keep class ru.mars.network.model.Playlist { *; }
 -keep class ru.mars.network.model.MusicShelf { *; }
 -keep class ru.mars.network.model.HistoryEntry { *; }
+# Wave 24: новые модели главного экрана — часть того же рефлексионного графа
+# (Moshi + KotlinJsonAdapterFactory в getHomePage). Без keep R8 в release
+# переименует классы/свойства и парсинг молча даст пустые поля.
+-keep class ru.mars.network.model.MusicHome { *; }
+-keep class ru.mars.network.model.MusicFolder { *; }
+-keep class ru.mars.network.model.MusicArtistChip { *; }
 
 # Moshi: аннотации и generic-сигнатуры нужны рефлексионным адаптерам.
 -keep @interface com.squareup.moshi.Json
