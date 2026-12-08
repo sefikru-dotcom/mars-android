@@ -1,5 +1,7 @@
 package ru.mars.mobile
 
+import ru.mars.ui.MarsGradients
+import ru.mars.ui.MarsPulsePolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,13 +24,24 @@ import java.io.File
  */
 class StatusDotPulseContractTest {
 
+    /**
+     * Исходник от текущего каталога вверх. Ищет в ТРЁХ местах, потому что часть общего
+     * визуального слоя вынесена в модуль `core-ui`: файл мог переехать, но проверка
+     * остаётся той же — расширяется только НАБОР путей, ни одно утверждение не слабеет.
+     */
     private fun source(relative: String): String {
         var dir: File? = File(".").absoluteFile
         while (dir != null) {
-            val candidate = File(dir, relative)
-            if (candidate.isFile) return candidate.readText()
-            val nested = File(dir, "app-mobile/$relative")
-            if (nested.isFile) return nested.readText()
+            val candidates = listOf(
+                File(dir, relative),
+                File(dir, "app-mobile/$relative"),
+                // Тот же файл в общем модуле: путь с префиксом модуля в имени.
+                File(dir, relative.replace("/mobile/", "/ui/")),
+                File(dir, "core-ui/" + relative.replace("/mobile/", "/ui/")),
+            )
+            for (candidate in candidates) {
+                if (candidate.isFile) return candidate.readText()
+            }
             dir = dir.parentFile
         }
         throw AssertionError("Не найден исходник: $relative")
@@ -192,8 +205,10 @@ class StatusDotPulseContractTest {
             codeOnly(policy).contains("durationFor")
         )
         assertTrue(
-            "Но reduce motion обязан гасить пульсацию через MotionPolicy",
-            policy.contains("MotionPolicy.isReducedMotion(")
+            "Но reduce motion обязан гасить пульсацию — через ОБЩИЙ ru.mars.ui.ReducedMotion, " +
+                "а не через локальную копию условия: копий было три (mobile, TV, пульсация), " +
+                "и они расходились молча",
+            policy.contains("ReducedMotion.isReducedMotion(")
         )
     }
 

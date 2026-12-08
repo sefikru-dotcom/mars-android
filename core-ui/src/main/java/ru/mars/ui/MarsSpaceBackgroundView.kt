@@ -1,5 +1,7 @@
-package ru.mars.mobile
+package ru.mars.ui
 
+import ru.mars.ui.MarsGradients
+import ru.mars.ui.MarsSpaceShaderPolicy
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Canvas
@@ -39,13 +41,13 @@ import kotlin.math.sin
  *
  * Устройство слоя:
  *  - внутри [GLSurfaceView] с ES 3.0 (или ES 2.0, если телефон не умеет 3.0) и полноэкранным
- *    шейдером из [MarsSpaceShaderPolicy] — звёзды, туманность, кометы и Марс считаются целиком
+ *    шейдером из `MarsSpaceShaderPolicy` — звёзды, туманность, кометы и Марс считаются целиком
  *    на GPU, без единого битмапа и без Canvas-оверлея;
  *  - если GL-контекст не поднялся, шейдер не собрался или устройство вообще без OpenGL —
- *    включается Canvas-фоллбэк ([CanvasBackdrop]) с той же палитрой: градиент космоса,
+ *    включается Canvas-фоллбэк (`CanvasBackdrop`) с той же палитрой: градиент космоса,
  *    туманность, звёзды, кометы и планета с атмосферным ореолом;
  *  - кадры выдаёт [Choreographer], а ритм (24 fps в покое, 60 fps при скролле) считает
- *    [MarsSpaceShaderPolicy]; режим `RENDERMODE_WHEN_DIRTY` означает, что без запроса
+ *    `MarsSpaceShaderPolicy`; режим `RENDERMODE_WHEN_DIRTY` означает, что без запроса
  *    кадра GPU не работает вообще;
  *  - режим голосового орба ([setVoiceOrbMode] + [setVoiceState]) превращает ту же заставку в
  *    акустическое гало экрана разговора: газовые облака FBM и центральная рэлеевская корона
@@ -90,6 +92,20 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
     /** Хост попросил паузу ([pauseMotion]): окно может быть ещё видимым, но кадры не нужны. */
     private var hostPaused = false
 
+    /**
+     * Профиль производительности сцены. По умолчанию телефонный; ТВ выставляет
+     * [MarsSpaceShaderPolicy.RenderProfile.TV] через [wrap] — бюджет буфера и ритм
+     * покоя там щадящие, всё остальное (палитра, кривые, геометрия) общее.
+     */
+    var renderProfile: MarsSpaceShaderPolicy.RenderProfile =
+        MarsSpaceShaderPolicy.RenderProfile.PHONE
+        set(value) {
+            if (field == value) return
+            field = value
+            // Смена профиля меняет разрешение буфера — пересчитываем на текущем размере.
+            if (width > 0 && height > 0) onSizeChanged(width, height, width, height)
+        }
+
     private var simTimeSec = MarsSpaceShaderPolicy.STATIC_TIME_SEC
     private var smoothScroll = 0f
     private var rawScrollPx = 0
@@ -119,7 +135,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
      * осознанно). Пока шейдер получал это число напрямую, неоновая туманность вспыхивала
      * ступенькой каждые 60–100 мс — при 60 кадрах в секунду это читается как рывки, и хуже
      * всего то, что корона планеты в этот момент уже шла плавно (сглаживание уровня живёт в
-     * [OrbMotionPolicy]). Теперь фон догоняет цель по кадрам тем же сглаживанием
+     * `OrbMotionPolicy`). Теперь фон догоняет цель по кадрам тем же сглаживанием
      * ([OrbMotionPolicy.smoothLevel]), и оба индикатора дышат синхронно.
      */
     private var voiceLevelTarget = 0f
@@ -413,7 +429,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val scale = MarsSpaceShaderPolicy.renderScale(w, h)
+        val scale = MarsSpaceShaderPolicy.renderScale(w, h, renderProfile)
         val bufferWidth = max(1, (w * scale).toInt())
         val bufferHeight = max(1, (h * scale).toInt())
         // Уменьшённый буфер растягивается на весь вью билинейно — газ этого не замечает.
@@ -445,7 +461,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
         // Голосовой орб — такая же «живая» сцена, как скролл: неоновая туманность обязана
         // обновляться каждый vsync, иначе свечение в такт речи шло бы рывками 24 кадра.
         val fast = scrolling || voiceOrbMode
-        if (MarsSpaceShaderPolicy.shouldDrawFrame(lastDrawMs, nowMs, fast)) {
+        if (MarsSpaceShaderPolicy.shouldDrawFrame(lastDrawMs, nowMs, fast, renderProfile)) {
             lastDrawMs = nowMs
             drawFrame(simTimeSec, smoothScroll)
         }
@@ -1051,18 +1067,19 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
 
     companion object {
         /**
-         * Включён ли GL-слой в этой сборке.
+         * Включён ли GL-слой в этом процессе.
          *
-         * Флаг объявлен только у варианта `uiTest` (см. app-mobile/build.gradle.kts) и равен там
-         * `false`: на эмуляторе-раннере программный рендер не успевает, окно теряет фокус и весь
-         * набор Espresso падает не на своём предмете. У debug/release такого поля в `BuildConfig`
-         * нет вовсе — рефлексия возвращает «включено», и прод-поведение не меняется.
+         * Решение принимает чистая [SpaceBackgroundGate] по `packageName`: вариант
+         * приложения для UI-тестов (`applicationIdSuffix = ".uitest"`) идёт без фона,
+         * потому что в эмуляторе-раннере swiftshader рисует кадр по 6-25 секунд и окно
+         * теряет фокус. Боевые debug/release получают фон.
+         *
+         * Проверка по пакету, а не по флагу в BuildConfig библиотеки: вариант библиотеки
+         * резолвится через matchingFallbacks, и промах в сопоставлении молча включает GL
+         * — этот дефект уже случился один раз, когда слой переехал из модуля приложения.
          */
-        private fun spaceBackgroundEnabled(): Boolean = runCatching {
-            Class.forName("ru.mars.mobile.BuildConfig")
-                .getField("SPACE_BACKGROUND_ENABLED")
-                .getBoolean(null)
-        }.getOrDefault(true)
+        private fun spaceBackgroundEnabled(context: Context): Boolean =
+            SpaceBackgroundGate.shouldRender(context.packageName)
 
         private const val TAG = "MarsSpaceBg"
 
@@ -1091,7 +1108,13 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
          * лежит поверх вторым ребёнком с `MATCH_PARENT`, поэтому вёрстка экрана не меняется.
          */
         @JvmStatic
-        fun wrap(context: Context, contentView: View): FrameLayout {
+        @JvmOverloads
+        fun wrap(
+            context: Context,
+            contentView: View,
+            profile: MarsSpaceShaderPolicy.RenderProfile =
+                MarsSpaceShaderPolicy.RenderProfile.PHONE,
+        ): FrameLayout {
             val existingParent = contentView.parent as? ViewGroup
             if (existingParent is FrameLayout &&
                 existingParent.childCount == 2 &&
@@ -1104,7 +1127,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
             // программный swiftshader рисует кадр по 6-25 с, окно не берёт фокус, и весь набор
             // Espresso падает на RootViewWithoutFocusException вместо проверки вёрстки.
             // Фон — декор, поэтому и флага хватает. Боевые debug/release флаг не объявляют.
-            if (!spaceBackgroundEnabled()) {
+            if (!spaceBackgroundEnabled(context)) {
                 return FrameLayout(context).apply {
                     clipToPadding = false
                     addView(
@@ -1121,6 +1144,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
             container.clipToPadding = false
 
             val background = MarsSpaceBackgroundView(context)
+            background.renderProfile = profile
             background.isClickable = false
             background.isFocusable = false
             background.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

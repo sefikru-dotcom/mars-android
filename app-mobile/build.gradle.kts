@@ -122,10 +122,14 @@ android {
             // проверяя своё поведение. Фон — визуальный декор; тесты проверяют вёрстку
             // экранов, поэтому вариант для тестов идёт без него. Боевые debug/release не
             // затрагиваются.
-            buildConfigField("boolean", "SPACE_BACKGROUND_ENABLED", "false")
+            // Флаг GL-фона живёт в core-ui (владелец слоя): здесь его объявлять
+            // бессмысленно — фон читает свой BuildConfig, а не приложения.
             // core-network (библиотечный модуль) знает только debug/release:
             // зависимость резолвится в debug-вариант библиотеки.
-            matchingFallbacks += listOf("debug")
+            // core-ui владеет фоновым слоем и объявляет СВОЙ вариант uiTest с
+            // выключенным GL: сначала пробуем его, на debug откатываемся, если
+            // библиотека такого варианта не объявляет.
+            matchingFallbacks += listOf("uiTest", "debug")
         }
     }
 
@@ -155,6 +159,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("androidx.media:media:1.6.0")
     implementation(project(":core-network"))
+    implementation(project(":core-ui"))
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     // Media3/ExoPlayer вместо android.media.MediaPlayer (app-tv/TvMusicPlayer паттерн):
     // MediaPlayer на части устройств уводит AAC-стрим в compressed-offload ветку

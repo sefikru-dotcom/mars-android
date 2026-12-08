@@ -1,5 +1,8 @@
 package ru.mars.tv.cron
 
+import ru.mars.tv.TvFocusMemory
+import ru.mars.tv.TvTransitions
+import ru.mars.tv.TvLiveBackground
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -104,6 +107,10 @@ class TvCronActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_cron)
+        TvLiveBackground.attach(this)
+        // Позиция D-pad помнится между запусками: возврат на экран ставит курсор туда,
+        // где человек его оставил, а не на «Назад».
+        TvFocusMemory.restore(window.decorView, findViewById(R.id.backButton))
         store = AndroidKeyStoreCredentialStore(this)
 
         backButton = findViewById(R.id.backButton)
@@ -122,7 +129,7 @@ class TvCronActivity : AppCompatActivity() {
             findViewById(R.id.filterPaused),
         )
 
-        backButton.setOnClickListener { finish() }
+        backButton.setOnClickListener { TvTransitions.finish(this) }
         refreshButton.setOnClickListener { controller.load() }
         retryButton.setOnClickListener { controller.load() }
         chips.forEachIndexed { index, chip -> chip.setOnClickListener { selectFilter(index) } }
@@ -137,6 +144,11 @@ class TvCronActivity : AppCompatActivity() {
 
         controller.load()
         handler.postDelayed(refreshTick, REFRESH_MS)
+    }
+
+    override fun onPause() {
+        TvFocusMemory.save(window.decorView)
+        super.onPause()
     }
 
     override fun onDestroy() {

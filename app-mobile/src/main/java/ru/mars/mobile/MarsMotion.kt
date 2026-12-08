@@ -1,5 +1,7 @@
 package ru.mars.mobile
 
+import ru.mars.ui.MarsPulsePolicy
+
 /**
  * Motion tokens for the Mars mobile client (pure JVM, no Android classes).
  *

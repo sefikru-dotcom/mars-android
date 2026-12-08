@@ -1,5 +1,6 @@
 package ru.mars.mobile
 
+import ru.mars.ui.MarsGradients
 import android.graphics.drawable.GradientDrawable
 import android.text.Spannable
 import android.text.Spanned

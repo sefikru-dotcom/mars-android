@@ -1,4 +1,4 @@
-package ru.mars.mobile
+package ru.mars.ui
 
 import kotlin.math.sqrt
 import kotlin.math.tanh
@@ -36,6 +36,23 @@ import kotlin.math.tanh
  * (`MarsTheme.GLASS_*`), и белый текст должен читаться без затемняющих вуалей.
  */
 object MarsSpaceShaderPolicy {
+
+    /**
+     * Профиль рендера: какая поверхность рисует сцену.
+     *
+     * Сцена одна (тот же шейдер, та же палитра, та же геометрия), различается
+     * только ПРОИЗВОДИТЕЛЬНОСТЬ: телефон и телевизор — разные чипы и разные
+     * дистанции просмотра. Профиль — явный параметр, а не флаг в глобальном
+     * состоянии: иначе на одном устройстве соседние экраны рисовались бы с
+     * разной частотой.
+     */
+    enum class RenderProfile {
+        /** Телефон: плотный экран у глаз, чип сильнее. */
+        PHONE,
+
+        /** Телевизор: 1080p+ на расстоянии, слабее GPU — щадящий бюджет. */
+        TV,
+    }
 
     // ── Кадровый ритм ────────────────────────────────────────────────────────────────────
 
@@ -82,6 +99,28 @@ object MarsSpaceShaderPolicy {
 
     /** Бюджет пикселей буфера (~2.4 Мп): больше на телефоне не даёт ничего, кроме нагрева. */
     const val MAX_RENDER_PIXELS = 2_400_000
+
+    /**
+     * Профиль рендера ТВ: меньше пикселей и ниже частота в покое.
+     *
+     * Телевизор смотрит с дивана — газ мягкий, но чип у него слабее телефона (Mi TV на
+     * Amlogic, GLES 2.0), а картинка растянута на 1920x1080 постоянного разрешения.
+     * Полный бюджет 2.4 Мп на таком SoC греет панель и сажает кадры без видимой
+     * разницы: на расстоянии 3 м разница 0.75 против 0.85 не читается вообще.
+     *
+     * Меняется ТОЛЬКО разрешение буфера и ритм покоя. Палитра, кривые, геометрия
+     * планеты и параллакс остаются общими — сцена одна.
+     */
+    const val TV_RENDER_SCALE = 0.75f
+
+    /** Бюджет пикселей для ТВ: 1.4 Мп вместо 2.4 Мп. */
+    const val TV_MAX_RENDER_PIXELS = 1_400_000
+
+    /** Ритм покоя на ТВ: 20 кадров вместо 24 — газ на большом экране всё равно плавный. */
+    const val TV_IDLE_FPS = 20
+
+    /** Интервал покоя для [TV_IDLE_FPS] (1000 / 20 = 50 мс). */
+    const val TV_IDLE_FRAME_INTERVAL_MS = 50L
 
     // ── Планета Марс ────────────────────────────────────────────────────────────────────
 
@@ -138,11 +177,15 @@ object MarsSpaceShaderPolicy {
     // ── Чистые функции кадрового ритма ──────────────────────────────────────────────────
 
     /** Целевая частота кадров: 24 в покое, 60 при активном скролле. */
-    fun targetFps(scrolling: Boolean): Int = if (scrolling) SCROLL_FPS else IDLE_FPS
+    fun targetFps(scrolling: Boolean, profile: RenderProfile = RenderProfile.PHONE): Int =
+        if (scrolling) SCROLL_FPS else if (profile == RenderProfile.TV) TV_IDLE_FPS else IDLE_FPS
 
     /** Минимальный интервал между кадрами в миллисекундах. */
-    fun frameIntervalMs(scrolling: Boolean): Long =
-        if (scrolling) SCROLL_FRAME_INTERVAL_MS else IDLE_FRAME_INTERVAL_MS
+    fun frameIntervalMs(scrolling: Boolean, profile: RenderProfile = RenderProfile.PHONE): Long = when {
+        scrolling -> SCROLL_FRAME_INTERVAL_MS
+        profile == RenderProfile.TV -> TV_IDLE_FRAME_INTERVAL_MS
+        else -> IDLE_FRAME_INTERVAL_MS
+    }
 
     /** Сколько кадров в секунду даёт интервал (для логов и тестов). */
     fun framesPerSecond(intervalMs: Long): Double =
@@ -153,10 +196,15 @@ object MarsSpaceShaderPolicy {
      * `nowMs < lastDrawMs` — часы сбросились (перезапуск Choreographer, смена монотонности),
      * тоже рисуем немедленно, чтобы не залипнуть в чёрном экране.
      */
-    fun shouldDrawFrame(lastDrawMs: Long, nowMs: Long, scrolling: Boolean): Boolean {
+    fun shouldDrawFrame(
+        lastDrawMs: Long,
+        nowMs: Long,
+        scrolling: Boolean,
+        profile: RenderProfile = RenderProfile.PHONE,
+    ): Boolean {
         if (lastDrawMs <= 0L) return true
         if (nowMs < lastDrawMs) return true
-        return nowMs - lastDrawMs >= frameIntervalMs(scrolling)
+        return nowMs - lastDrawMs >= frameIntervalMs(scrolling, profile)
     }
 
     /** Шаг симуляции, ограниченный сверху и снизу (после фона не «прыгаем» вперёд). */
@@ -216,15 +264,24 @@ object MarsSpaceShaderPolicy {
         widthPx: Int,
         heightPx: Int,
         preferred: Float = RENDER_SCALE,
+        maxPixels: Long = MAX_RENDER_PIXELS.toLong(),
     ): Float {
         if (widthPx <= 0 || heightPx <= 0) return MIN_RENDER_SCALE
         var scale = preferred.coerceIn(MIN_RENDER_SCALE, 1f)
         val pixels = widthPx.toLong() * heightPx.toLong()
         if (pixels <= 0L) return MIN_RENDER_SCALE
-        val budget = sqrt(MAX_RENDER_PIXELS.toDouble() / pixels.toDouble()).toFloat()
+        val budget = sqrt(maxPixels.toDouble() / pixels.toDouble()).toFloat()
         if (budget < scale) scale = budget
         return scale.coerceIn(MIN_RENDER_SCALE, 1f)
     }
+
+    /** Масштаб буфера под профиль поверхности: ТВ получает щадящий бюджет. */
+    fun renderScale(widthPx: Int, heightPx: Int, profile: RenderProfile): Float =
+        if (profile == RenderProfile.TV) {
+            renderScale(widthPx, heightPx, TV_RENDER_SCALE, TV_MAX_RENDER_PIXELS.toLong())
+        } else {
+            renderScale(widthPx, heightPx)
+        }
 
     /**
      * Уровень голоса для uniform `uVoiceLevel`: зажат в 0..1, `NaN` (битое деление в анализаторе)

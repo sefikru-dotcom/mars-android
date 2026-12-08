@@ -1,5 +1,10 @@
 package ru.mars.mobile
 
+import ru.mars.ui.VoiceNeonPalette
+import ru.mars.ui.OrbMotionPolicy
+import ru.mars.ui.MarsGradients
+import ru.mars.ui.MarsPulsePolicy
+import ru.mars.ui.MarsSpaceShaderPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -532,13 +537,24 @@ class VoiceModeOrbViewContractTest {
     private fun orbSource(): String = source("src/main/java/ru/mars/mobile/VoiceModeOrbView.kt")
 
     /** Найти production-исходник от текущего каталога вверх: тест может бежать из модуля и из корня. */
+    /**
+     * Исходник от текущего каталога вверх. Ищет в ТРЁХ местах, потому что часть общего
+     * визуального слоя вынесена в модуль `core-ui`: файл мог переехать, но проверка
+     * остаётся той же — расширяется только НАБОР путей, ни одно утверждение не слабеет.
+     */
     private fun source(relative: String): String {
         var dir: File? = File(".").absoluteFile
         while (dir != null) {
-            val candidate = File(dir, relative)
-            if (candidate.isFile) return candidate.readText()
-            val nested = File(dir, "app-mobile/$relative")
-            if (nested.isFile) return nested.readText()
+            val candidates = listOf(
+                File(dir, relative),
+                File(dir, "app-mobile/$relative"),
+                // Тот же файл в общем модуле: путь с префиксом модуля в имени.
+                File(dir, relative.replace("/mobile/", "/ui/")),
+                File(dir, "core-ui/" + relative.replace("/mobile/", "/ui/")),
+            )
+            for (candidate in candidates) {
+                if (candidate.isFile) return candidate.readText()
+            }
             dir = dir.parentFile
         }
         throw AssertionError("Не найден исходник: $relative")

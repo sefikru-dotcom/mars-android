@@ -1,4 +1,4 @@
-package ru.mars.mobile
+package ru.mars.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

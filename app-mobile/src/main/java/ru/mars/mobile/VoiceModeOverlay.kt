@@ -1,5 +1,7 @@
 package ru.mars.mobile
 
+import ru.mars.ui.VoiceNeonPalette
+import ru.mars.ui.MarsSpaceShaderPolicy
 import android.app.Activity
 import android.graphics.Typeface
 import android.view.Gravity

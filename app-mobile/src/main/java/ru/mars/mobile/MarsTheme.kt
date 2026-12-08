@@ -1,5 +1,7 @@
 package ru.mars.mobile
 
+import ru.mars.ui.MarsGradients
+import ru.mars.ui.MarsPulsePolicy
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable

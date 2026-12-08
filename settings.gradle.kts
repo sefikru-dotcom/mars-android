@@ -15,4 +15,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "mars-android"
-include(":app-tv", ":app-mobile", ":core-network")
+include(":app-tv", ":app-mobile", ":core-network", ":core-ui")

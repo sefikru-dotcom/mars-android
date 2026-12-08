@@ -1,5 +1,6 @@
 package ru.mars.mobile
 
+import ru.mars.ui.MarsPulsePolicy
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.drawable.GradientDrawable

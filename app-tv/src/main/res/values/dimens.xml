@@ -77,6 +77,13 @@
     <dimen name="tv_dash_btn_drawable_gap">10dp</dimen>
     <dimen name="tv_dash_btn_min_h">64dp</dimen>
 
+    <!-- Карточка статуса прод-метрик на дашборде: компактная строка над сеткой.
+         Высота не фиксируется: при пустом hostLine карточка ниже, при полной — выше,
+         но сетка ниже берёт остаток через weight, поэтому ряды кнопок не прыгают. -->
+    <dimen name="tv_dash_status_pad_h">16dp</dimen>
+    <dimen name="tv_dash_status_pad_v">10dp</dimen>
+    <dimen name="tv_dash_status_gap">6dp</dimen>
+
     <!-- ══ Музыка ══ -->
     <dimen name="tv_music_control_h">44dp</dimen>
     <dimen name="tv_music_row_gap">10dp</dimen>

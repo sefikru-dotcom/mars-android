@@ -1,5 +1,6 @@
 package ru.mars.mobile
 
+import ru.mars.ui.MarsGradients
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context

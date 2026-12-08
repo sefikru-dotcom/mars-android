@@ -26,7 +26,7 @@ if (!hasReleaseSigning) {
 }
 
 android { namespace = "ru.mars.tv"; compileSdk = 34
-    defaultConfig { applicationId = "ru.mars.tv"; minSdk = 28; targetSdk = 34; versionCode = 36; versionName = "1.5.12"
+    defaultConfig { applicationId = "ru.mars.tv"; minSdk = 28; targetSdk = 34; versionCode = 37; versionName = "1.6.0"
         // Локали: свои строки только в values/ (ru), каталогов других локалей в
         // модуле нет. Библиотечные локали срезаются так же, как в app-mobile:
         // 196 КБ локализованных строк + 262 КБ уникальных строковых данных,
@@ -69,6 +69,7 @@ android { namespace = "ru.mars.tv"; compileSdk = 34
 
 dependencies {
     implementation(project(":core-network"))
+    implementation(project(":core-ui"))
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")

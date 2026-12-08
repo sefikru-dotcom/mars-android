@@ -1,5 +1,8 @@
 package ru.mars.tv.kanban
 
+import ru.mars.tv.TvFocusMemory
+import ru.mars.tv.TvTransitions
+import ru.mars.tv.TvLiveBackground
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -113,6 +116,10 @@ class TvKanbanActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_kanban)
+        TvLiveBackground.attach(this)
+        // Позиция D-pad помнится между запусками: возврат на экран ставит курсор туда,
+        // где человек его оставил, а не на «Назад».
+        TvFocusMemory.restore(window.decorView, findViewById(R.id.backButton))
         store = AndroidKeyStoreCredentialStore(this)
 
         backButton = findViewById(R.id.backButton)
@@ -128,7 +135,7 @@ class TvKanbanActivity : AppCompatActivity() {
         val refreshButton = findViewById<Button>(R.id.refreshButton)
         findViewById<TextView>(R.id.noticeText).text = TvKanbanPolicy.NOTICE_READ_ONLY
 
-        backButton.setOnClickListener { finish() }
+        backButton.setOnClickListener { TvTransitions.finish(this) }
         refreshButton.setOnClickListener { controller.load() }
         retryButton.setOnClickListener { controller.load() }
 
@@ -141,6 +148,11 @@ class TvKanbanActivity : AppCompatActivity() {
 
         controller.load()
         handler.postDelayed(refreshTick, REFRESH_MS)
+    }
+
+    override fun onPause() {
+        TvFocusMemory.save(window.decorView)
+        super.onPause()
     }
 
     override fun onDestroy() {
