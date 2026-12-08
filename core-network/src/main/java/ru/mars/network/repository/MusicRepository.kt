@@ -21,6 +21,9 @@ import okhttp3.WebSocketListener
 import ru.mars.network.http.HttpClients
 import ru.mars.network.model.HistoryEntry
 import ru.mars.network.model.LyricsResult
+import ru.mars.network.model.MusicArtistChip
+import ru.mars.network.model.MusicFolder
+import ru.mars.network.model.MusicHome
 import ru.mars.network.model.MusicPlayerState
 import ru.mars.network.model.MusicShelf
 import ru.mars.network.model.MusicTrack
@@ -141,6 +144,18 @@ class MusicRepository(
     suspend fun getHome(): List<MusicShelf> {
         val body = getJson("api/home") { it.source().readUtf8() }
         return parseHomeShelves(body)
+    }
+
+    /**
+     * GET /api/home → полный главный экран: персональные полки, hero-трек,
+     * кураторские папки-миксы, топ исполнителей и «недавно слушали».
+     *
+     * Разбор терпимый: отсутствие любого блока — просто пустой список/null,
+     * сбой сети или `success:false` — исключение (как у [getHome]).
+     */
+    suspend fun getHomePage(): MusicHome {
+        val body = getJson("api/home") { it.source().readUtf8() }
+        return parseHomePage(body)
     }
 
     /**
@@ -1033,6 +1048,70 @@ class MusicRepository(
         if (parsed.success == false) throw IllegalStateException(parsed.error ?: "Music request failed")
         val sections = parsed.shelf?.sections ?: parsed.sections
         return sections.map { it.toModel() }
+    }
+
+    /**
+     * Разбор полного ответа GET /api/home в [MusicHome]: полки + hero + folders +
+     * artists + recent. Каждый блок разбирается независимо и терпимо —
+     * старый сервер без новых полей даст пустые списки, а не ошибку.
+     */
+    private fun parseHomePage(body: String): MusicHome {
+        val parsed = moshi.adapter(HomePageEnvelope::class.java).fromJson(body)
+            ?: throw IOException("Empty home response")
+        if (parsed.success == false) throw IllegalStateException(parsed.error ?: "Music request failed")
+        val sections = parsed.shelf?.sections ?: parsed.sections
+        return MusicHome(
+            shelves = sections.map { it.toModel() },
+            hero = parsed.hero?.toModel(),
+            folders = parsed.folders.mapNotNull { it.toModel() },
+            artists = parsed.artists.mapNotNull { it.toModel() },
+            recent = parsed.recent.mapNotNull { it.toModel() },
+        )
+    }
+
+    @JsonClass(generateAdapter = false)
+    private data class HomePageEnvelope(
+        val success: Boolean? = null,
+        val shelf: ShelfPageDto? = null,
+        val sections: List<ShelfDto> = emptyList(),
+        val hero: ShelfTrackDto? = null,
+        val folders: List<FolderDto> = emptyList(),
+        val artists: List<ArtistChipDto> = emptyList(),
+        val recent: List<ShelfTrackDto> = emptyList(),
+        val error: String? = null,
+    )
+
+    @JsonClass(generateAdapter = false)
+    private data class FolderDto(
+        val id: String? = null,
+        val title: String? = null,
+        val desc: String? = null,
+        val tag: String? = null,
+        val count: Int? = null,
+        val cover: String? = null,
+    ) {
+        fun toModel(): MusicFolder? {
+            val folderId = id?.takeIf { it.isNotBlank() } ?: return null
+            return MusicFolder(
+                id = folderId,
+                title = title?.takeIf { it.isNotBlank() } ?: "Микс",
+                desc = desc?.takeIf { it.isNotBlank() },
+                tag = tag?.takeIf { it.isNotBlank() },
+                count = count ?: 0,
+                cover = cover?.takeIf { it.isNotBlank() },
+            )
+        }
+    }
+
+    @JsonClass(generateAdapter = false)
+    private data class ArtistChipDto(
+        val name: String? = null,
+        val thumbnail: String? = null,
+    ) {
+        fun toModel(): MusicArtistChip? {
+            val artistName = name?.takeIf { it.isNotBlank() } ?: return null
+            return MusicArtistChip(artistName, thumbnail?.takeIf { it.isNotBlank() })
+        }
     }
 
     /**

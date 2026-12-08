@@ -9,15 +9,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Вкладка «Обзор» (чарт): GET /api/charts с fallback на GET /api/home через тот же
- * транспорт репозитория ([MusicChartLoader]) и офлайн-снимок при падении сети.
- *
- * Дубль D2 (второй, сырой HTTP-транспорт для того же эндпоинта) удалён: оба запроса
- * идут через [MusicRepository], поэтому `{success:false}` при HTTP 200 не может
- * притвориться пустым чартом.
+ * Вкладка «Главная» (чарт) — устаревший загрузчик wave <24. Wave 24 перенёс главный
+ * экран в [MusicHomeSection] (hero + карусели + полки через [getHomePage]);
+ * [loadHome] теперь делегирует туда, а этот файл держит только офлайн-фолбэки
+ * и общие заглушки списка, которыми пользуются все вкладки.
  */
 
-internal fun MusicActivity.loadHome() {
+/** Устаревший загрузчик чарта (wave <24): главная теперь в [loadHomePage]. */
+private fun MusicActivity.loadChartLegacy() {
     job?.cancel()
     showLoading()
     job = lifecycleScope.launch {
@@ -86,5 +85,5 @@ internal fun MusicActivity.offlineNotice(label: String): View {
 private fun MusicActivity.showHomeError() = showListError(
     message = "Чарт недоступен — проверьте сеть",
     retryDescription = "Повторить загрузку чарта",
-    onRetry = { loadHome() },
+    onRetry = { loadHomePage() },
 )

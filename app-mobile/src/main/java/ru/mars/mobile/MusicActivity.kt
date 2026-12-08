@@ -88,18 +88,13 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     /** Монотонный id запуска подсказок; устаревшие ответы отбрасывает [SearchRunGuard]. */
     internal var suggestionsRunId = 0
 
-    internal var currentTab = MusicTab.CHART
+    internal var currentTab = MusicTab.HOME
     internal val favoriteIds = linkedSetOf<String>()
     internal val heartButtons = HashMap<String, MutableList<ImageButton>>()
 
     internal val trackRows = HashMap<String, MutableList<TrackRowHolder>>()
-    internal lateinit var chartTabButton: TextView
-    internal lateinit var flowTabButton: TextView
-    internal lateinit var forYouTabButton: TextView
-    internal lateinit var favoritesTabButton: TextView
-    internal lateinit var queueTabButton: TextView
-    internal lateinit var playlistsTabButton: TextView
-    internal lateinit var historyTabButton: TextView
+    internal lateinit var homeTabButton: TextView
+    internal lateinit var libraryTabButton: TextView
     /** Server-side playlists of the «Плейлисты» tab, newest first as the service returns them. */
     internal var playlists = emptyList<Playlist>()
     /** Server-side listening history of the «История» tab; also the queue for history playback. */
@@ -383,9 +378,9 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         job?.cancel()
         libraryJob?.cancel()
         when (tab) {
-            MusicTab.CHART -> loadHome()
+            MusicTab.HOME -> loadHome()
+            MusicTab.LIBRARY -> loadLibrary()
             MusicTab.FLOW -> loadFlow()
-            MusicTab.FOR_YOU -> loadForYou()
             MusicTab.FAVORITES -> loadFavorites()
             MusicTab.QUEUE -> renderQueue()
             MusicTab.PLAYLISTS -> loadPlaylists()

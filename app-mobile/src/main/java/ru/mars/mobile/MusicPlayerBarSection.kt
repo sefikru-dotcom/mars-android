@@ -250,9 +250,8 @@ internal fun MusicActivity.renderPlayerState(track: MusicTrack?, isPlaying: Bool
         // артиста и обложку предыдущего (реальный баг веб-версии).
         updateFullPlayer()
         refreshTrackRows()
-        // Keep the queue tab in sync with player state (active track, play/pause,
-        // auto-advance): re-render it whenever the queue view is on screen.
-        if (currentTab == MusicTab.QUEUE && isResultsReady()) renderQueue()
+        // Keep the library queue section in sync with player state while it's on screen.
+        if (currentTab == MusicTab.LIBRARY && isResultsReady()) loadLibrary()
         recordPlayedTrack(track)
         track?.thumbnail?.let {
             artwork.visibility = View.VISIBLE

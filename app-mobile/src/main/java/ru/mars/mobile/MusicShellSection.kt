@@ -38,34 +38,17 @@ internal fun MusicActivity.buildView(): View {
     // Header
     root.addView(buildHeader())
 
-    // Tabs: Чарт / Волна / Избранное / Очередь / Плейлисты / История (pill toggles).
-    // Horizontally scrollable: six weighted pills clip «Избранное» on narrow screens,
-    // chips must stay whole.
+    // Tabs: «Главная» / «Медиатека» — два больших сегмента вместо семи пилюль
+    // (wave 24). Поиск живёт в отдельной строке ниже и перекрывает оба раздела.
     val tabRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
     }
-    chartTabButton = tabButton("Чарт") { selectTab(MusicTab.CHART) }
-    flowTabButton = tabButton("Волна") { selectTab(MusicTab.FLOW) }
-    forYouTabButton = tabButton(getString(R.string.music_tab_for_you)) { selectTab(MusicTab.FOR_YOU) }
-    favoritesTabButton = tabButton("Избранное") { selectTab(MusicTab.FAVORITES) }
-    playlistsTabButton = tabButton("Плейлисты") { selectTab(MusicTab.PLAYLISTS) }
-    historyTabButton = tabButton("История") { selectTab(MusicTab.HISTORY) }
-    queueTabButton = tabButton("Очередь") { selectTab(MusicTab.QUEUE) }
-    tabRow.addView(chartTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    tabRow.addView(flowTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    // «Для тебя» — персональная лента /api/home: в общем ряду вкладок, на узком
-    // экране ряд листается горизонтально (перенос ломал бы быструю навигацию).
-    tabRow.addView(forYouTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    tabRow.addView(favoritesTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    tabRow.addView(playlistsTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    tabRow.addView(historyTabButton, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-    tabRow.addView(queueTabButton, LinearLayout.LayoutParams(-2, -2))
-    val tabScroll = android.widget.HorizontalScrollView(this).apply {
-        isHorizontalScrollBarEnabled = false
-        addView(tabRow, ViewGroup.LayoutParams(-2, -2))
-    }
-    root.addView(tabScroll, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    homeTabButton = segmentTabButton("Главная") { selectTab(MusicTab.HOME) }
+    libraryTabButton = segmentTabButton("Медиатека") { selectTab(MusicTab.LIBRARY) }
+    tabRow.addView(homeTabButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+    tabRow.addView(libraryTabButton, LinearLayout.LayoutParams(0, -2, 1f))
+    root.addView(tabRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
     // Transient status line (favorites/queue feedback), hidden by default.
     // POLITE live region (MUS-M2): TalkBack announces the feedback on its own,
@@ -185,6 +168,21 @@ internal fun MusicActivity.tabButton(label: String, onClick: () -> Unit): TextVi
     setOnClickListener { onClick() }
 }
 
+/**
+ * Большой сегмент-переключатель вкладки (wave 24): занимает половину ряда,
+ * активный — акцентная пилюля с жирным текстом, неактивный — приглушённая.
+ */
+internal fun MusicActivity.segmentTabButton(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
+    text = label
+    textSize = 15f
+    gravity = Gravity.CENTER
+    isSingleLine = true
+    setPadding(dp(16), dp(12), dp(16), dp(12))
+    isClickable = true
+    isFocusable = true
+    setOnClickListener { onClick() }
+}
+
 internal fun MusicActivity.updateTabStyles() {
     fun style(button: TextView, active: Boolean) {
         button.setTextColor(if (active) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
@@ -193,16 +191,12 @@ internal fun MusicActivity.updateTabStyles() {
         } else {
             MarsTheme.pill(this, MarsTheme.SURFACE)
         }
+        button.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         // MUS-M3: TalkBack reads which tab is currently open
         button.contentDescription = MusicA11yPolicy.tabDescription(button.text.toString(), active)
     }
-    style(chartTabButton, currentTab == MusicTab.CHART)
-    style(flowTabButton, currentTab == MusicTab.FLOW)
-    style(forYouTabButton, currentTab == MusicTab.FOR_YOU)
-    style(favoritesTabButton, currentTab == MusicTab.FAVORITES)
-    style(playlistsTabButton, currentTab == MusicTab.PLAYLISTS)
-    style(historyTabButton, currentTab == MusicTab.HISTORY)
-    style(queueTabButton, currentTab == MusicTab.QUEUE)
+    style(homeTabButton, currentTab == MusicTab.HOME)
+    style(libraryTabButton, currentTab == MusicTab.LIBRARY)
 }
 
 /** Статусная строка экрана (live region POLITE, см. [buildView]). */

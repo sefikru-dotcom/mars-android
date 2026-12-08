@@ -82,9 +82,8 @@ internal fun MusicActivity.onHeartClicked(track: MusicTrack, button: ImageButton
                 favoriteIds -= track.id
                 refreshHeart(track.id)
                 showStatus("Удалено из избранного: ${track.title}")
-                if (currentTab == MusicTab.FAVORITES) {
-                    val rest = tracks.filterNot { it.id == track.id }
-                    if (rest.isEmpty()) loadFavorites() else showTracks(rest)
+                if (currentTab == MusicTab.LIBRARY) {
+                    loadLibrary()
                 }
             }
             null -> showStatus("Избранное недоступно")
