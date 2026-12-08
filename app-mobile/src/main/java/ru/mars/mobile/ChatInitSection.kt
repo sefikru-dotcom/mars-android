@@ -33,11 +33,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.AccessibilityDelegateCompat
-import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -461,22 +459,20 @@ internal fun ChatActivity.initializeScreenControllers() {
         restoreComposerDraft()
 }
 
-/** Системный Back: поиск → шторка → список диалогов (NavBackPolicy). */
+/** Системный Back: поиск → список диалогов (NavBackPolicy). */
 internal fun ChatActivity.installBackNavigation() {
-        // Системный Back — чистая NavBackPolicy (лестница: чат → диалоги → разделы →
-        // выход). ChatActivity — уровень диалога: сначала закрывается панель поиска
-        // по транскрипту, затем шторка разделов (оверлей над диалогом), иначе back
-        // ведёт на уровень списка диалогов (ChatSessionsActivity, корень CHAT —
-        // AppNavPolicy.back из ChatLevel.Session). Системный выход из чата невозможен.
+        // Системный Back — чистая NavBackPolicy (лестница волны 28: чат → диалоги →
+        // хаб → выход). ChatActivity — уровень диалога: сначала закрывается панель
+        // поиска по транскрипту, иначе back ведёт на уровень списка диалогов
+        // (ChatSessionsActivity, корень CHAT). Системный выход из чата невозможен.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when (NavBackPolicy.resolve(
                     level = NavBackPolicy.Level.CHAT,
                     searchOpen = isSearchPlateReady() && searchPlate.visibility == View.VISIBLE,
-                    drawerOpen = drawer.isDrawerOpen(GravityCompat.START),
+                    drawerOpen = false,
                 )) {
                     NavBackPolicy.Action.CLOSE_SEARCH -> closeTranscriptSearch()
-                    NavBackPolicy.Action.CLOSE_DRAWER -> drawer.closeDrawer(GravityCompat.START)
                     NavBackPolicy.Action.GO_TO_SESSION_LIST -> navigateToSessionList()
                     else -> Unit
                 }

@@ -5,27 +5,20 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * Контракт лестницы Back двухуровневого навигатора:
- * чат → диалоги → разделы (левый бар) → системный выход.
+ * Контракт лестницы Back после волны 28 («живой хаб» вместо левого бара):
+ * чат → диалоги → хаб → системный выход.
  */
 class NavBackPolicyTest {
 
-    private fun chat(searchOpen: Boolean = false, drawerOpen: Boolean = false) =
-        NavBackPolicy.resolve(NavBackPolicy.Level.CHAT, searchOpen, drawerOpen)
+    private fun chat(searchOpen: Boolean = false) =
+        NavBackPolicy.resolve(NavBackPolicy.Level.CHAT, searchOpen, drawerOpen = false)
 
-    private fun list(searchOpen: Boolean = false, drawerOpen: Boolean = false) =
-        NavBackPolicy.resolve(NavBackPolicy.Level.SESSION_LIST, searchOpen, drawerOpen)
+    private fun list(searchOpen: Boolean = false) =
+        NavBackPolicy.resolve(NavBackPolicy.Level.SESSION_LIST, searchOpen, drawerOpen = false)
 
     @Test
     fun `chat closes transcript search first`() {
         assertEquals(NavBackPolicy.Action.CLOSE_SEARCH, chat(searchOpen = true))
-        assertEquals(NavBackPolicy.Action.CLOSE_SEARCH, chat(searchOpen = true, drawerOpen = true))
-    }
-
-    @Test
-    fun `chat closes sections drawer before leaving dialog`() {
-        // Шторка — оверлей над диалогом: back закрывает её, уровень диалога сохраняется.
-        assertEquals(NavBackPolicy.Action.CLOSE_DRAWER, chat(drawerOpen = true))
     }
 
     @Test
@@ -37,36 +30,34 @@ class NavBackPolicyTest {
     }
 
     @Test
-    fun `session list back shows sections drawer`() {
-        assertEquals(NavBackPolicy.Action.OPEN_DRAWER, list())
+    fun `session list back goes to home hub`() {
+        assertEquals(NavBackPolicy.Action.GO_TO_HOME, list())
+        assertEquals(NavBackPolicy.Action.CLOSE_SEARCH, list(searchOpen = true))
     }
 
     @Test
-    fun `sections drawer on root level exits the app`() {
-        assertEquals(NavBackPolicy.Action.SYSTEM_EXIT, list(drawerOpen = true))
-        // Связка с AppNavPolicy: из корня раздела back отсутствует — выход решает UI-слой.
+    fun `home hub back is system exit`() {
+        assertEquals(
+            NavBackPolicy.Action.SYSTEM_EXIT,
+            NavBackPolicy.resolve(NavBackPolicy.Level.HOME, searchOpen = false, drawerOpen = false),
+        )
+        // Связка с AppNavPolicy: из корня back отсутствует — выход решает UI-слой.
         assertNull(AppNavPolicy.back(AppNavState.INITIAL))
     }
 
     @Test
-    fun `session list closes search before drawer`() {
-        assertEquals(NavBackPolicy.Action.CLOSE_SEARCH, list(searchOpen = true))
-        assertEquals(NavBackPolicy.Action.CLOSE_SEARCH, list(searchOpen = true, drawerOpen = true))
-    }
-
-    @Test
-    fun `full ladder is chat to dialogs to sections to system exit`() {
+    fun `full ladder is chat to dialogs to hub to system exit`() {
         // Три последовательных Back от уровня диалога до выхода из приложения.
         val actions = listOf(
-            chat(),                 // чат → диалоги
-            list(),                 // диалоги → разделы (шторка)
-            list(drawerOpen = true) // разделы → системный выход
+            chat(), // чат → диалоги
+            list(), // диалоги → хаб
+            NavBackPolicy.resolve(NavBackPolicy.Level.HOME, false, false), // хаб → выход
         )
         assertEquals(NavBackPolicy.backLadder(), actions)
         assertEquals(
             listOf(
                 NavBackPolicy.Action.GO_TO_SESSION_LIST,
-                NavBackPolicy.Action.OPEN_DRAWER,
+                NavBackPolicy.Action.GO_TO_HOME,
                 NavBackPolicy.Action.SYSTEM_EXIT,
             ),
             actions,

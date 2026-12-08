@@ -148,28 +148,23 @@ class ChatClickPathFlowTest {
     // --- Путь: Back-лестница ----------------------------------------------------------------
 
     /**
-     * Ожидаемая семантика Back из ChatActivity (закреплена порядковым контрактом в
-     * [ChatClickPathContractTest]): поиск -> шторка -> выход. Здесь проигрывается
-     * последовательность нажатий поверх состояния экрана.
+     * Ожидаемая семантика Back из ChatActivity волны 28 (шторки нет, хаб — отдельный
+     * экран): поиск -> список диалогов. Лестница целиком — в [NavBackPolicyTest].
      */
-    private enum class BackEffect { CLOSE_SEARCH, CLOSE_DRAWER, EXIT }
+    private enum class BackEffect { CLOSE_SEARCH, GO_TO_SESSION_LIST }
 
-    private fun backEffect(searchPlateVisible: Boolean, drawerOpen: Boolean): BackEffect = when {
+    private fun backEffect(searchPlateVisible: Boolean): BackEffect = when {
         searchPlateVisible -> BackEffect.CLOSE_SEARCH
-        drawerOpen -> BackEffect.CLOSE_DRAWER
-        else -> BackEffect.EXIT
+        else -> BackEffect.GO_TO_SESSION_LIST
     }
 
     @Test
-    fun `path - back ladder closes search, then drawer, then exits`() {
+    fun `path - back ladder closes search, then goes to session list`() {
         var searchVisible = true
-        var drawerOpen = true
 
-        assertEquals(BackEffect.CLOSE_SEARCH, backEffect(searchVisible, drawerOpen))
+        assertEquals(BackEffect.CLOSE_SEARCH, backEffect(searchVisible))
         searchVisible = false // closeTranscriptSearch()
-        assertEquals(BackEffect.CLOSE_DRAWER, backEffect(searchVisible, drawerOpen))
-        drawerOpen = false // drawer.closeDrawer()
-        assertEquals(BackEffect.EXIT, backEffect(searchVisible, drawerOpen))
+        assertEquals(BackEffect.GO_TO_SESSION_LIST, backEffect(searchVisible))
     }
 
     @Test

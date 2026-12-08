@@ -8,7 +8,6 @@ import android.view.View
 import android.widget.*
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
-import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
 import ru.mars.mobile.asr.WakeWordDetector
@@ -384,10 +383,8 @@ class ChatActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal lateinit var quickChipsScroll: HorizontalScrollView
     internal lateinit var smartChipsRow: HorizontalScrollView
 
-    // Левый бар (DrawerLayout): ТОЛЬКО приложенческие разделы (AppSectionsBar) —
-    // двухуровневый навигатор волны 2; список диалогов вынесен на отдельный
-    // уровень ChatSessionsActivity (корень раздела CHAT).
-    internal lateinit var drawer: DrawerLayout
+    // Волна 28: левый бар (DrawerLayout) убран — разделы на «живом хабе»
+    // ([HomeActivity]); кнопка меню в шапке ведёт туда же (createScaffoldHost).
 
     // --- Поиск по текущему диалогу (transcript search) -----------------------------------------
     // Совпадения адресуются чистой MessageSearchPolicy (якорь messageId + ordinalInMessage):
