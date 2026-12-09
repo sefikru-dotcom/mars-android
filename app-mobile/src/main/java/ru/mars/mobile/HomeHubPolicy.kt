@@ -114,7 +114,10 @@ object HomeHubPolicy {
     }
 
     private fun lastSessionCard(sessions: List<SessionItem>): HomeNowCard? {
-        val last = sessions.maxByOrNull { it.updatedAt.orEmpty() } ?: return null
+        // Свежесть — по РАЗОБРАННОМУ времени ([SessionRecency]), а не посимвольно:
+        // сервер отдаёт updated_at и epoch-числом, и строкой ISO, и строковое
+        // сравнение ставило старую ISO-дату выше свежего числа.
+        val last = sessions.maxByOrNull { SessionRecency.millis(it) } ?: return null
         if (last.id.isBlank()) return null
         return HomeNowCard(
             kind = HomeNowCard.Kind.CONTINUE_CHAT,

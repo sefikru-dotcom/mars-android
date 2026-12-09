@@ -195,8 +195,8 @@ object SessionTreePolicy {
     private fun matchesQuery(session: SessionItem, query: String): Boolean =
         "${session.title.orEmpty()} ${session.preview.orEmpty()}".contains(query, ignoreCase = true)
 
-    /** Ключ свежести строки — как в `ChatUiState.drawerSessions`. */
-    private fun recencyKey(item: SessionItem): String = item.updatedAt ?: item.createdAt ?: ""
+    /** Ключ свежести строки — по разобранному времени ([SessionRecency]), не посимвольно. */
+    private fun recencyKey(item: SessionItem): Long = SessionRecency.recencyKey(item)
 
     /** Родитель в пределах списка; null, когда родителя нет или он вне списка. */
     private fun inScopeParent(item: SessionItem, byId: Map<String, SessionItem>): SessionItem? =

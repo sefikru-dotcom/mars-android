@@ -44,8 +44,12 @@ object MessageTimePolicy {
 
     /**
      * Разбор серверной метки: ISO со смещением, ISO-instant («…Z»), «YYYY-MM-DD HH:MM:SS»
-     * (трактуется как UTC) и epoch-число истории (секунды, порог [EPOCH_MILLIS_FLOOR] —
-     * миллисекунды). null/пусто/нераспознанное -> [fallback].
+     * (трактуется как UTC), голая дата «YYYY-MM-DD» и epoch-число истории (секунды,
+     * порог [EPOCH_MILLIS_FLOOR] — миллисекунды). null/пусто/нераспознанное -> [fallback].
+     *
+     * Дата без времени разбирается как полночь UTC: она приходит от серверных
+     * записей, где момент не сохранялся вовсе. Без этой ветки такая метка
+     * распознавалась бы как «нет даты» — и диалог падал бы в конец списка.
      */
     fun parseServerTimestamp(raw: String?, fallback: Long = UNKNOWN_TIMESTAMP): Long {
         val value = raw?.trim().orEmpty()
@@ -59,6 +63,15 @@ object MessageTimePolicy {
         return runCatching { DateTimeFormatter.ISO_OFFSET_DATE_TIME.parse(value, Instant::from).toEpochMilli() }
             .recoverCatching { DateTimeFormatter.ISO_INSTANT.parse(value, Instant::from).toEpochMilli() }
             .recoverCatching { LocalDateTime.parse(value, SPACE_FORMATTER).toInstant(ZoneOffset.UTC).toEpochMilli() }
+            .recoverCatching {
+                // ISO без смещения («2026-12-08T19:00:00»): сервер так пишет метаданные
+                // сессий. Без этой ветки метка читалась как «нет даты».
+                LocalDateTime.parse(value, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                    .toInstant(ZoneOffset.UTC).toEpochMilli()
+            }
+            .recoverCatching {
+                LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+            }
             .getOrDefault(fallback)
     }
 

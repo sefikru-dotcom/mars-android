@@ -253,8 +253,8 @@ class SessionRepository(private val client: OkHttpClient = HttpClients.rest) : S
                         SessionDetail(
                             id,
                             string(session, "title"),
-                            string(session, "created_at", "createdAt"),
-                            string(session, "updated_at", "updatedAt"),
+                            timestampField(session, "created_at", "createdAt"),
+                            timestampField(session, "updated_at", "updatedAt"),
                             // The server resolves the new session's workspace at
                             // creation (profile default or args override) and
                             // returns it in the session payload — surface it so
@@ -514,8 +514,8 @@ class SessionRepository(private val client: OkHttpClient = HttpClients.rest) : S
     private fun detail(s: Map<*, *>, fallbackId: String): SessionDetail = SessionDetail(
         string(s, "id") ?: string(s, "session_id") ?: fallbackId,
         string(s, "title"),
-        string(s, "created_at", "createdAt"),
-        string(s, "updated_at", "updatedAt"),
+        timestampField(s, "created_at", "createdAt"),
+        timestampField(s, "updated_at", "updatedAt"),
         (s["messages"] as? List<*>)?.mapNotNull { (it as? Map<*, *>)?.let(::message) }.orEmpty(),
         activeTurn(s),
         // Cold `todo_state`: parsing lives in ONE place shared with the
@@ -1016,8 +1016,8 @@ class SessionRepository(private val client: OkHttpClient = HttpClients.rest) : S
             id = id,
             title = string(o, "title"),
             preview = string(o, "preview", "last_message", "summary"),
-            createdAt = string(o, "created_at", "createdAt"),
-            updatedAt = string(o, "updated_at", "updatedAt"),
+            createdAt = timestampField(o, "created_at", "createdAt"),
+            updatedAt = timestampField(o, "updated_at", "updatedAt"),
             messageCount = (o["message_count"] as? Number)?.toInt(),
             activeTurn = activeTurn(o),
             sessionSource = string(o, "session_source"),
@@ -1111,6 +1111,28 @@ class SessionRepository(private val client: OkHttpClient = HttpClients.rest) : S
     }
 
     private fun string(o: Map<*, *>, vararg keys: String) = keys.firstNotNullOfOrNull { o[it]?.toString()?.takeIf(String::isNotBlank) }
+
+    /**
+     * `updated_at`/`created_at` из списка сессий и объекта сессии.
+     *
+     * Сервер отдаёт эти поля ЧИСЛОМ (epoch seconds, state.db REAL) наряду со строкой
+     * ISO — две формы живут одновременно. `Map<String, Any?>` через Moshi декодирует
+     * число в `Double`, чей `toString()` даёт научную форму (`1.7919212778392885E9`).
+     * Это ломает не отображение, а СРАВНЕНИЕ: `HomeHubPolicy.lastSessionCard` выбирает
+     * «последний диалог» через `maxByOrNull { it.updatedAt.orEmpty() }` — посимвольно,
+     * и экспонента проигрывает любой строке, начинающейся с большего символа. В
+     * результате карточка «Продолжить» ведёт не в тот диалог.
+     *
+     * Поэтому числовая форма нормализуется тем же способом, что `timestamp` сообщений
+     * ([createdAt]): `BigDecimal.toPlainString()` — без экспоненты, сравнимо посимвольно.
+     */
+    private fun timestampField(o: Map<*, *>, vararg keys: String): String? = keys.firstNotNullOfOrNull { key ->
+        when (val value = o[key]) {
+            null -> null
+            is Number -> java.math.BigDecimal.valueOf(value.toDouble()).toPlainString()
+            else -> value.toString().takeIf(String::isNotBlank)
+        }
+    }
 
     /**
      * Server composer draft of a session detail. Two wire forms are live:
