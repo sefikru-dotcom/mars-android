@@ -254,7 +254,7 @@ object ChatScreenScaffold {
 
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            // Прозрачный корень: вуаль экрана уже держит DrawerLayout (ChatShellSection).
+            // Прозрачный корень: вуаль экрана держит FrameLayout (ChatShellSection).
             // Вторая копия здесь удваивала альфу (0.42 → 0.66) и гасила кадр планеты
             // до состояния «чёрный экран»; стеклянные карточки просвечивали пустотой.
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -276,12 +276,12 @@ object ChatScreenScaffold {
         val menuBtn = MarsTheme.circleIconButton(
             context,
             R.drawable.ic_menu,
-            "Разделы",
+            "На главный экран",
             bg = MarsTheme.SURFACE,
             iconTint = MarsTheme.TEXT,
             sizeDp = 40
         ).apply {
-            // Шторку разделов открывает Activity: каркас не знает про DrawerLayout.
+            // Волна 28: шторки нет — кнопка меню зовёт хаб (onMenuClick в Activity).
             setOnClickListener { host.onMenuClick() }
         }
         header.addView(menuBtn, LinearLayout.LayoutParams(dp(40), dp(40)))

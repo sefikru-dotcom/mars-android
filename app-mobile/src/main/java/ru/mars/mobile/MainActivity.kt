@@ -210,7 +210,7 @@ class MainActivity : ComponentActivity() {
     private fun openChat() {
         val sessionId = pushSessionId()
         val fromPush = sessionId != null || PushReplyPolicy.matchesAction(intent?.action)
-        val target = if (fromPush) ChatActivity::class.java else ChatSessionsActivity::class.java
+        val target = if (fromPush) ChatActivity::class.java else HomeActivity::class.java
         val outgoing = Intent(this, target)
         if (fromPush) {
             intent?.extras?.let { outgoing.putExtras(it) }

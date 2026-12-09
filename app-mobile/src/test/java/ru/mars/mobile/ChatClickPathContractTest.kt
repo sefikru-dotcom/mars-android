@@ -164,12 +164,11 @@ class ChatClickPathContractTest {
         )
     }
 
-    // --- Шаг 2: открытие drawer/раздела диалогов ----------------------------------------
+    // --- Шаг 2: переход к разделам через «живой хаб» (волна 28) -----------------------------
 
     @Test
-    fun `drawer - menu button opens the sections drawer`() {
-        assertTrue("Кнопка разделов должна быть wired в ChatActivity", chatUi.contains("openDrawer(GravityCompat.START)"))
-        assertTrue("Левый бар должен строиться через AppSectionsBar", chatUi.contains("AppSectionsBar("))
+    fun `menu button leads to home hub instead of drawer`() {
+        assertTrue("Кнопка меню в шапке должна вести на хаб", chatUi.contains("HomeActivity::class.java"))
         assertTrue("Список диалогов должен быть отдельным экраном", chatUi.contains("ChatSessionsActivity"))
     }
 
@@ -233,12 +232,12 @@ class ChatClickPathContractTest {
     // --- Шаг 5: Back-навигация -----------------------------------------------------------
 
     @Test
-    fun `back - policy wires chat to sessions and sessions to sections`() {
+    fun `back - policy wires chat to sessions and sessions to home hub`() {
         assertTrue("ChatActivity должна использовать NavBackPolicy", chatUi.contains("NavBackPolicy.resolve"))
         assertTrue("ChatActivity должна вести в список диалогов", chatUi.contains("GO_TO_SESSION_LIST"))
         assertTrue("Список должен использовать NavBackPolicy", sessions.contains("NavBackPolicy.resolve"))
-        assertTrue("Список должен открывать разделы по Back", sessions.contains("Action.OPEN_DRAWER"))
-        assertTrue("Повторный Back из открытых разделов должен завершать экран", sessions.contains("Action.SYSTEM_EXIT"))
+        assertTrue("Список должен вести на хаб по Back (волна 28)", sessions.contains("Action.GO_TO_HOME"))
+        assertTrue("Хаб должен вести к системному выходу по Back", sessions.contains("Action.SYSTEM_EXIT"))
     }
 
     // --- Шаг 6: модель/reasoning controls -------------------------------------------------

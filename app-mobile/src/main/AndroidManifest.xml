@@ -64,6 +64,10 @@
             android:windowSoftInputMode="adjustResize" />
         <!-- Уровень списка диалогов — корень раздела CHAT двухуровневого навигатора (волна 2). -->
         <activity android:name=".ChatSessionsActivity" />
+        <!-- «Живой хаб» (волна 28): стартовый экран приложения вместо левого бара.
+             Не LAUNCHER (заставка остаётся точкой входа), обычный запуск ведёт
+             MainActivity → сюда. -->
+        <activity android:name=".HomeActivity" />
         <activity android:name=".MusicActivity" />
         <service
             android:name=".service.MarsMusicService"

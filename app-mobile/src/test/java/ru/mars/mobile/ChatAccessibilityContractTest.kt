@@ -210,8 +210,8 @@ class ChatAccessibilityContractTest {
     // --- Сохранность соседней семантики ----------------------------------------------------------
 
     @Test
-    fun `drawer, back and mini-player semantics are preserved`() {
-        assertTrue("Шторка разделов обязана открываться прежним путём", chatUi.contains("openDrawer(GravityCompat.START)"))
+    fun `hub, back and mini-player semantics are preserved`() {
+        assertTrue("Кнопка меню обязана вести на хаб (волна 28)", chatUi.contains("HomeActivity::class.java"))
         assertTrue(
             "Back-навигация обязана оставаться на onBackPressedDispatcher",
             chatUi.contains("onBackPressedDispatcher")

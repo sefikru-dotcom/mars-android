@@ -1,0 +1,433 @@
+package ru.mars.mobile
+
+import android.animation.ObjectAnimator
+import android.content.Context
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import ru.mars.network.cache.ProjectsOfflineCache
+import ru.mars.network.cache.SharedPreferencesKeyValueStore
+import ru.mars.network.credential.AndroidKeyStoreCredentialStore
+import ru.mars.network.model.MusicTrack
+import ru.mars.network.model.SessionItem
+import ru.mars.network.repository.SessionRepository
+
+/**
+ * «Живой хаб» — стартовый экран приложения вместо левого бара (волна 28).
+ *
+ * Экран = верхняя зона «Сейчас» (живой ход / последний диалог / играющий трек —
+ * решает чистая [HomeHubPolicy]) + сетка всех разделов [AppSectionsPolicy] +
+ * FAB «Новый чат». Весь экран на фоне [MarsSpaceBackgroundView] (та же планета,
+ * что на чате), плитки появляются каскадом (staggered) с учётом [MotionPolicy] —
+ * при reduced motion каскад выключен.
+ *
+ * Навигация: это новый корень приложения. Из разделов сюда ведёт «Назад»
+ * (см. [NavBackPolicy] — уровень HUB); системный Back с хаба — выход из приложения.
+ * Deep-link `mars://…` так же открывает хаб первым шагом ([AppNavIntents]).
+ */
+class HomeActivity : ComponentActivity() {
+
+    private lateinit var store: AndroidKeyStoreCredentialStore
+    private lateinit var nowCardBox: LinearLayout
+    private lateinit var sectionsGrid: LinearLayout
+    private lateinit var statusLine: TextView
+
+    private var sessions: List<SessionItem> = emptyList()
+    private var healthyServices: Int? = null
+    private var totalServices: Int? = null
+
+    private var loadSessionsJob: Job? = null
+    private var loadMetricsJob: Job? = null
+
+    private val musicListener = object : MarsMusicPlayer.MarsMusicListener {
+        override fun onStateChanged(track: MusicTrack?, isPlaying: Boolean) = rerenderNowCard()
+        override fun onProgress(currentMs: Int, totalMs: Int) {}
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        store = AndroidKeyStoreCredentialStore(this)
+        setContentView(MarsSpaceBackgroundView.wrap(this, buildView()))
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                // Хаб — корень: системный выход (drawer-шторки больше нет).
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+            }
+        })
+        MarsMusicPlayer.registerListener(musicListener)
+        handleDeepLink(intent)
+        refreshAll()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (store.read() == null) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+            return
+        }
+        refreshAll()
+    }
+
+    override fun onDestroy() {
+        loadSessionsJob?.cancel()
+        loadMetricsJob?.cancel()
+        MarsMusicPlayer.unregisterListener(musicListener)
+        super.onDestroy()
+    }
+
+    // --- Каркас ---------------------------------------------------------------------------------
+
+    private fun buildView(): View {
+        val dp = { v: Int -> MarsTheme.dp(this, v) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(MarsTheme.SCREEN_VEIL)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(dp(16), bars.top + dp(10), dp(16), bars.bottom + dp(12))
+            insets
+        }
+
+        // Шапка: бренд + статус-строка (live-region для доступности).
+        val header = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(10))
+        }
+        header.addView(TextView(this).apply {
+            text = "МАРС"
+            textSize = 22f
+            setTextColor(MarsTheme.TEXT_STRONG)
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.08f
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        statusLine = TextView(this).apply {
+            text = ""
+            textSize = 11.5f
+            setTextColor(MarsTheme.TEXT_MUTED)
+            isSingleLine = true
+            setContentDescription("")
+        }
+        header.addView(statusLine)
+        root.addView(header)
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        nowCardBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(nowCardBox)
+
+        content.addView(TextView(this).apply {
+            text = "Разделы"
+            textSize = 13f
+            setTextColor(MarsTheme.TEXT_MUTED)
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.04f
+            setPadding(0, dp(14), 0, dp(8))
+        })
+        sectionsGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(sectionsGrid)
+
+        // FAB «Новый чат» поверх контента.
+        val fabBox = FrameLayout(this)
+        val fab = MarsTheme.circleIconButton(
+            this, R.drawable.ic_add, "Новый чат",
+            bg = MarsTheme.ACCENT, iconTint = MarsTheme.TEXT_STRONG, sizeDp = 56,
+            strokeColor = MarsTheme.ACCENT_BORDER,
+        ).apply {
+            setOnClickListener { startActivity(AppNavIntents.chatIntent(this@HomeActivity)) }
+        }
+        fabBox.addView(fab, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
+            marginEnd = dp(4); bottomMargin = dp(8)
+        })
+
+        val body = FrameLayout(this)
+        body.addView(scroll.apply { addView(content) }, FrameLayout.LayoutParams(-1, -1))
+        body.addView(fabBox, FrameLayout.LayoutParams(-1, -1))
+        root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
+    }
+
+    // --- Данные ---------------------------------------------------------------------------------
+
+    private fun refreshAll() {
+        loadSessions()
+        loadMetrics()
+    }
+
+    private fun loadSessions() {
+        val c = store.read() ?: return
+        loadSessionsJob?.cancel()
+        loadSessionsJob = lifecycleScope.launch {
+            val fresh = withContext(Dispatchers.IO) {
+                runCatching { SessionRepository().getSessions(ChatActivity.BASE_URL, c) }.getOrDefault(emptyList())
+            }
+            sessions = fresh
+            rerender()
+        }
+    }
+
+    private fun loadMetrics() {
+        loadMetricsJob?.cancel()
+        loadMetricsJob = lifecycleScope.launch {
+            val raw = withContext(Dispatchers.IO) {
+                runCatching { fetchMetrics() }.getOrNull()
+            }
+            if (raw != null) {
+                runCatching {
+                    ProjectsOfflineCache(
+                        SharedPreferencesKeyValueStore(
+                            getSharedPreferences(PROJECTS_PREFS, Context.MODE_PRIVATE)
+                        )
+                    ).saveProjectsJson(raw)
+                }
+                val parsed = runCatching { ProjectsMetricsParser.parse(JSONObject(raw)) }.getOrNull()
+                if (parsed != null) {
+                    totalServices = parsed.services.size
+                    healthyServices = parsed.services.count { it.active }
+                }
+                rerender()
+            }
+        }
+    }
+
+    private fun fetchMetrics(): String {
+        val token = store.read()?.accessToken.orEmpty()
+        val req = Request.Builder()
+            .url(METRICS_URL)
+            .header("Authorization", "Bearer $token")
+            .get()
+            .build()
+        return OkHttpClient().newCall(req).execute().use { it.body?.string() ?: "" }
+    }
+
+    // --- Рендер ---------------------------------------------------------------------------------
+
+    private fun rerender() {
+        rerenderNowCard()
+        renderSections()
+    }
+
+    private fun rerenderNowCard() {
+        nowCardBox.removeAllViews()
+        val decision = HomeHubPolicy.decide(
+            HomeHubInput(
+                sessions = sessions,
+                currentTrack = MarsMusicPlayer.currentTrack,
+                isPlaying = MarsMusicPlayer.isPlaying,
+                healthyServices = healthyServices,
+                totalServices = totalServices,
+            )
+        )
+        val card = decision.nowCard ?: return
+        statusLine.text = when (card.kind) {
+            HomeNowCard.Kind.LIVE_TURN -> "Живой ход"
+            HomeNowCard.Kind.CONTINUE_CHAT -> "Продолжим"
+            HomeNowCard.Kind.NOW_PLAYING -> "Музыка"
+        }
+        nowCardBox.addView(buildNowCard(card))
+    }
+
+    private fun buildNowCard(card: HomeNowCard): View {
+        val dp = { v: Int -> MarsTheme.dp(this, v) }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = MarsTheme.card(this@HomeActivity, MarsTheme.SURFACE_CARD, radiusDp = 16, strokeColor = MarsTheme.ACCENT_BORDER)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            isClickable = true
+            isFocusable = true
+            contentDescription = "${card.title}. ${card.subtitle}"
+            setOnClickListener { onNowCardClick(card.action) }
+        }
+        // Иконка-состояние слева.
+        val iconRes = when (card.kind) {
+            HomeNowCard.Kind.LIVE_TURN -> R.drawable.ic_nav_chat
+            HomeNowCard.Kind.CONTINUE_CHAT -> R.drawable.ic_nav_chat
+            HomeNowCard.Kind.NOW_PLAYING -> if (MarsMusicPlayer.isPlaying) R.drawable.ic_play else R.drawable.ic_nav_music
+        }
+        row.addView(ImageView(this).apply {
+            setImageDrawable(ContextCompat.getDrawable(this@HomeActivity, iconRes))
+            imageTintList = android.content.res.ColorStateList.valueOf(MarsTheme.ACCENT)
+        }, LinearLayout.LayoutParams(dp(22), dp(22)))
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(TextView(this).apply {
+            text = card.title
+            textSize = 15f
+            setTextColor(MarsTheme.TEXT_STRONG)
+            typeface = Typeface.DEFAULT_BOLD
+            isSingleLine = true
+        })
+        texts.addView(TextView(this).apply {
+            text = card.subtitle
+            textSize = 12f
+            setTextColor(MarsTheme.TEXT_MUTED)
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        row.addView(ImageView(this).apply {
+            setImageDrawable(ContextCompat.getDrawable(this@HomeActivity, R.drawable.ic_arrow_forward))
+            imageTintList = android.content.res.ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
+        }, LinearLayout.LayoutParams(dp(18), dp(18)))
+        return row.apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) } }
+    }
+
+    private fun renderSections() {
+        val dp = { v: Int -> MarsTheme.dp(this, v) }
+        sectionsGrid.removeAllViews()
+        val sections = AppSectionsPolicy.sections
+        val reduced = isReducedMotion()
+        var index = 0
+        var row: LinearLayout? = null
+        sections.forEach { dest ->
+            if (index % 2 == 0) {
+                row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+                }
+                sectionsGrid.addView(row)
+            }
+            val tile = buildSectionTile(dest)
+            // Staggered появление: каждая следующая плитка чуть позже (reduced motion → без задержки).
+            if (!reduced) {
+                tile.alpha = 0f
+                tile.translationY = dp(10).toFloat()
+                tile.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay((index * 40L).coerceAtMost(400L))
+                    .setDuration(MarsMotion.baseMs.toLong())
+                    .start()
+            }
+            row!!.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (index % 2 == 1) marginStart = dp(10)
+            })
+            index++
+        }
+    }
+
+    private fun buildSectionTile(dest: AppDestination): View {
+        val dp = { v: Int -> MarsTheme.dp(this, v) }
+        val iconRes = resources.getIdentifier(AppSectionsPolicy.iconKeyFor(dest), "drawable", packageName)
+            .takeIf { it != 0 } ?: R.drawable.mars_planet
+        val tile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            val h = dp(96)
+            background = MarsTheme.card(this@HomeActivity, MarsTheme.SURFACE, radiusDp = 16, strokeColor = MarsTheme.BORDER_SUBTLE)
+            setPadding(dp(10), dp(12), dp(10), dp(12))
+            isClickable = true
+            isFocusable = true
+            contentDescription = dest.title
+            setOnClickListener { openSection(dest) }
+        }
+        tile.addView(ImageView(this).apply {
+            setImageDrawable(ContextCompat.getDrawable(this@HomeActivity, iconRes))
+            imageTintList = android.content.res.ColorStateList.valueOf(MarsTheme.TEXT_EM)
+        }, LinearLayout.LayoutParams(dp(22), dp(22)))
+        tile.addView(TextView(this).apply {
+            text = dest.title
+            textSize = 12.5f
+            setTextColor(MarsTheme.TEXT)
+            isSingleLine = true
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, 0)
+        })
+        val subtitle = when (dest) {
+            AppDestination.PROJECTS -> HomeHubPolicy.projectsSubtitle(healthyServices, totalServices)
+            AppDestination.MUSIC -> MarsMusicPlayer.currentTrack?.let { "${it.title}" }
+            AppDestination.CHAT -> sessions.firstOrNull()?.title
+            else -> null
+        }
+        if (subtitle != null) {
+            tile.addView(TextView(this).apply {
+                text = subtitle
+                textSize = 10.5f
+                setTextColor(MarsTheme.TEXT_MUTED)
+                isSingleLine = true
+                gravity = Gravity.CENTER
+                setPadding(0, dp(3), 0, 0)
+            })
+        }
+        return tile
+    }
+
+    // --- Действия -------------------------------------------------------------------------------
+
+    private fun onNowCardClick(action: HomeAction) {
+        when (action) {
+            is HomeAction.OpenChat -> {
+                val target = if (action.sessionId == ChatActivity.NEW_CHAT_NAV_KEY) {
+                    AppNavIntents.chatIntent(this)
+                } else {
+                    AppNavIntents.openSessionIntent(this, action.sessionId)
+                }
+                startActivity(target)
+            }
+            is HomeAction.OpenSection -> openSection(action.destination)
+            HomeAction.TogglePlayback -> MarsMusicPlayer.togglePlay()
+        }
+    }
+
+    private fun openSection(dest: AppDestination) {
+        if (dest == AppDestination.CHAT) {
+            startActivity(AppNavIntents.sessionListIntent(this))
+            return
+        }
+        startActivity(AppNavIntents.sectionIntent(this, dest, sessions.firstOrNull()?.id))
+    }
+
+    private fun handleDeepLink(incoming: Intent?) {
+        val raw = incoming?.data?.toString() ?: return
+        val link = AppDeepLink.parse(raw) ?: return
+        AppNavIntents.deepLinkIntents(this, link).forEach { startActivity(it) }
+    }
+
+    private fun dp(v: Int) = MarsTheme.dp(this, v)
+
+    private fun isReducedMotion(): Boolean = MotionPolicy.isReducedMotion(
+        android.provider.Settings.Global.getFloat(
+            contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        )
+    )
+
+    companion object {
+        private const val METRICS_URL = "https://marscore.ru/dashboard/api/metrics"
+        private const val PROJECTS_PREFS = "mars_projects_offline"
+    }
+}

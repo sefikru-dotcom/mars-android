@@ -70,37 +70,22 @@ class ChatSessionsUiTest {
     }
 
     @Test
-    fun drawer_opensViaMenuButton_andClosesViaCloseButton() {
+    fun menuButton_opensHomeHub() {
         launchAndWaitForList().use {
-            onView(withContentDescription("Разделы")).perform(click())
-            // Панель разделов: заголовок + строки AppSectionsBar (contentDescription = title).
+            // Волна 28: кнопка меню ведёт на «живой хаб» (HomeActivity) вместо шторки.
+            onView(withContentDescription("На главный экран")).perform(click())
             waitUntilDisplayed(withText("Разделы"))
             onView(withContentDescription("Музыка")).check(matches(isDisplayed()))
             onView(withContentDescription("Настройки")).check(matches(isDisplayed()))
-
-            onView(withContentDescription("Закрыть панель")).perform(click())
-            onView(withContentDescription("Музыка")).check(matches(not(isDisplayed())))
         }
     }
 
     @Test
-    fun back_fromSessionList_opensDrawer_thenSecondBackExits() {
-        launchAndWaitForList().use { scenario ->
-            // NavBackPolicy: SESSION_LIST без оверлеев → OPEN_DRAWER.
+    fun back_fromSessionList_opensHomeHub() {
+        launchAndWaitForList().use {
+            // NavBackPolicy волны 28: SESSION_LIST без оверлеев → GO_TO_HOME (хаб).
             pressBack()
-            waitUntilDisplayed(withContentDescription("Музыка"))
-            // Back из показанных разделов на корневом уровне → SYSTEM_EXIT.
-            // pressBackUnconditionally: обычный pressBack() бросает
-            // NoActivityResumedException, когда нажатие КАК РАЗ завершает приложение —
-            // а тест этого и ожидает, так что падение было в тесте, не в поведении.
-            androidx.test.espresso.Espresso.pressBackUnconditionally()
-            val deadline = System.currentTimeMillis() + 10_000
-            var destroyed = false
-            while (System.currentTimeMillis() < deadline && !destroyed) {
-                destroyed = scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED
-                if (!destroyed) SystemClock.sleep(200)
-            }
-            org.junit.Assert.assertTrue("Экран не завершился после Back из разделов", destroyed)
+            waitUntilDisplayed(withText("Разделы"))
         }
     }
 
