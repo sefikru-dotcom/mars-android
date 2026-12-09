@@ -5,6 +5,8 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 /**
  * Remote-session chip for the mini player bar (W3): shown when the Mars Connect session
@@ -67,13 +69,13 @@ internal fun MusicActivity.buildRemoteChip(onListenHere: () -> Unit): View {
  * every local state change; the chip lives as the first child of the bar's content.
  */
 internal fun MusicActivity.updateRemoteChip() {
-    if (!::remoteChipHost.isInitialized) return
+    val host = remoteChipHost ?: return
     val show = isRemoteSessionActive()
     if (show && remoteChip == null) {
         remoteChip = buildRemoteChip { requestTransferHere() }
-        remoteChipHost.addView(remoteChip, 0, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        host.addView(remoteChip, 0, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
     } else if (!show && remoteChip != null) {
-        remoteChipHost.removeView(remoteChip)
+        host.removeView(remoteChip)
         remoteChip = null
     }
 }

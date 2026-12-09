@@ -141,7 +141,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
      * Host view for the remote-session chip (W3) inside the mini player bar; the chip
      * itself is added/removed by [updateRemoteChip] as the first child of the bar.
      */
-    internal lateinit var remoteChipHost: LinearLayout
+    internal var remoteChipHost: LinearLayout? = null
     internal var remoteChip: View? = null
     /** «Звук» in the header: opens the equalizer/preset/Bass Boost dialog. */
     internal lateinit var eqBtn: ImageButton
@@ -449,13 +449,14 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         runOnUiThread {
             if (isDestroyed) return@runOnUiThread
             if (state.track == null || state.queue.isEmpty()) return@runOnUiThread
+            val track = state.track ?: return@runOnUiThread
             val index = if (state.currentIndex in state.queue.indices) state.currentIndex
-            else state.queue.indexOfFirst { it.id == state.track.id }.takeIf { it >= 0 } ?: 0
+            else state.queue.indexOfFirst { it.id == track.id }.takeIf { it >= 0 } ?: 0
             MarsMusicPlayer.adoptQueue(state.queue, index)
             MarsMusicPlayer.play()
             val posMs = (state.positionSeconds * 1000).toInt()
             if (posMs > 0) MarsMusicPlayer.seekTo(posMs)
-            showStatus("Слушаете здесь: ${state.track.title}")
+            showStatus("Слушаете здесь: ${track.title}")
         }
     }
 
