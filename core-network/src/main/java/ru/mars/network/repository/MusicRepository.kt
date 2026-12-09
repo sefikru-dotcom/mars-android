@@ -828,8 +828,12 @@ class MusicRepository(
             baseUrl.toHttpUrl().newBuilder().addPathSegments("api/connect/ws").build().toString(),
         )
         var socket: WebSocket? = null
+        // The server expects REGISTER as the very first frame on the socket: the sync
+        // loop must not emit STATE_SYNC before onOpen has sent it (an early send would
+        // be queued by OkHttp ahead of REGISTER and break the handshake order).
+        val registered = AtomicBoolean(false)
         val listener = SyncListener(
-            onRegister = { ws -> ws.send(registerFrame()) },
+            onRegister = { ws -> ws.send(registerFrame()); registered.set(true) },
             onUpdate = onUpdate,
             onCommand = onCommand,
             onTransfer = onTransfer,
@@ -840,30 +844,32 @@ class MusicRepository(
             val sessionAdapter = moshi.adapter(Session::class.java)
             var lastPlaying = false
             while (isActive) {
-                val json = try { stateProvider() } catch (e: Throwable) { null }
-                if (json != null) {
-                    val parsed = try { sessionAdapter.fromJson(json) } catch (e: Throwable) { null }
-                    if (parsed != null) {
-                        if (parsed.isPlaying != lastPlaying) {
-                            // REGISTER carries isActive; a play/pause flip also re-asserts it
-                            // so the device list on other clients stays truthful.
-                            lastPlaying = parsed.isPlaying
-                            socket?.send(registerFrame(isActive = parsed.isPlaying))
-                        }
-                        val snapshot = LocalSyncSnapshot(
-                            trackId = parsed.track?.id,
-                            positionSeconds = parsed.currentTime,
-                            isPlaying = parsed.isPlaying,
-                            volume = parsed.volume,
-                            queueHash = MusicSyncPolicy.queueHash(parsed.queue.map { it.toModel() }),
-                            currentIndex = parsed.currentIndex,
-                        )
-                        policy.shouldSend(snapshot)?.let { snap ->
-                            val stateJson = sessionAdapter.toJson(parsed)
-                            val queueJson = trackListAdapter.toJson(parsed.queue)
-                            socket?.send(
-                                "{\"type\":\"STATE_SYNC\",\"isActive\":${snap.isPlaying},\"state\":$stateJson,\"queue\":$queueJson,\"currentIndex\":${parsed.currentIndex}}",
+                if (registered.get()) {
+                    val json = try { stateProvider() } catch (e: Throwable) { null }
+                    if (json != null) {
+                        val parsed = try { sessionAdapter.fromJson(json) } catch (e: Throwable) { null }
+                        if (parsed != null) {
+                            if (parsed.isPlaying != lastPlaying) {
+                                // REGISTER carries isActive; a play/pause flip also re-asserts it
+                                // so the device list on other clients stays truthful.
+                                lastPlaying = parsed.isPlaying
+                                socket?.send(registerFrame(isActive = parsed.isPlaying))
+                            }
+                            val snapshot = LocalSyncSnapshot(
+                                trackId = parsed.track?.id,
+                                positionSeconds = parsed.currentTime,
+                                isPlaying = parsed.isPlaying,
+                                volume = parsed.volume,
+                                queueHash = MusicSyncPolicy.queueHash(parsed.queue.map { it.toModel() }),
+                                currentIndex = parsed.currentIndex,
                             )
+                            policy.shouldSend(snapshot)?.let { snap ->
+                                val stateJson = sessionAdapter.toJson(parsed)
+                                val queueJson = trackListAdapter.toJson(parsed.queue)
+                                socket?.send(
+                                    "{\"type\":\"STATE_SYNC\",\"isActive\":${snap.isPlaying},\"state\":$stateJson,\"queue\":$queueJson,\"currentIndex\":${parsed.currentIndex}}",
+                                )
+                            }
                         }
                     }
                 }
