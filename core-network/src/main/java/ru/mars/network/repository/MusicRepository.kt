@@ -5,6 +5,14 @@ import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import okhttp3.Call
@@ -29,6 +37,8 @@ import ru.mars.network.model.MusicShelf
 import ru.mars.network.model.MusicTrack
 import ru.mars.network.model.PlaybackStatus
 import ru.mars.network.model.Playlist
+import ru.mars.network.sync.LocalSyncSnapshot
+import ru.mars.network.sync.MusicSyncPolicy
 import java.io.Closeable
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -104,12 +114,15 @@ class MusicRepository(
     private val client: OkHttpClient = HttpClients.rest,
     /** Mars Connect device id sent in REGISTER frames; also the echo-suppression key. */
     val deviceId: String = "android-client",
+    /** Human-readable device name sent in REGISTER frames (shown in other clients' device lists). */
+    val deviceName: String = "Android",
     private val restoreTimeoutMs: Long = DEFAULT_RESTORE_TIMEOUT_MS,
 ) {
     private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
     private val envelopeAdapter = moshi.adapter(SessionEnvelope::class.java)
     private val listAdapter = moshi.adapter(TrackListEnvelope::class.java)
     private val albumListAdapter = moshi.adapter(AlbumSummaryListEnvelope::class.java)
+    private val trackListAdapter = moshi.adapter<List<TrackDto>>(com.squareup.moshi.Types.newParameterizedType(List::class.java, TrackDto::class.java))
 
     suspend fun getStatus(): MusicPlayerState = connect(WsAction.Status)
 
@@ -767,9 +780,270 @@ class MusicRepository(
         }
     }
 
-    /** The one REGISTER frame shape this client sends (shared by both WS listeners). */
-    private fun registerFrame(): String =
-        "{\"type\":\"REGISTER\",\"id\":\"$deviceId\",\"name\":\"Android\",\"deviceType\":\"mobile\",\"isActive\":false,\"state\":{}}"
+    /** The one REGISTER frame shape this client sends (shared by all WS listeners). */
+    private fun registerFrame(isActive: Boolean = false): String =
+        "{\"type\":\"REGISTER\",\"id\":\"$deviceId\",\"name\":\"$deviceName\",\"deviceType\":\"mobile\",\"isActive\":$isActive,\"state\":{}}"
+
+    /**
+     * Last DEVICES_UPDATE device list seen on the sync socket: id → display name, so the
+     * mini player can render «Играет на <имя>» for [MusicPlayerState.activeDeviceId].
+     * Empty when no frame carried a device list yet.
+     */
+    @Volatile
+    var remoteDevices: Map<String, String> = emptyMap()
+        private set
+
+    /**
+     * Bidirectional Mars Connect subscription (W3): opens the persistent socket, sends
+     * REGISTER and then pushes STATE_SYNC frames whenever the local playback state
+     * changes enough (throttled by the pure [MusicSyncPolicy] — structural changes at
+     * most every [MusicSyncPolicy.MIN_CHANGE_INTERVAL_MS], position every
+     * [MusicSyncPolicy.POSITION_INTERVAL_MS] while playing, exactly like the web client).
+     *
+     * Incoming frames:
+     * - SESSION_RESTORE / DEVICES_UPDATE(globalSession) → [onUpdate] with the parsed
+     *   [MusicPlayerState] (same mapping as [subscribeRemoteState]);
+     * - EXEC_CMD → [onCommand] with the remote control action and raw payload JSON
+     *   (play/pause/next/prev/seek/volume/transferPlayback from another device's remote);
+     * - RECEIVE_TRANSFER → [onTransfer] with track/position/queue/currentIndex — the
+     *   payload of a playback transfer requested by this device via [requestTransfer].
+     *
+     * [stateProvider] is polled on the sync loop (every [SYNC_TICK_MS]) and must return
+     * the CURRENT local state as a JSON string shaped like
+     * `{"track":{…}|null,"currentTime":s,"isPlaying":b,"volume":v,"queue":[…],"currentIndex":n}`;
+     * the `isActive` flag is derived from `isPlaying` inside the frame.
+     *
+     * [onUpdate]/[onCommand]/[onTransfer] fire on OkHttp's reader thread — receivers that
+     * touch UI or player state must marshal to their own thread. The returned [Closeable]
+     * cancels the socket and the sync loop; afterwards nothing is sent or delivered.
+     */
+    fun subscribeSync(
+        stateProvider: () -> String,
+        onUpdate: (MusicPlayerState) -> Unit,
+        onCommand: (action: String, payloadJson: String) -> Unit = { _, _ -> },
+        onTransfer: (state: MusicPlayerState) -> Unit = { },
+    ): Closeable {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val wsUrl = webSocketUrl(
+            baseUrl.toHttpUrl().newBuilder().addPathSegments("api/connect/ws").build().toString(),
+        )
+        var socket: WebSocket? = null
+        val listener = SyncListener(
+            onRegister = { ws -> ws.send(registerFrame()) },
+            onUpdate = onUpdate,
+            onCommand = onCommand,
+            onTransfer = onTransfer,
+        )
+        socket = client.newWebSocket(Request.Builder().url(wsUrl).build(), listener)
+        val loop: Job = scope.launch {
+            val policy = MusicSyncPolicy()
+            val sessionAdapter = moshi.adapter(Session::class.java)
+            var lastPlaying = false
+            while (isActive) {
+                val json = try { stateProvider() } catch (e: Throwable) { null }
+                if (json != null) {
+                    val parsed = try { sessionAdapter.fromJson(json) } catch (e: Throwable) { null }
+                    if (parsed != null) {
+                        if (parsed.isPlaying != lastPlaying) {
+                            // REGISTER carries isActive; a play/pause flip also re-asserts it
+                            // so the device list on other clients stays truthful.
+                            lastPlaying = parsed.isPlaying
+                            socket?.send(registerFrame(isActive = parsed.isPlaying))
+                        }
+                        val snapshot = LocalSyncSnapshot(
+                            trackId = parsed.track?.id,
+                            positionSeconds = parsed.currentTime,
+                            isPlaying = parsed.isPlaying,
+                            volume = parsed.volume,
+                            queueHash = MusicSyncPolicy.queueHash(parsed.queue.map { it.toModel() }),
+                            currentIndex = parsed.currentIndex,
+                        )
+                        policy.shouldSend(snapshot)?.let { snap ->
+                            val stateJson = sessionAdapter.toJson(parsed)
+                            val queueJson = trackListAdapter.toJson(parsed.queue)
+                            socket?.send(
+                                "{\"type\":\"STATE_SYNC\",\"isActive\":${snap.isPlaying},\"state\":$stateJson,\"queue\":$queueJson,\"currentIndex\":${parsed.currentIndex}}",
+                            )
+                        }
+                    }
+                }
+                delay(SYNC_TICK_MS)
+            }
+        }
+        return Closeable {
+            loop.cancel()
+            scope.cancel()
+            socket?.cancel()
+        }
+    }
+
+    /**
+     * Asks the currently active device to hand the playback over to this one
+     * (Mars Connect REQUEST_TRANSFER). The active device answers with TRANSFER_PLAYBACK,
+     * the server forwards RECEIVE_TRANSFER to this client (delivered via
+     * [subscribeSync]'s onTransfer). Fire-and-forget: the socket is one-shot like
+     * [connect], the answer arrives on the persistent subscription.
+     */
+    suspend fun requestTransfer() = withTimeout(restoreTimeoutMs) {
+        suspendCancellableCoroutine<Unit> { continuation ->
+            val wsUrl = webSocketUrl(
+                baseUrl.toHttpUrl().newBuilder().addPathSegments("api/connect/ws").build().toString(),
+            )
+            val socket = client.newWebSocket(Request.Builder().url(wsUrl).build(), object : WebSocketListener() {
+                override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
+                    webSocket.send(registerFrame())
+                }
+
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    val envelope = try { envelopeAdapter.fromJson(text) } catch (e: Throwable) { null } ?: return
+                    if (envelope.type != SESSION_RESTORE) return
+                    val sent = webSocket.send(
+                        "{\"type\":\"REQUEST_TRANSFER\",\"requesterId\":\"$deviceId\"}"
+                    )
+                    if (continuation.isActive) {
+                        if (sent) continuation.resume(Unit) else continuation.resumeWithException(IOException("music socket rejected REQUEST_TRANSFER"))
+                    }
+                    webSocket.close(NORMAL_CLOSURE, "done")
+                }
+
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: okhttp3.Response?) {
+                    if (continuation.isActive) continuation.resumeWithException(t)
+                }
+            })
+            continuation.invokeOnCancellation { socket.cancel() }
+        }
+    }
+
+    /**
+     * Sends a CONTROL_CMD to [targetDeviceId] over a one-shot socket (remote control of
+     * another device — play/pause/next/prev/seek/volume). Same handshake discipline as
+     * [connect]: REGISTER, wait for SESSION_RESTORE, send, close gracefully.
+     */
+    suspend fun sendRemoteCommand(targetDeviceId: String, action: String, payload: String = "{}") {
+        require(targetDeviceId.isNotBlank()) { "targetDeviceId must not be blank" }
+        withTimeout(restoreTimeoutMs) {
+            suspendCancellableCoroutine<Unit> { continuation ->
+                val wsUrl = webSocketUrl(
+                    baseUrl.toHttpUrl().newBuilder().addPathSegments("api/connect/ws").build().toString(),
+                )
+                val socket = client.newWebSocket(Request.Builder().url(wsUrl).build(), object : WebSocketListener() {
+                    override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
+                        webSocket.send(registerFrame())
+                    }
+
+                    override fun onMessage(webSocket: WebSocket, text: String) {
+                        val envelope = try { envelopeAdapter.fromJson(text) } catch (e: Throwable) { null } ?: return
+                        if (envelope.type != SESSION_RESTORE) return
+                        val sent = webSocket.send(
+                            "{\"type\":\"CONTROL_CMD\",\"targetDeviceId\":\"$targetDeviceId\",\"action\":\"$action\",\"payload\":$payload}"
+                        )
+                        if (continuation.isActive) {
+                            if (sent) continuation.resume(Unit) else continuation.resumeWithException(IOException("music socket rejected CONTROL_CMD ($action)"))
+                        }
+                        webSocket.close(NORMAL_CLOSURE, "done")
+                    }
+
+                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: okhttp3.Response?) {
+                        if (continuation.isActive) continuation.resumeWithException(t)
+                    }
+                })
+                continuation.invokeOnCancellation { socket.cancel() }
+            }
+        }
+    }
+
+    /**
+     * Answers a REQUEST_TRANSFER: hands the current playback over to [targetDeviceId]
+     * by sending TRANSFER_PLAYBACK with the live local state ([stateJson] — the same
+     * shape [subscribeSync]'s stateProvider produces). The server then forwards
+     * RECEIVE_TRANSFER to the target. One-shot socket, same handshake as [connect].
+     */
+    suspend fun sendTransferPlayback(targetDeviceId: String, stateJson: String) {
+        require(targetDeviceId.isNotBlank()) { "targetDeviceId must not be blank" }
+        withTimeout(restoreTimeoutMs) {
+            suspendCancellableCoroutine<Unit> { continuation ->
+                val parsed = try { moshi.adapter(Session::class.java).fromJson(stateJson) } catch (e: Throwable) { null }
+                val wsUrl = webSocketUrl(
+                    baseUrl.toHttpUrl().newBuilder().addPathSegments("api/connect/ws").build().toString(),
+                )
+                val socket = client.newWebSocket(Request.Builder().url(wsUrl).build(), object : WebSocketListener() {
+                    override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
+                        webSocket.send(registerFrame(isActive = true))
+                    }
+
+                    override fun onMessage(webSocket: WebSocket, text: String) {
+                        val envelope = try { envelopeAdapter.fromJson(text) } catch (e: Throwable) { null } ?: return
+                        if (envelope.type != SESSION_RESTORE) return
+                        if (parsed == null) {
+                            if (continuation.isActive) continuation.resumeWithException(IOException("TRANSFER_PLAYBACK without a parseable local state"))
+                            webSocket.close(NORMAL_CLOSURE, "done")
+                            return
+                        }
+                        val trackJson = parsed.track?.let { moshi.adapter(TrackDto::class.java).toJson(it) } ?: "null"
+                        val queueJson = trackListAdapter.toJson(parsed.queue)
+                        val sent = webSocket.send(
+                            "{\"type\":\"TRANSFER_PLAYBACK\",\"targetDeviceId\":\"$targetDeviceId\",\"track\":$trackJson,\"position\":${parsed.currentTime},\"queue\":$queueJson,\"currentIndex\":${parsed.currentIndex}}"
+                        )
+                        if (continuation.isActive) {
+                            if (sent) continuation.resume(Unit) else continuation.resumeWithException(IOException("music socket rejected TRANSFER_PLAYBACK"))
+                        }
+                        webSocket.close(NORMAL_CLOSURE, "done")
+                    }
+
+                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: okhttp3.Response?) {
+                        if (continuation.isActive) continuation.resumeWithException(t)
+                    }
+                })
+                continuation.invokeOnCancellation { socket.cancel() }
+            }
+        }
+    }
+
+    /**
+     * Persistent bidirectional counterpart of [RemoteStateListener]: besides the session
+     * frames it also routes EXEC_CMD (remote control) and RECEIVE_TRANSFER (incoming
+     * playback transfer) to their callbacks, and re-sends REGISTER from [onRegister]
+     * when the socket (re)opens.
+     */
+    internal inner class SyncListener(
+        private val onRegister: (WebSocket) -> Unit,
+        private val onUpdate: (MusicPlayerState) -> Unit,
+        private val onCommand: (action: String, payloadJson: String) -> Unit,
+        private val onTransfer: (MusicPlayerState) -> Unit,
+    ) : WebSocketListener() {
+        override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
+            try { onRegister(webSocket) } catch (e: Throwable) { webSocket.send(registerFrame()) }
+        }
+
+        override fun onMessage(webSocket: WebSocket, text: String) {
+            val envelope = try { envelopeAdapter.fromJson(text) } catch (e: Throwable) { null } ?: return
+            if (envelope.devices.isNotEmpty()) {
+                remoteDevices = envelope.devices.mapNotNull { d ->
+                    d.id?.takeIf { it.isNotBlank() }?.let { it to (d.name?.takeIf { n -> n.isNotBlank() } ?: it) }
+                }.toMap()
+            }
+            when (envelope.type) {
+                SESSION_RESTORE -> (envelope.session ?: envelope.globalSession)?.let { deliver(it) }
+                DEVICES_UPDATE -> (envelope.globalSession ?: envelope.session)?.let { deliver(it) }
+                EXEC_CMD -> {
+                    val action = envelope.action ?: return
+                    val payload = runCatching { moshi.adapter(Any::class.java).toJson(envelope.payload ?: emptyMap<String, Any>()) }
+                        .getOrDefault("{}")
+                    try { onCommand(action, payload) } catch (e: Throwable) { /* a bad receiver must not kill the socket reader */ }
+                }
+                RECEIVE_TRANSFER -> {
+                    val transfer = envelope.transfer ?: return
+                    val state = try { transfer.toPlayerState() } catch (e: Throwable) { null } ?: return
+                    try { onTransfer(state) } catch (e: Throwable) { /* same guard */ }
+                }
+            }
+        }
+
+        private fun deliver(session: Session) {
+            val state = try { session.toModel() } catch (e: Throwable) { null } ?: return
+            try { onUpdate(state) } catch (e: Throwable) { /* a bad receiver must not kill the socket reader */ }
+        }
+    }
 
     internal sealed interface WsAction {
         object Status : WsAction
@@ -884,7 +1158,52 @@ class MusicRepository(
         val error: String? = null,
     )
     @JsonClass(generateAdapter = false)
-    private data class SessionEnvelope(val type: String? = null, val session: Session? = null, val globalSession: Session? = null)
+    private data class SessionEnvelope(
+        val type: String? = null,
+        val session: Session? = null,
+        val globalSession: Session? = null,
+        val devices: List<DeviceEntryDto> = emptyList(),
+        val action: String? = null,
+        val payload: Any? = null,
+        val track: TrackDto? = null,
+        val position: Double = 0.0,
+        val queue: List<TrackDto> = emptyList(),
+        val currentIndex: Int = 0,
+    ) {
+        /** RECEIVE_TRANSFER payload mapped onto the shared player-state model. */
+        val transfer: TransferPayload?
+            get() = if (type == RECEIVE_TRANSFER) TransferPayload(track, position, queue, currentIndex) else null
+    }
+
+    /** One entry of the DEVICES_UPDATE `devices[]` list (id/name/isActive). */
+    @JsonClass(generateAdapter = false)
+    private data class DeviceEntryDto(
+        val id: String? = null,
+        val name: String? = null,
+        val type: String? = null,
+        @Json(name = "isActive") val isActive: Boolean = false,
+    )
+
+    /** RECEIVE_TRANSFER wire payload: the active device hands track+position+queue over. */
+    private data class TransferPayload(
+        val track: TrackDto?,
+        val position: Double,
+        val queue: List<TrackDto>,
+        val currentIndex: Int,
+    ) {
+        fun toPlayerState(): MusicPlayerState = MusicPlayerState(
+            track = track?.toModel(),
+            positionSeconds = position,
+            durationSeconds = durationSeconds(track?.duration),
+            playback = if (track != null) PlaybackStatus.PLAYING else PlaybackStatus.STOPPED,
+            volume = 0.8,
+            queue = queue.map { it.toModel() },
+            currentIndex = currentIndex,
+            activeDeviceId = null,
+            timestampMs = null,
+        )
+    }
+
     @JsonClass(generateAdapter = false)
     private data class TrackDto(
         val id: String,
@@ -1338,6 +1657,12 @@ class MusicRepository(
         private const val NORMAL_CLOSURE = 1000
         private const val SESSION_RESTORE = "SESSION_RESTORE"
         private const val DEVICES_UPDATE = "DEVICES_UPDATE"
+        private const val EXEC_CMD = "EXEC_CMD"
+        private const val RECEIVE_TRANSFER = "RECEIVE_TRANSFER"
+
+        /** Poll period of the STATE_SYNC loop inside [subscribeSync]. */
+        internal const val SYNC_TICK_MS = 500L
+
         internal const val DEFAULT_RESTORE_TIMEOUT_MS = 10_000L
 
         /** Живой сервер отдаёт не больше 8 подсказок; клиент дублирует предел. */
