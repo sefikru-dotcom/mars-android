@@ -246,8 +246,17 @@ object MusicSession {
         val repo = repository ?: return
         Thread {
             runCatching { kotlinx.coroutines.runBlocking { repo.requestTransfer() } }
-                .onFailure { onError("Не удалось попросить перенос — устройство офлайн?") }
+                .onFailure {
+                    // Колбэк приходит с фонового потока, и вызывающий экран кладёт текст
+                    // прямо в View — поэтому доставка идёт главным потоком.
+                    postToMain { onError("Не удалось попросить перенос — устройство офлайн?") }
+                }
         }.start()
+    }
+
+    /** Доставка колбэка на главный поток: экраны меняют View без собственной обёртки. */
+    private fun postToMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
     }
 
     /**
