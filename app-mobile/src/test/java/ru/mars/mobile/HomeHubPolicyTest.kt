@@ -94,4 +94,72 @@ class HomeHubPolicyTest {
         assertNull(HomeHubPolicy.projectsSubtitle(null, 5))
         assertNull(HomeHubPolicy.projectsSubtitle(0, 0))
     }
+
+    private fun remoteView(
+        deviceName: String = "Office Ноутбук",
+        track: MusicTrack? = track(),
+        isPlaying: Boolean = true,
+    ) = RemoteSessionView(
+        activeDeviceId = "laptop",
+        activeDeviceName = deviceName,
+        isOwnDeviceActive = false,
+        track = track,
+        isPlaying = isPlaying,
+        hasRemotePlayback = track != null,
+    )
+
+    @Test
+    fun `remote-трек виден как карточка при пустом локальном плеере`() {
+        val d = HomeHubPolicy.decide(
+            HomeHubInput(emptyList(), currentTrack = null, isPlaying = false, remoteSession = remoteView())
+        )
+        assertEquals("playback", d.reason)
+        assertEquals(HomeNowCard.Kind.NOW_PLAYING, d.nowCard?.kind)
+        assertEquals("Слушает Office Ноутбук", d.nowCard?.title)
+        assertEquals("Song · Artist", d.nowCard?.subtitle)
+        assertEquals(HomeAction.OpenSection(AppDestination.MUSIC), d.nowCard?.action)
+    }
+
+    @Test
+    fun `remote на паузе — заголовок Пауза на устройстве`() {
+        val d = HomeHubPolicy.decide(
+            HomeHubInput(emptyList(), null, false, remoteSession = remoteView(isPlaying = false))
+        )
+        assertEquals("Пауза на Office Ноутбук", d.nowCard?.title)
+    }
+
+    @Test
+    fun `локальный трек приоритетнее remote`() {
+        val d = HomeHubPolicy.decide(
+            HomeHubInput(emptyList(), track("Local"), true, remoteSession = remoteView())
+        )
+        assertEquals("Слушаем", d.nowCard?.title)
+        assertEquals("Local — Artist", d.nowCard?.subtitle)
+        assertEquals(HomeAction.TogglePlayback, d.nowCard?.action)
+    }
+
+    @Test
+    fun `без локального и remote — карточки нет`() {
+        val d = HomeHubPolicy.decide(
+            HomeHubInput(emptyList(), null, false, remoteSession = RemoteSessionView())
+        )
+        assertNull(d.nowCard)
+        assertEquals("sections-only", d.reason)
+    }
+
+    @Test
+    fun `диалог приоритетнее remote-трека`() {
+        val d = HomeHubPolicy.decide(
+            HomeHubInput(listOf(session("x", title = "Чат", updatedAt = "2026-12-08T19:00:00")), null, false, remoteSession = remoteView())
+        )
+        assertEquals(HomeNowCard.Kind.CONTINUE_CHAT, d.nowCard?.kind)
+    }
+
+    @Test
+    fun `подпись плитки Музыка — локальный трек приоритетнее remote`() {
+        assertEquals("Local", HomeHubPolicy.musicTileSubtitle(track("Local"), remoteView()))
+        assertEquals("Играет на Office Ноутбук", HomeHubPolicy.musicTileSubtitle(null, remoteView()))
+        assertEquals("Пауза на Office Ноутбук", HomeHubPolicy.musicTileSubtitle(null, remoteView(isPlaying = false)))
+        assertNull(HomeHubPolicy.musicTileSubtitle(null, RemoteSessionView()))
+    }
 }

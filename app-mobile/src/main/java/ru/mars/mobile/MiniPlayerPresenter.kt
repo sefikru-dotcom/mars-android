@@ -34,6 +34,20 @@ data class MiniPlayerUiState(
      * music screen's main Play/Pause button (MUS-M1 parity).
      */
     val statusLabel: String,
+    /**
+     * Вторая строка полосы при ЧУЖОМ воспроизведении: «Играет на X»/«Пауза на X»
+     * из [RemoteSessionPolicy.remoteChipLabel]. Пусто — полоса показывает локальный плеер.
+     */
+    val remoteLabel: String = "",
+    /** Показывать ли кнопку «Слушать здесь» ([RemoteSessionView.canTransferHere]). */
+    val showListenHere: Boolean = false,
+    /** Громкость полосы 0..100 для слайдера (локальная или активного устройства). */
+    val volumePercent: Int = 100,
+    /**
+     * Полоса управляет ЧУЖИМ устройством: play/pause и переходы идут пультом
+     * ([MusicSession.sendRemoteCommand]), а слайдер меняет чужую громкость.
+     */
+    val isRemote: Boolean = false,
 ) {
     companion object {
         /** State of the hidden strip (no current track). */
@@ -126,6 +140,53 @@ object MiniPlayerPresenter {
             statusLabel = MusicA11yPolicy.playPauseAction(isPlaying),
         )
     }
+
+    /**
+     * Полоса чата с учётом remote-сессии (wave31): раньше она жила только по локальному
+     * [MarsMusicPlayer.currentTrack], поэтому музыка с ноутбука в телефоне не показывалась
+     * вообще — ни строки, ни пульта.
+     *
+     * Приоритет:
+     * 1. Локально играет — обычный вид (трек/артист + play/pause, слайдер = локальная громкость).
+     * 2. Локально тихо, а трек держит ДРУГОЕ устройство — вид пульта: «Играет на X»/«Пауза на X»,
+     *    трек ноутбука, play/pause шлёт remote-команду, «Слушать здесь» при [RemoteSessionView.canTransferHere],
+     *    слайдер = громкость активного устройства.
+     * 3. Иначе — локальный трек (в том числе на паузе) либо скрытая полоса.
+     */
+    fun resolveFor(
+        view: RemoteSessionView,
+        localTrack: MusicTrack?,
+        localIsPlaying: Boolean,
+        localVolumePercent: Int = 100,
+    ): MiniPlayerUiState {
+        if (localIsPlaying && localTrack != null) {
+            return resolve(localTrack, isPlaying = true)
+                .copy(volumePercent = localVolumePercent.coerceIn(0, 100))
+        }
+        val remoteControls = view.hasRemotePlayback && !view.isOwnDeviceActive
+        if (remoteControls) {
+            val remoteTrack = view.track
+            return MiniPlayerUiState(
+                visible = true,
+                titleText = remoteTrack?.let { formatTitle(it.title, it.artist) } ?: UNKNOWN_TITLE,
+                showPauseIcon = view.isPlaying,
+                statusLabel = MusicA11yPolicy.playPauseAction(view.isPlaying),
+                remoteLabel = RemoteSessionPolicy.remoteChipLabel(view),
+                showListenHere = view.canTransferHere,
+                volumePercent = percentOf(view.volume),
+                isRemote = true,
+            )
+        }
+        if (localTrack == null) return MiniPlayerUiState.HIDDEN
+        return resolve(localTrack, localIsPlaying)
+            .copy(volumePercent = localVolumePercent.coerceIn(0, 100))
+    }
+
+    /** Громкость 0..1 → 0..100 для слайдера (клампится, а не падает на чужих значениях). */
+    fun percentOf(volume: Double): Int = (volume.coerceIn(0.0, 1.0) * 100).toInt().coerceIn(0, 100)
+
+    /** Значение слайдера 0..100 → громкость 0..1 для [MusicSession.setVolume]. */
+    fun volumeOf(percent: Int): Float = percent.coerceIn(0, 100) / 100f
 
     /** «title · artist» with blank parts dropped; never returns an empty string. */
     fun formatTitle(title: String?, artist: String?): String {

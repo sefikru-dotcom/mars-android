@@ -158,6 +158,9 @@ internal fun ChatActivity.buildChatContent(): View {
     miniPlayerBox = v.miniPlayer.box
     miniPlayerTitle = v.miniPlayer.title
     miniPlayerPlayBtn = v.miniPlayer.playBtn
+    miniPlayerRemote = v.miniPlayer.remoteLabel
+    miniPlayerListenBtn = v.miniPlayer.listenBtn
+    miniPlayerVolume = v.miniPlayer.volume
     statusView = v.statusView
     searchPlate = v.search.plate
     searchInput = v.search.input
@@ -233,6 +236,13 @@ internal fun ChatActivity.createScaffoldHost(): ChatScreenScaffold.Host = object
     override fun openMusic() {
         startActivity(Intent(this@createScaffoldHost, MusicActivity::class.java))
     }
+
+    // Пульт мини-плеера: чистое решение (локально или на чужое устройство) — в ChatShellSection.
+    override fun onMiniPlayerTogglePlay() { this@createScaffoldHost.miniPlayerTogglePlay() }
+    override fun onMiniPlayerPrevious() { this@createScaffoldHost.miniPlayerPrevious() }
+    override fun onMiniPlayerNext() { this@createScaffoldHost.miniPlayerNext() }
+    override fun onMiniPlayerListenHere() { this@createScaffoldHost.miniPlayerListenHere() }
+    override fun onMiniPlayerVolume(percent: Int) { this@createScaffoldHost.miniPlayerVolumeChanged(percent) }
 
     override fun navigateTranscriptSearch(forward: Boolean) {
         this@createScaffoldHost.navigateTranscriptSearch(forward)
@@ -584,9 +594,52 @@ internal fun ChatActivity.distanceFromBottomPx(): Int {
     return (child.bottom - (scroll.height + scroll.scrollY)).coerceAtLeast(0)
 }
 
+/**
+ * Рисует полосу мини-плеера по снимку remote-сессии (wave31). Одна точка отрисовки:
+ * и локальные события плеера, и кадры [MusicSession] приходят сюда, поэтому вид не
+ * зависит от того, кто первым прислал изменение.
+ *
+ * Кнопки:
+ * - play/pause/next/prev — локально, если воспроизведение наше; иначе пульт
+ *   [MusicSession.sendRemoteCommand] на активное устройство ноутбука;
+ * - «Слушать здесь» — [MusicSession.requestTransferHere], ошибка в статусную строку;
+ * - слайдер — [MusicSession.setVolume] с onLocal = полоса показывает локальный плеер.
+ */
+internal fun ChatActivity.updateMiniPlayerForSession(view: RemoteSessionView) {
+    if (!isMiniPlayerBoxReady()) return
+    renderMiniPlayer(
+        view = view,
+        localTrack = MarsMusicPlayer.currentTrack,
+        localIsPlaying = MarsMusicPlayer.isPlaying,
+    )
+}
+
+/** Совместимость: событие локального плеера несёт только трек/флаг — снимок берём у сессии. */
 internal fun ChatActivity.updateMiniPlayer(track: MusicTrack?, isPlaying: Boolean) {
-    // Presentation logic (visibility, header formatting, play/pause status) is pure — MiniPlayerPresenter.
-    val state = MiniPlayerPresenter.resolve(track, isPlaying)
+    if (!isMiniPlayerBoxReady()) return
+    renderMiniPlayer(
+        view = MusicSession.currentView(),
+        localTrack = track,
+        localIsPlaying = isPlaying,
+    )
+}
+
+/**
+ * Применяет чистый [MiniPlayerPresenter.resolveFor] к вьюхам полосы. Никаких решений о
+ * текстах здесь нет — только раскладка уже посчитанного состояния.
+ */
+internal fun ChatActivity.renderMiniPlayer(
+    view: RemoteSessionView,
+    localTrack: MusicTrack?,
+    localIsPlaying: Boolean,
+) {
+    val state = MiniPlayerPresenter.resolveFor(
+        view = view,
+        localTrack = localTrack,
+        localIsPlaying = localIsPlaying,
+        localVolumePercent = MiniPlayerPresenter.percentOf(MusicSession.localVolume.toDouble()),
+    )
+    miniPlayerState = state
     // Decide from the INTENDED visibility, not View.visibility: mid-hide the view is
     // still VISIBLE, so a track arriving inside that window would be dropped and the
     // hide would land GONE on a live track. Comparing intent lets the reveal cancel it.
@@ -598,11 +651,7 @@ internal fun ChatActivity.updateMiniPlayer(track: MusicTrack?, isPlaying: Boolea
         }
         MiniPlayerAction.REVEAL -> {
             miniPlayerVisible = true
-            miniPlayerTitle.text = state.titleText
-            miniPlayerPlayBtn.contentDescription = state.statusLabel
-            miniPlayerPlayBtn.setImageDrawable(
-                ContextCompat.getDrawable(this, if (state.showPauseIcon) R.drawable.ic_pause else R.drawable.ic_play)
-            )
+            bindMiniPlayerViews(state)
             // Only a fresh reveal restarts the fade; a status-only change must not.
             applyMiniPlayerMotion(MiniPlayerPresenter.showMotion(isReducedMotion()), appearing = true)
             return
@@ -610,11 +659,57 @@ internal fun ChatActivity.updateMiniPlayer(track: MusicTrack?, isPlaying: Boolea
         MiniPlayerAction.NONE -> Unit
     }
     if (!state.visible) return
+    bindMiniPlayerViews(state)
+}
+
+/** Раскладка посчитанного состояния на вьюхи полосы. */
+internal fun ChatActivity.bindMiniPlayerViews(state: MiniPlayerUiState) {
     miniPlayerTitle.text = state.titleText
     miniPlayerPlayBtn.contentDescription = state.statusLabel
     miniPlayerPlayBtn.setImageDrawable(
         ContextCompat.getDrawable(this, if (state.showPauseIcon) R.drawable.ic_pause else R.drawable.ic_play)
     )
+    // Вторая строка: «Играет на X»/«Пауза на X» и «Слушать здесь» — только для чужой сессии.
+    miniPlayerRemote.text = state.remoteLabel
+    miniPlayerRemote.visibility = if (state.remoteLabel.isEmpty()) View.GONE else View.VISIBLE
+    miniPlayerListenBtn.visibility = if (state.showListenHere) View.VISIBLE else View.GONE
+    // Программная установка прогресса не должна отправить команду: флаг fromUser отсекает это.
+    // Пока палец на слайдере (drag), внешние кадры не дёргают ручку.
+    if (!miniPlayerVolume.isPressed && miniPlayerVolume.progress != state.volumePercent) {
+        miniPlayerVolume.progress = state.volumePercent
+    }
+}
+
+/** Пульт полосы: локальное действие или remote-команда активному устройству. */
+internal fun ChatActivity.miniPlayerTogglePlay() {
+    val state = miniPlayerState
+    if (state.isRemote) {
+        MusicSession.sendRemoteCommand(if (state.showPauseIcon) "pause" else "play")
+        return
+    }
+    MarsMusicPlayer.togglePlay()
+}
+
+internal fun ChatActivity.miniPlayerPrevious() {
+    if (miniPlayerState.isRemote) MusicSession.sendRemoteCommand("prev") else MarsMusicPlayer.previous()
+}
+
+internal fun ChatActivity.miniPlayerNext() {
+    if (miniPlayerState.isRemote) MusicSession.sendRemoteCommand("next") else MarsMusicPlayer.next()
+}
+
+/** «Слушать здесь»: ответ придёт как RECEIVE_TRANSFER и запустит звук на этом телефоне. */
+internal fun ChatActivity.miniPlayerListenHere() {
+    MusicSession.requestTransferHere { message ->
+        runOnUiThread { if (isStatusViewReady()) statusView.text = message }
+    }
+}
+
+/** Слайдер полосы: локальная громкость телефона или громкость активного устройства. */
+internal fun ChatActivity.miniPlayerVolumeChanged(percent: Int) {
+    val target = MiniPlayerPresenter.volumeOf(percent)
+    // При чужой сессии слайдер — пульт; при локальном воспроизведении — плеер телефона.
+    MusicSession.setVolume(target, onLocal = !miniPlayerState.isRemote)
 }
 
 /** Reads Settings.Global.ANIMATOR_DURATION_SCALE — the same source MusicActivity uses. */

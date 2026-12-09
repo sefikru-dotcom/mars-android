@@ -52,6 +52,8 @@ data class HomeHubInput(
     /** Число «здоровых» сервисов из дашборда (null — метрики ещё не грузились). */
     val healthyServices: Int? = null,
     val totalServices: Int? = null,
+    /** Снимок remote-сессии Mars Connect ([MusicSession.currentView]); дефолт — пусто. */
+    val remoteSession: RemoteSessionView = RemoteSessionView(),
 )
 
 /** Решение хаба: карточка «Сейчас» (может быть null) + порядок плиток разделов. */
@@ -64,13 +66,14 @@ data class HomeHubDecision(
 object HomeHubPolicy {
 
     /**
-     * Приоритет «Сейчас»: живой ход → последний диалог → играющий/остановленный
-     * трек. Если сигналов нет — nowCard = null (хаб без верхней зоны).
+     * Приоритет «Сейчас»: живой ход → последний диалог → локальный трек → remote-трек
+     * (чужое устройство). Если сигналов нет — nowCard = null (хаб без верхней зоны).
      */
     fun decide(input: HomeHubInput): HomeHubDecision {
         val nowCard = liveTurnCard(input.sessions)
             ?: lastSessionCard(input.sessions)
             ?: playbackCard(input.currentTrack, input.isPlaying)
+            ?: remotePlaybackCard(input.remoteSession)
         return HomeHubDecision(
             nowCard = nowCard,
             sections = AppSectionsPolicy.sections,
@@ -81,6 +84,14 @@ object HomeHubPolicy {
                 null -> "sections-only"
             },
         )
+    }
+
+    /** Подпись статуса для плитки «Музыка»: локальный трек приоритетнее, иначе remote. */
+    fun musicTileSubtitle(localTrack: MusicTrack?, remoteSession: RemoteSessionView): String? {
+        localTrack?.let { return it.title.ifBlank { "Трек" } }
+        if (!remoteSession.hasRemotePlayback) return null
+        return RemoteSessionPolicy.remoteChipLabel(remoteSession)
+            .ifBlank { null }
     }
 
     /** Подпись статуса для плитки «Проекты» (здоровье сервисов дашборда). */
@@ -122,6 +133,25 @@ object HomeHubPolicy {
             title = if (isPlaying) "Слушаем" else "Пауза",
             subtitle = if (artist.isNotEmpty()) "$title — $artist" else title,
             action = HomeAction.TogglePlayback,
+        )
+    }
+
+    /**
+     * Remote-сценарий: локально тихо, но чужое устройство держит трек (ноутбук).
+     * Тап ведёт в раздел «Музыка», где доступен пульт — сворачивать в TogglePlayback
+     * нельзя, это чужой плеер.
+     */
+    private fun remotePlaybackCard(remote: RemoteSessionView): HomeNowCard? {
+        if (!remote.hasRemotePlayback) return null
+        val track = remote.track ?: return null
+        val title = track.title.ifBlank { "Трек" }
+        val artist = track.artist.ifBlank { "" }
+        val where = remote.activeDeviceName.ifBlank { "другом устройстве" }
+        return HomeNowCard(
+            kind = HomeNowCard.Kind.NOW_PLAYING,
+            title = if (remote.isPlaying) "Слушает $where" else "Пауза на $where",
+            subtitle = if (artist.isNotEmpty()) "$title · $artist" else title,
+            action = HomeAction.OpenSection(AppDestination.MUSIC),
         )
     }
 }

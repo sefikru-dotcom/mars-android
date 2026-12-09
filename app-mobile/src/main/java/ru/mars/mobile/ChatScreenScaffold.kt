@@ -16,6 +16,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -56,6 +57,24 @@ object ChatScreenScaffold {
 
         /** Тап по мини-плееру: переход в экран музыки. */
         fun openMusic()
+
+        /**
+         * Play/pause полосы: локально — плеер телефона, при чужой remote-сессии — пульт
+         * на активное устройство (решение принимает Activity по снимку [MiniPlayerUiState]).
+         */
+        fun onMiniPlayerTogglePlay()
+
+        /** Предыдущий трек: локально или пультом на чужое устройство. */
+        fun onMiniPlayerPrevious()
+
+        /** Следующий трек: локально или пультом на чужое устройство. */
+        fun onMiniPlayerNext()
+
+        /** «Слушать здесь»: попросить активное устройство отдать воспроизведение. */
+        fun onMiniPlayerListenHere()
+
+        /** Громкость 0..100 со слайдера полосы: локальная или активного устройства. */
+        fun onMiniPlayerVolume(percent: Int)
 
         /** Панель поиска: шаг по совпадениям вперёд/назад. */
         fun navigateTranscriptSearch(forward: Boolean)
@@ -160,8 +179,15 @@ object ChatScreenScaffold {
         fun cancelStream()
     }
 
-    /** Мини-плеер: полоса, заголовок трека и кнопка play/pause. */
-    class MiniPlayerViews(val box: LinearLayout, val title: TextView, val playBtn: ImageButton)
+    /** Мини-плеер: полоса, заголовок трека, кнопка play/pause, remote-строка, «Слушать здесь», громкость. */
+    class MiniPlayerViews(
+        val box: LinearLayout,
+        val title: TextView,
+        val playBtn: ImageButton,
+        val remoteLabel: TextView,
+        val listenBtn: TextView,
+        val volume: SeekBar,
+    )
 
     /** Панель поиска по диалогу: плашка, поле и счётчик «N из M». */
     class SearchViews(val plate: LinearLayout, val input: EditText, val counter: TextView)
@@ -380,28 +406,46 @@ object ChatScreenScaffold {
         // и GONE — под шапкой её больше нет.
         root.addView(contextRow, LinearLayout.LayoutParams(-1, 0))
 
-        // Полоса мини-плеера
+        // Полоса мини-плеера (wave31): две строки — верхняя с треком/пультом, нижняя с
+        // громкостью. Полоса узкая, поэтому слайдер не отнимает место у названия.
         val miniPlayerBox = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(6), dp(8), dp(6))
             background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = 12, strokeColor = MarsTheme.BORDER)
             visibility = View.GONE
             setOnClickListener { host.openMusic() }
         }
+        val miniPlayerRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        miniPlayerBox.addView(miniPlayerRow, LinearLayout.LayoutParams(-1, -2))
+
         val miniIcon = ImageView(context).apply {
             setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_music))
             imageTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
         }
-        miniPlayerBox.addView(miniIcon, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) })
+        miniPlayerRow.addView(miniIcon, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) })
 
+        // Колонка названия: трек и (при чужом воспроизведении) строка «Играет на X».
+        val miniTitleColumn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val miniPlayerTitle = TextView(context).apply {
             textSize = 13f
             setTextColor(MarsTheme.TEXT_STRONG)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        miniPlayerBox.addView(miniPlayerTitle, LinearLayout.LayoutParams(0, -2, 1f))
+        miniTitleColumn.addView(miniPlayerTitle, LinearLayout.LayoutParams(-1, -2))
+
+        val miniPlayerRemote = TextView(context).apply {
+            textSize = 11f
+            setTextColor(MarsTheme.ACCENT_TEXT)
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            visibility = View.GONE
+        }
+        miniTitleColumn.addView(miniPlayerRemote, LinearLayout.LayoutParams(-1, -2))
+        miniPlayerRow.addView(miniTitleColumn, LinearLayout.LayoutParams(0, -2, 1f))
 
         val miniPrevBtn = MarsTheme.circleIconButton(
             context,
@@ -411,9 +455,10 @@ object ChatScreenScaffold {
             iconTint = MarsTheme.TEXT_MUTED,
             sizeDp = 34
         ).apply {
-            setOnClickListener { MarsMusicPlayer.previous() }
+            // Локально — очередь телефона, при чужой сессии — пульт (решает Activity).
+            setOnClickListener { host.onMiniPlayerPrevious() }
         }
-        miniPlayerBox.addView(miniPrevBtn, LinearLayout.LayoutParams(dp(34), dp(34)))
+        miniPlayerRow.addView(miniPrevBtn, LinearLayout.LayoutParams(dp(34), dp(34)))
 
         val miniPlayerPlayBtn = MarsTheme.circleIconButton(
             context,
@@ -423,9 +468,9 @@ object ChatScreenScaffold {
             iconTint = MarsTheme.TEXT_STRONG,
             sizeDp = 34
         ).apply {
-            setOnClickListener { MarsMusicPlayer.togglePlay() }
+            setOnClickListener { host.onMiniPlayerTogglePlay() }
         }
-        miniPlayerBox.addView(miniPlayerPlayBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+        miniPlayerRow.addView(miniPlayerPlayBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
 
         val miniNextBtn = MarsTheme.circleIconButton(
             context,
@@ -435,9 +480,56 @@ object ChatScreenScaffold {
             iconTint = MarsTheme.TEXT_MUTED,
             sizeDp = 34
         ).apply {
-            setOnClickListener { MarsMusicPlayer.next() }
+            setOnClickListener { host.onMiniPlayerNext() }
         }
-        miniPlayerBox.addView(miniNextBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+        miniPlayerRow.addView(miniNextBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+
+        // Вторая строка: «Слушать здесь» (только при чужой сессии) и громкость.
+        val miniVolumeRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val miniListenBtn = TextView(context).apply {
+            text = "Слушать здесь"
+            textSize = 11f
+            setTextColor(MarsTheme.ACCENT_TEXT)
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(3), dp(10), dp(3))
+            background = MarsTheme.button(context, MarsTheme.ACCENT_BG, 8, MarsTheme.ACCENT)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Слушать здесь: перенести воспроизведение на это устройство"
+            visibility = View.GONE
+            setOnClickListener { host.onMiniPlayerListenHere() }
+        }
+        miniVolumeRow.addView(miniListenBtn, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+
+        val miniVolumeIcon = ImageView(context).apply {
+            setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_volume))
+            imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
+        }
+        miniVolumeRow.addView(miniVolumeIcon, LinearLayout.LayoutParams(dp(16), dp(16)))
+
+        val miniPlayerVolume = SeekBar(context).apply {
+            max = 100
+            progress = 100
+            contentDescription = "Громкость"
+            progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
+            thumbTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                    // Программная установка прогресса (обновление из сессии) не командует никому.
+                    if (fromUser) host.onMiniPlayerVolume(value)
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) {}
+            })
+        }
+        miniVolumeRow.addView(
+            miniPlayerVolume,
+            LinearLayout.LayoutParams(0, dp(28), 1f).apply { marginStart = dp(6) },
+        )
+        miniPlayerBox.addView(miniVolumeRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
 
         root.addView(miniPlayerBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
 
@@ -1175,7 +1267,14 @@ object ChatScreenScaffold {
             root = root,
             networkBanner = networkBanner,
             sessionTitle = sessionTitle,
-            miniPlayer = MiniPlayerViews(miniPlayerBox, miniPlayerTitle, miniPlayerPlayBtn),
+            miniPlayer = MiniPlayerViews(
+                box = miniPlayerBox,
+                title = miniPlayerTitle,
+                playBtn = miniPlayerPlayBtn,
+                remoteLabel = miniPlayerRemote,
+                listenBtn = miniListenBtn,
+                volume = miniPlayerVolume,
+            ),
             statusView = statusView,
             search = SearchViews(searchPlate, searchInput, searchCounter),
             attachmentChips = attachmentChips,

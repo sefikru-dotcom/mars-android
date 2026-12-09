@@ -380,6 +380,25 @@ class ChatActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal var miniPlayerVisible = false
     internal lateinit var miniPlayerTitle: TextView
     internal lateinit var miniPlayerPlayBtn: ImageButton
+    /** Вторая строка полосы: «Играет на X»/«Пауза на X» (только при чужой сессии). */
+    internal lateinit var miniPlayerRemote: TextView
+    /** «Слушать здесь» — есть только когда [RemoteSessionView.canTransferHere]. */
+    internal lateinit var miniPlayerListenBtn: TextView
+    /** Компактный слайдер громкости 0..100 во второй строке полосы. */
+    internal lateinit var miniPlayerVolume: SeekBar
+    /**
+     * Последний снимок полосы: по нему пульт решает, локально ли действие или на чужое
+     * устройство. Живёт между кадрами сессии, поэтому тап не пересчитывает состояние сам.
+     */
+    internal var miniPlayerState: MiniPlayerUiState = MiniPlayerUiState.HIDDEN
+    /**
+     * Подписка на remote-сессию ([MusicSession]) ради мини-плеера: без неё полоса знала
+     * только локальный плеер и музыка с ноутбука в чате не показывалась вообще.
+     * Регистрируется в onStart, снимается в onStop — экран не течёт.
+     */
+    internal val miniPlayerSessionObserver = MusicSession.Observer { view ->
+        runOnUiThread { updateMiniPlayerForSession(view) }
+    }
     internal lateinit var quickChipsScroll: HorizontalScrollView
     internal lateinit var smartChipsRow: HorizontalScrollView
 
@@ -492,6 +511,20 @@ class ChatActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         releaseWakeWord()
         destroyChatStack()
         super.onDestroy()
+    }
+
+    /**
+     * Подписка на remote-сессию для мини-плеера: с onStart до onStop. Подписка держит
+     * только сам Activity, а наблюдатель снят в onStop — экран в фоне не течёт.
+     */
+    override fun onStart() {
+        super.onStart()
+        if (isMiniPlayerBoxReady()) MusicSession.addObserver(miniPlayerSessionObserver)
+    }
+
+    override fun onStop() {
+        MusicSession.removeObserver(miniPlayerSessionObserver)
+        super.onStop()
     }
 
     override fun onResume() {

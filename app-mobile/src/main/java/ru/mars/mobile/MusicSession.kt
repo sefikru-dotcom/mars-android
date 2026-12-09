@@ -1,0 +1,239 @@
+package ru.mars.mobile
+
+import android.content.Context
+import ru.mars.network.model.MusicPlayerState
+import ru.mars.network.model.MusicTrack
+import ru.mars.network.repository.MusicRepository
+import java.io.Closeable
+
+/**
+ * Mars Connect на уровне ПРИЛОЖЕНИЯ, а не экрана (wave31).
+ *
+ * Почему так: в wave30 подписка жила внутри [MusicActivity] — открыл музыку, увидел
+ * ноутбук; ушёл на хаб или в чат — сессия закрыта, и «играет на Office Ноутбук» нигде
+ * не видно. Пользователь слушает на ноутбуке и в телефоне не наблюдает вообще ничего.
+ *
+ * Здесь одна подписка на процесс:
+ * - держим [repository] с постоянным deviceId;
+ * - держим последний кадр сервера ([lastState]) и карту устройств ([devices]);
+ * - раздаём подписчикам [RemoteSessionView] — один расчёт на хаб, чат и экран музыки;
+ * - шлём STATE_SYNC своего состояния, чтобы ноутбук видел телефон в списке устройств;
+ * - даём действия пульта: play/pause/next/prev/volume и «Слушать здесь».
+ *
+ * Подписка открывается в [MarsApplication], закрывается вместе с процессом — экраны
+ * лишь приходят/уходят как наблюдатели.
+ */
+object MusicSession {
+
+    /** Наблюдатель remote-сессии: получает новый снимок на каждый кадр и на локальные изменения. */
+    fun interface Observer {
+        fun onSessionChanged(view: RemoteSessionView)
+    }
+
+    private val observers = mutableListOf<Observer>()
+
+    private var appContext: Context? = null
+    private var subscription: Closeable? = null
+
+    /** Репозиторий с постоянной identity устройства; создаётся один раз на процесс. */
+    @Volatile
+    var repository: MusicRepository? = null
+        private set
+
+    /** Последний кадр сервера (SESSION_RESTORE/DEVICES_UPDATE). */
+    @Volatile
+    var lastState: MusicPlayerState? = null
+        private set
+
+    /** Карта `deviceId -> имя` из DEVICES_UPDATE. */
+    @Volatile
+    var devices: Map<String, String> = emptyMap()
+        private set
+
+    /** Id этого устройства (для эха и «моё/чужое»). */
+    val ownDeviceId: String get() = repository?.deviceId ?: "android-client"
+
+    /** Текущий снимок для UI: считается одной политикой [RemoteSessionPolicy]. */
+    fun currentView(): RemoteSessionView = RemoteSessionPolicy.view(
+        state = lastState,
+        ownDeviceId = ownDeviceId,
+        devices = devices,
+        localIsPlaying = MarsMusicPlayer.isPlaying,
+    )
+
+    /**
+     * Запускает сессию: один раз на процесс. Повторный вызов — no-op (Activity может
+     * звать смело, например при холодном старте из сервиса).
+     */
+    @Synchronized
+    fun attach(context: Context) {
+        if (subscription != null) return
+        val app = context.applicationContext
+        appContext = app
+        val repo = MarsConnectDevice.createRepository(app)
+        repository = repo
+        subscription = repo.subscribeSync(
+            stateProvider = ::localStateJson,
+            onUpdate = ::onRemoteFrame,
+            onCommand = ::onRemoteCommand,
+            onTransfer = ::onTransfer,
+        )
+        // Локальные изменения (старт/пауза/смена трека) тоже меняют снимок: мини-плеер
+        // обязан показать трек сразу, не дожидаясь кадра сервера.
+        MarsMusicPlayer.registerListener(localBridge)
+    }
+
+    /** Добавляет наблюдателя и сразу отдаёт ему текущий снимок (UI не ждёт следующего кадра). */
+    fun addObserver(observer: Observer) {
+        synchronized(observers) { observers.add(observer) }
+        observer.onSessionChanged(currentView())
+    }
+
+    fun removeObserver(observer: Observer) {
+        synchronized(observers) { observers.remove(observer) }
+    }
+
+    /** Широковещательный пересчёт снимка (кадр сервера или локальное изменение плеера). */
+    private fun publish() {
+        val view = currentView()
+        val snapshot = synchronized(observers) { observers.toList() }
+        snapshot.forEach { runCatching { it.onSessionChanged(view) } }
+    }
+
+    private fun onRemoteFrame(state: MusicPlayerState) {
+        lastState = state
+        repository?.let { devices = it.remoteDevices }
+        publish()
+        // Слияние очередей с remote — прежним контроллером, без дублей логики.
+        val local = LocalPlaybackSnapshot(
+            queue = MarsMusicPlayer.tracks,
+            isPlaying = MarsMusicPlayer.isPlaying,
+            currentTrackId = MarsMusicPlayer.currentTrack?.id,
+            deviceId = ownDeviceId,
+        )
+        when (val outcome = remoteSync.onRemoteState(state, local)) {
+            is RemoteSyncOutcome.Adopted -> MarsMusicPlayer.adoptQueue(outcome.queue, outcome.startIndex)
+            is RemoteSyncOutcome.Merged -> outcome.appendedTracks.forEach { MarsMusicPlayer.enqueue(it) }
+            is RemoteSyncOutcome.Kept, is RemoteSyncOutcome.IgnoredStale -> Unit
+        }
+    }
+
+    private val remoteSync = RemoteQueueSyncController()
+
+    /** Локальные изменения плеера → пересчёт снимка (трек, пауза, объём). */
+    private val localBridge = object : MarsMusicPlayer.MarsMusicListener {
+        override fun onStateChanged(track: MusicTrack?, isPlaying: Boolean) = publish()
+        override fun onProgress(currentMs: Int, totalMs: Int) = Unit
+    }
+
+    /**
+     * Состояние локального плеера в форме `STATE_SYNC` — ровно тот JSON, который
+     * сервер ждёт от клиента. Раньше строился в Activity; теперь у приложения одна
+     * точка, поэтому телефон виден на ноутбуке независимо от открытого экрана.
+     */
+    fun localStateJson(): String {
+        fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")
+        fun trackJson(t: MusicTrack?): String = if (t == null) "null" else
+            "{\"id\":\"${esc(t.id)}\",\"title\":\"${esc(t.title)}\",\"artist\":\"${esc(t.artist)}\",\"duration\":\"${esc(t.duration)}\"}"
+        val queueJson = MarsMusicPlayer.tracks.joinToString(prefix = "[", postfix = "]") { trackJson(it) }
+        val current = trackJson(MarsMusicPlayer.currentTrack)
+        val positionSec = MarsMusicPlayer.currentPosition / 1000.0
+        val playing = MarsMusicPlayer.isPlaying
+        return "{\"track\":$current,\"currentTime\":$positionSec,\"isPlaying\":$playing," +
+            "\"volume\":$localVolume,\"queue\":$queueJson,\"currentIndex\":${MarsMusicPlayer.index}}"
+    }
+
+    /** Громкость локального плеера 0..1 (для STATE_SYNC и слайдера). */
+    @Volatile
+    var localVolume: Float = 1f
+        private set
+
+    /** Устанавливает локальную громкость и сообщает о ней серверу. */
+    fun setLocalVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        localVolume = clamped
+        MarsMusicPlayer.setVolume(clamped)
+        publish()
+    }
+
+    /** Обработка `EXEC_CMD` от другого устройства: пульт на этом телефоне. */
+    private fun onRemoteCommand(action: String, payloadJson: String) {
+        when (action) {
+            "play" -> MarsMusicPlayer.play()
+            "pause" -> MarsMusicPlayer.pause()
+            "togglePlay" -> MarsMusicPlayer.togglePlay()
+            "next" -> MarsMusicPlayer.next()
+            "prev", "previous" -> MarsMusicPlayer.previous()
+            "seek" -> {
+                val seconds = payloadJson.substringAfter("\"position\":", "")
+                    .substringBefore('}').substringBefore(',').toDoubleOrNull()
+                val ms = payloadJson.substringAfter("\"ms\":", "").substringBefore('}').substringBefore(',')
+                    .toIntOrNull()
+                if (seconds != null) MarsMusicPlayer.seekTo((seconds * 1000).toInt())
+                else if (ms != null) MarsMusicPlayer.seekTo(ms)
+            }
+            "volume", "setVolume" -> {
+                payloadJson.substringAfter("\"volume\":", "").substringBefore('}').substringBefore(',')
+                    .toDoubleOrNull()?.toFloat()?.let { setLocalVolume(it) }
+            }
+            "transferPlayback" -> {
+                val target = payloadJson.substringAfter("\"targetDeviceId\":\"", "").substringBefore('"')
+                if (target.isNotBlank()) {
+                    val repo = repository ?: return
+                    Thread {
+                        runCatching {
+                            kotlinx.coroutines.runBlocking { repo.sendTransferPlayback(target, localStateJson()) }
+                        }
+                    }.start()
+                }
+            }
+        }
+    }
+
+    /** `RECEIVE_TRANSFER`: звук переехал на этот телефон — принимаем очередь и играем. */
+    private fun onTransfer(state: MusicPlayerState) {
+        val track = state.track ?: return
+        if (state.queue.isEmpty()) return
+        val index = if (state.currentIndex in state.queue.indices) state.currentIndex
+        else state.queue.indexOfFirst { it.id == track.id }.takeIf { it >= 0 } ?: 0
+        MarsMusicPlayer.adoptQueue(state.queue, index)
+        MarsMusicPlayer.play()
+        val ms = (state.positionSeconds * 1000).toInt()
+        if (ms > 0) MarsMusicPlayer.seekTo(ms)
+        publish()
+    }
+
+    /** Кнопка «Слушать здесь»: просим активное устройство отдать воспроизведение. */
+    fun requestTransferHere(onError: (String) -> Unit = {}) {
+        val repo = repository ?: return
+        Thread {
+            runCatching { kotlinx.coroutines.runBlocking { repo.requestTransfer() } }
+                .onFailure { onError("Не удалось попросить перенос — устройство офлайн?") }
+        }.start()
+    }
+
+    /**
+     * Пульт на активное устройство. [targetDeviceId] по умолчанию — активное из сессии;
+     * если оно наше, команда не нужна (локальный плеер и так управляется напрямую).
+     */
+    fun sendRemoteCommand(action: String, payload: String = "{}", targetDeviceId: String? = null) {
+        val repo = repository ?: return
+        val target = targetDeviceId ?: currentView().activeDeviceId ?: return
+        if (target == ownDeviceId) return
+        Thread {
+            // sendRemoteCommand — suspend: внутри Thread нужен свой блокирующий мост,
+            // как в requestTransferHere (иначе файл просто не компилируется).
+            runCatching { kotlinx.coroutines.runBlocking { repo.sendRemoteCommand(target, action, payload) } }
+        }.start()
+    }
+
+    /** Меняет громкость активного устройства: локально или пультом на чужое. */
+    fun setVolume(volume: Float, onLocal: Boolean) {
+        if (onLocal) {
+            setLocalVolume(volume)
+            return
+        }
+        val v = volume.coerceIn(0f, 1f)
+        sendRemoteCommand("setVolume", "{\"volume\":$v}")
+    }
+}
