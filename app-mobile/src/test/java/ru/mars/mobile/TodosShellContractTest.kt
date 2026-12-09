@@ -196,8 +196,10 @@ class TodosShellContractTest {
             loadTodos.contains("if (loading || isFinishing) return")
         )
         assertTrue(
-            "Разрешение активного сеанса прежнее: активный либо последний, с запоминанием",
-            loadTodos.contains("sessions.firstOrNull { it.activeTurn != null } ?: sessions.firstOrNull()") &&
+            "Разрешение активного сеанса: ЖИВОЙ (isStreaming/canReattach) либо последний, с запоминанием. " +
+                "Прежняя проверка `activeTurn != null` была всегда истинна — ActiveTurnInfo не nullable, " +
+                "поэтому «активным» оказывался произвольный первый диалог",
+            loadTodos.contains("val active = LiveSessionPick.pick(sessions)") &&
                 loadTodos.contains("currentSessionId = active?.id") &&
                 loadTodos.contains("sessionRepo.getSessionDetail(ChatActivity.BASE_URL, cred, active.id)?.todoState")
         )

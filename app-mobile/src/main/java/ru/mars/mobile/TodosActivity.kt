@@ -182,9 +182,12 @@ class TodosActivity : ComponentActivity() {
                 if (!sessionId.isNullOrBlank()) {
                     sessionRepo.getSessionDetail(ChatActivity.BASE_URL, cred, sessionId)?.todoState
                 } else {
-                    // If no specific session, get the most recent session's todos
+                    // If no specific session, get the most recent session's todos.
+                    // Критерий «живой сессии» — [LiveSessionPick]: `activeTurn != null`
+                    // истинно ВСЕГДА (объект не nullable), поэтому прежняя проверка
+                    // открывала todo-снимок первой строки вместо идущего хода.
                     val sessions = sessionRepo.getSessions(ChatActivity.BASE_URL, cred)
-                    val active = sessions.firstOrNull { it.activeTurn != null } ?: sessions.firstOrNull()
+                    val active = LiveSessionPick.pick(sessions)
                     currentSessionId = active?.id
                     if (active != null) {
                         sessionRepo.getSessionDetail(ChatActivity.BASE_URL, cred, active.id)?.todoState
