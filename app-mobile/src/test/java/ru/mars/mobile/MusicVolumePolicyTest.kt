@@ -46,9 +46,10 @@ class MusicVolumePolicyTest {
     }
 
     @Test
-    fun `slider value is clamped to 0..100`() {
-        assertEquals(0, MusicVolumePolicy.sliderValue(view(), localVolume = -5f))
-        assertEquals(100, MusicVolumePolicy.sliderValue(view(), localVolume = 9f))
+    fun `slider value is clamped between 0 and 100`() {
+        val local = view(activeDeviceId = null, track = null)
+        assertEquals(0, MusicVolumePolicy.sliderValue(local, localVolume = -5f))
+        assertEquals(100, MusicVolumePolicy.sliderValue(local, localVolume = 9f))
         assertEquals(100, MusicVolumePolicy.sliderValue(view(activeDeviceId = "laptop", volume = 12.0), localVolume = 0f))
     }
 

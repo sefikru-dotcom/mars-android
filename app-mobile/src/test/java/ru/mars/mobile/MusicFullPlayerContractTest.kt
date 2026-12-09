@@ -182,7 +182,11 @@ class MusicFullPlayerContractTest {
         )
         assertTrue(
             "полоса передаёт зоны контролов явно: перемотка и транспорт не открывают плеер",
-            musicSources.contains("listOf(seek, radioBtn, lyricsBtn, shuffleBtn, prevBtn, playButton, nextBtn, repeatBtn)"),
+            musicSources.contains("seek, radioBtn, lyricsBtn, shuffleBtn, prevBtn, playButton, nextBtn, repeatBtn"),
+        )
+        assertTrue(
+            "слайдер громкости тоже зона контрола: крутить громкость не должно открывать плеер",
+            musicSources.contains("volumeSeek"),
         )
     }
 

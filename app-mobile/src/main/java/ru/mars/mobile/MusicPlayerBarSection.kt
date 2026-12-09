@@ -262,7 +262,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
     // или кнопке, остаётся их жестом.
     attachBarGesture(
         playerPanel,
-        listOf(seek, radioBtn, lyricsBtn, shuffleBtn, prevBtn, playButton, nextBtn, repeatBtn, volumeSeek),
+        listOfNotNull(seek, radioBtn, lyricsBtn, shuffleBtn, prevBtn, playButton, nextBtn, repeatBtn, volumeSeek),
     )
 
     return playerPanel

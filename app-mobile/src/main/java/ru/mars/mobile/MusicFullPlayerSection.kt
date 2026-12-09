@@ -126,6 +126,14 @@ internal class FullPlayerHolder(
     val play: ImageButton,
     val loop: ImageButton,
     val backCallback: OnBackPressedCallback,
+    /** Строка remote-сессии («Играет на X» + «Слушать здесь»); видна при чужой сессии. */
+    val remoteRow: LinearLayout,
+    /** Подпись «Играет на X» / «Пауза на X» в строке remote-сессии. */
+    val remoteLabel: TextView,
+    /** Кнопка «Слушать здесь» в строке remote-сессии. */
+    val listenHereBtn: TextView,
+    /** Слайдер громкости раскрытого плеера (0..100). */
+    val volumeSeek: SeekBar,
 ) {
     /** True while the overlay is shown (or sliding in). */
     var open = false
@@ -144,14 +152,6 @@ internal class FullPlayerHolder(
      * если плеер открыли пустым, а трек появился позже.
      */
     var heartDisabledForNoTrack = false
-    /** Строка remote-сессии («Играет на X» + «Слушать здесь»); видна при чужой сессии. */
-    val remoteRow: LinearLayout
-    /** Подпись «Играет на X» / «Пауза на X» в строке remote-сессии. */
-    val remoteLabel: TextView
-    /** Кнопка «Слушать здесь» в строке remote-сессии. */
-    val listenHereBtn: TextView
-    /** Слайдер громкости раскрытого плеера (0..100). */
-    val volumeSeek: SeekBar
 }
 
 /**
