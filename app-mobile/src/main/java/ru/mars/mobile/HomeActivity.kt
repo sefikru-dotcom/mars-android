@@ -56,6 +56,8 @@ class HomeActivity : ComponentActivity() {
     private var sessions: List<SessionItem> = emptyList()
     private var healthyServices: Int? = null
     private var totalServices: Int? = null
+    /** Последний снимок remote-сессии Mars Connect (обновляется наблюдателем). */
+    private var remoteSession: RemoteSessionView = RemoteSessionView()
 
     private var loadSessionsJob: Job? = null
     private var loadMetricsJob: Job? = null
@@ -63,6 +65,11 @@ class HomeActivity : ComponentActivity() {
     private val musicListener = object : MarsMusicPlayer.MarsMusicListener {
         override fun onStateChanged(track: MusicTrack?, isPlaying: Boolean) = rerenderNowCard()
         override fun onProgress(currentMs: Int, totalMs: Int) {}
+    }
+
+    private val sessionObserver = MusicSession.Observer { view ->
+        remoteSession = view
+        rerender()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,6 +84,7 @@ class HomeActivity : ComponentActivity() {
             }
         })
         MarsMusicPlayer.registerListener(musicListener)
+        MusicSession.addObserver(sessionObserver)
         handleDeepLink(intent)
         refreshAll()
     }
@@ -101,6 +109,7 @@ class HomeActivity : ComponentActivity() {
         loadSessionsJob?.cancel()
         loadMetricsJob?.cancel()
         MarsMusicPlayer.unregisterListener(musicListener)
+        MusicSession.removeObserver(sessionObserver)
         super.onDestroy()
     }
 
@@ -242,13 +251,15 @@ class HomeActivity : ComponentActivity() {
 
     private fun rerenderNowCard() {
         nowCardBox.removeAllViews()
+        val localTrack = MarsMusicPlayer.currentTrack
         val decision = HomeHubPolicy.decide(
             HomeHubInput(
                 sessions = sessions,
-                currentTrack = MarsMusicPlayer.currentTrack,
+                currentTrack = localTrack,
                 isPlaying = MarsMusicPlayer.isPlaying,
                 healthyServices = healthyServices,
                 totalServices = totalServices,
+                remoteSession = remoteSession,
             )
         )
         val card = decision.nowCard ?: return
@@ -257,10 +268,14 @@ class HomeActivity : ComponentActivity() {
             HomeNowCard.Kind.CONTINUE_CHAT -> "Продолжим"
             HomeNowCard.Kind.NOW_PLAYING -> "Музыка"
         }
-        nowCardBox.addView(buildNowCard(card))
+        // Remote-сценарий: локально тихо, трек играет на другом устройстве.
+        val remoteNote = if (localTrack == null && remoteSession.hasRemotePlayback) {
+            RemoteSessionPolicy.remoteChipLabel(remoteSession).ifBlank { null }
+        } else null
+        nowCardBox.addView(buildNowCard(card, remoteNote))
     }
 
-    private fun buildNowCard(card: HomeNowCard): View {
+    private fun buildNowCard(card: HomeNowCard, remoteNote: String? = null): View {
         val dp = { v: Int -> MarsTheme.dp(this, v) }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -297,6 +312,16 @@ class HomeActivity : ComponentActivity() {
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
         })
+        if (remoteNote != null) {
+            texts.addView(TextView(this).apply {
+                text = remoteNote
+                textSize = 10.5f
+                setTextColor(MarsTheme.TEXT_MUTED)
+                isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(2), 0, 0)
+            })
+        }
         row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         row.addView(ImageView(this).apply {
             setImageDrawable(ContextCompat.getDrawable(this@HomeActivity, R.drawable.ic_arrow_forward))
@@ -368,7 +393,7 @@ class HomeActivity : ComponentActivity() {
         })
         val subtitle = when (dest) {
             AppDestination.PROJECTS -> HomeHubPolicy.projectsSubtitle(healthyServices, totalServices)
-            AppDestination.MUSIC -> MarsMusicPlayer.currentTrack?.let { "${it.title}" }
+            AppDestination.MUSIC -> HomeHubPolicy.musicTileSubtitle(MarsMusicPlayer.currentTrack, remoteSession)
             AppDestination.CHAT -> sessions.firstOrNull()?.title
             else -> null
         }
