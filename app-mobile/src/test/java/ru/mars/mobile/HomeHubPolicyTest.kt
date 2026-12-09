@@ -73,11 +73,21 @@ class HomeHubPolicyTest {
     }
 
     @Test
-    fun `диалог обгоняет музыку, а живой ход обгоняет диалог`() {
+    fun `музыка обгоняет диалог, а живой ход обгоняет музыку`() {
         val withBoth = HomeHubPolicy.decide(
             HomeHubInput(listOf(session("x", updatedAt = "2026-12-08T19:00:00")), track(), true)
         )
-        assertEquals(HomeNowCard.Kind.CONTINUE_CHAT, withBoth.nowCard?.kind)
+        // Было наоборот — и карточка диалога, которая есть ВСЕГДА, навсегда закрывала
+        // музыку, играющую на ноутбуке. Дефект живого экрана, а не украшение теста.
+        assertEquals(HomeNowCard.Kind.NOW_PLAYING, withBoth.nowCard?.kind)
+        val withLive = HomeHubPolicy.decide(
+            HomeHubInput(
+                listOf(session("live", updatedAt = "2026-12-08T19:00:00", activeTurn = ActiveTurnInfo(activeStreamId = "s1", isStreaming = true))),
+                track(),
+                true,
+            )
+        )
+        assertEquals(HomeNowCard.Kind.LIVE_TURN, withLive.nowCard?.kind)
     }
 
     @Test
@@ -148,11 +158,12 @@ class HomeHubPolicyTest {
     }
 
     @Test
-    fun `диалог приоритетнее remote-трека`() {
+    fun `музыка приоритетнее диалога`() {
         val d = HomeHubPolicy.decide(
             HomeHubInput(listOf(session("x", title = "Чат", updatedAt = "2026-12-08T19:00:00")), null, false, remoteSession = remoteView())
         )
-        assertEquals(HomeNowCard.Kind.CONTINUE_CHAT, d.nowCard?.kind)
+        assertEquals(HomeNowCard.Kind.NOW_PLAYING, d.nowCard?.kind)
+        assertEquals("Слушает Office Ноутбук", d.nowCard?.title)
     }
 
     @Test

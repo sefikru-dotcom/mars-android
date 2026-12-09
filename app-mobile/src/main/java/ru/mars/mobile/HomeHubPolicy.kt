@@ -66,14 +66,16 @@ data class HomeHubDecision(
 object HomeHubPolicy {
 
     /**
-     * Приоритет «Сейчас»: живой ход → последний диалог → локальный трек → remote-трек
-     * (чужое устройство). Если сигналов нет — nowCard = null (хаб без верхней зоны).
+     * Приоритет «Сейчас»: живой ход → локальный трек → remote-трек (чужое устройство) →
+     * последний диалог. Музыка стоит ВЫШЕ «продолжить диалог»: иначе карточка диалога,
+     * которая есть всегда, навсегда перекрывает музыку, играющую на ноутбуке — ровно
+     * так волна 31 и не показывала её на хабе.
      */
     fun decide(input: HomeHubInput): HomeHubDecision {
         val nowCard = liveTurnCard(input.sessions)
-            ?: lastSessionCard(input.sessions)
             ?: playbackCard(input.currentTrack, input.isPlaying)
             ?: remotePlaybackCard(input.remoteSession)
+            ?: lastSessionCard(input.sessions)
         return HomeHubDecision(
             nowCard = nowCard,
             sections = AppSectionsPolicy.sections,
