@@ -221,7 +221,9 @@ object MusicSession {
         val target = targetDeviceId ?: currentView().activeDeviceId ?: return
         if (target == ownDeviceId) return
         Thread {
-            runCatching { repo.sendRemoteCommand(target, action, payload) }
+            // sendRemoteCommand — suspend: внутри Thread нужен свой блокирующий мост,
+            // как в requestTransferHere (иначе файл просто не компилируется).
+            runCatching { kotlinx.coroutines.runBlocking { repo.sendRemoteCommand(target, action, payload) } }
         }.start()
     }
 

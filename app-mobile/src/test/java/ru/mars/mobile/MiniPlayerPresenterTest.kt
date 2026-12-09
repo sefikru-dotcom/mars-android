@@ -73,6 +73,120 @@ class MiniPlayerPresenterTest {
         assertEquals("b", MiniPlayerPresenter.formatTitle(null, "b"))
     }
 
+    // --- wave31: полоса показывает ЧУЖОЕ воспроизведение (ноутбук) с пультом ----------
+
+    private val laptopTrack = MusicTrack(id = "ZjGx-ayta6g", title = "Nothing Perfect", artist = "nimino")
+
+    private fun remoteView(
+        playing: Boolean = true,
+        own: Boolean = false,
+        track: MusicTrack? = laptopTrack,
+        canTransfer: Boolean = true,
+        volume: Double = 0.42,
+    ) = RemoteSessionView(
+        activeDeviceId = if (own) "phone-id" else "dev_laptop",
+        activeDeviceName = if (own) "POCO F5" else "Office Ноутбук (Win11)",
+        isOwnDeviceActive = own,
+        track = track,
+        isPlaying = playing,
+        volume = volume,
+        canTransferHere = canTransfer,
+        hasRemotePlayback = track != null,
+    )
+
+    @Test fun nothingLocalAndNothingRemoteHidesStrip() {
+        val s = MiniPlayerPresenter.resolveFor(RemoteSessionView(), localTrack = null, localIsPlaying = false)
+        assertEquals(MiniPlayerUiState.HIDDEN, s)
+    }
+
+    @Test fun remotePlaybackWithSilentPhoneShowsTheLaptopTrackWithRemoteLabel() {
+        // Главный дефект волны 31: на ноутбуке играет, на телефоне тихо — полосы не было вовсе.
+        val s = MiniPlayerPresenter.resolveFor(remoteView(), localTrack = null, localIsPlaying = false)
+        assertTrue(s.visible)
+        assertEquals("Nothing Perfect · nimino", s.titleText)
+        assertEquals("Играет на Office Ноутбук (Win11)", s.remoteLabel)
+        assertTrue(s.isRemote)
+        assertTrue(s.showPauseIcon)
+        assertTrue(s.showListenHere)
+        assertEquals(42, s.volumePercent)
+    }
+
+    @Test fun pausedRemoteShowsPlayIconAndPauseLabel() {
+        val s = MiniPlayerPresenter.resolveFor(remoteView(playing = false), localTrack = null, localIsPlaying = false)
+        assertFalse(s.showPauseIcon)
+        assertEquals(MusicA11yPolicy.ACTION_PLAY, s.statusLabel)
+        assertEquals("Пауза на Office Ноутбук (Win11)", s.remoteLabel)
+        assertTrue(s.isRemote)
+    }
+
+    @Test fun remoteWithoutTransferOfferHasNoListenHereButton() {
+        val s = MiniPlayerPresenter.resolveFor(
+            remoteView(canTransfer = false),
+            localTrack = null,
+            localIsPlaying = false,
+        )
+        assertTrue(s.visible)
+        assertFalse(s.showListenHere)
+    }
+
+    @Test fun localPlaybackWinsOverRemoteFrameAndKeepsLocalVolume() {
+        // Локально играет — полоса обычная, даже если сервер сообщает о чужом треке.
+        val s = MiniPlayerPresenter.resolveFor(
+            remoteView(),
+            localTrack = track("Ночь", "Кино"),
+            localIsPlaying = true,
+            localVolumePercent = 35,
+        )
+        assertTrue(s.visible)
+        assertEquals("Ночь · Кино", s.titleText)
+        assertEquals("", s.remoteLabel)
+        assertFalse(s.isRemote)
+        assertFalse(s.showListenHere)
+        assertEquals(35, s.volumePercent)
+        assertTrue(s.showPauseIcon)
+    }
+
+    @Test fun ownDeviceActiveFallsBackToLocalTrack() {
+        val s = MiniPlayerPresenter.resolveFor(
+            remoteView(own = true, canTransfer = false),
+            localTrack = track("Ночь", "Кино"),
+            localIsPlaying = false,
+            localVolumePercent = 80,
+        )
+        assertFalse("своё устройство не рисует пульт", s.isRemote)
+        assertEquals("", s.remoteLabel)
+        assertEquals("Ночь · Кино", s.titleText)
+        assertEquals(80, s.volumePercent)
+    }
+
+    @Test fun ownDeviceActiveWithNoLocalTrackHidesStrip() {
+        val s = MiniPlayerPresenter.resolveFor(remoteView(own = true), localTrack = null, localIsPlaying = false)
+        assertFalse(s.visible)
+    }
+
+    @Test fun remoteTrackWithBlankTitleFallsBackToUnknownTitle() {
+        val s = MiniPlayerPresenter.resolveFor(
+            remoteView(track = MusicTrack(id = "x", title = " ", artist = "")),
+            localTrack = null,
+            localIsPlaying = false,
+        )
+        assertEquals(MiniPlayerPresenter.UNKNOWN_TITLE, s.titleText)
+    }
+
+    @Test fun remoteVolumeIsClampedIntoSliderRange() {
+        assertEquals(0, MiniPlayerPresenter.resolveFor(remoteView(volume = -1.0), null, false).volumePercent)
+        assertEquals(100, MiniPlayerPresenter.resolveFor(remoteView(volume = 7.0), null, false).volumePercent)
+    }
+
+    @Test fun volumeConversionsRoundTrip() {
+        assertEquals(42, MiniPlayerPresenter.percentOf(0.42))
+        assertEquals(0.42f, MiniPlayerPresenter.volumeOf(42), 0.0001f)
+        assertEquals(0, MiniPlayerPresenter.percentOf(-3.0))
+        assertEquals(100, MiniPlayerPresenter.percentOf(3.0))
+        assertEquals(0f, MiniPlayerPresenter.volumeOf(-20), 0f)
+        assertEquals(1f, MiniPlayerPresenter.volumeOf(400), 0f)
+    }
+
     // --- reveal/hide motion (fade+slide, pure JVM) ---
 
     @Test fun showMotionIsFadeSlideWithinCardExpandBudget() {
