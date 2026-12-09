@@ -200,8 +200,8 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         setContentView(buildView())
         MarsMusicPlayer.registerListener(this)
         // Экран — лишь наблюдатель процессной сессии: кадры сервера, список устройств
-        // и пульт живут в [MusicSession], здесь только перерисовка.
-        MusicSession.addObserver(sessionObserver)
+        // и пульт живут в [MusicSession], здесь только перерисовка. Подписка
+        // регистрируется в onStart (см. ниже) — фоновый экран не перерисовывается.
         requestNotificationPermission()
         seek.post(ticker)
         updateNavStyles()
@@ -288,11 +288,20 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         super.onPause()
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Тот же контракт, что у хаба и чата: подписка живёт, пока экран виден.
+        // addObserver сразу отдаёт текущий снимок — чип, слайдеры и строка
+        // «играет здесь» перерисовываются без отдельного запроса к серверу.
+        MusicSession.addObserver(sessionObserver)
+    }
+
     override fun onStop() {
         // No animator or ticker may outlive the visible session (no Activity leak):
         // crossfades snap to their final frame, the progress ticker is detached.
         finishIconCrossfades()
         if (::seek.isInitialized) seek.removeCallbacks(ticker)
+        MusicSession.removeObserver(sessionObserver)
         super.onStop()
     }
 

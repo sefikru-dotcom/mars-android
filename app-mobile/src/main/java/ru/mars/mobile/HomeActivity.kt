@@ -84,7 +84,6 @@ class HomeActivity : ComponentActivity() {
             }
         })
         MarsMusicPlayer.registerListener(musicListener)
-        MusicSession.addObserver(sessionObserver)
         handleDeepLink(intent)
         refreshAll()
     }
@@ -103,6 +102,24 @@ class HomeActivity : ComponentActivity() {
             return
         }
         refreshAll()
+    }
+
+    /**
+     * Подписка на процессную сессию музыки живёт ровно столько, сколько экран виден.
+     *
+     * Регистрация в `onCreate` (как было) держала экран подписанным в фоне: хаб
+     * перерисовывал карточку «Сейчас» по каждому кадру сервера, пока пользователь
+     * уже в чате. `addObserver` сразу отдаёт текущий снимок, поэтому возврат на
+     * экран получает свежее состояние без отдельного запроса.
+     */
+    override fun onStart() {
+        super.onStart()
+        MusicSession.addObserver(sessionObserver)
+    }
+
+    override fun onStop() {
+        MusicSession.removeObserver(sessionObserver)
+        super.onStop()
     }
 
     override fun onDestroy() {
