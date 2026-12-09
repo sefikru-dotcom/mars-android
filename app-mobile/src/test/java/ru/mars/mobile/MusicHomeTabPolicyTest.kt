@@ -74,4 +74,26 @@ class MusicHomeTabPolicyTest {
         assertEquals(1, MusicHomeTabPolicy.clampCarouselIndex(1, 3))
         assertEquals(0, MusicHomeTabPolicy.clampCarouselIndex(5, 0))
     }
+
+    @Test
+    fun `nearest card index follows scroll position`() {
+        // карточка 220dp, зазор 12dp, стартовый отступ 120dp; считаем в px при density 1
+        val w = 220
+        val gap = 12
+        val off = 120
+        val step = w + gap
+        assertEquals(0, MusicHomeTabPolicy.nearestCardIndex(0, w, gap, off, 3))
+        assertEquals(0, MusicHomeTabPolicy.nearestCardIndex(off + step / 2 - 1, w, gap, off, 3))
+        assertEquals(1, MusicHomeTabPolicy.nearestCardIndex(off + step / 2, w, gap, off, 3))
+        assertEquals(1, MusicHomeTabPolicy.nearestCardIndex(off + step + 10, w, gap, off, 3))
+        assertEquals(2, MusicHomeTabPolicy.nearestCardIndex(off + 2 * step + 50, w, gap, off, 3))
+    }
+
+    @Test
+    fun `nearest card index is clamped at both edges and empty carousel`() {
+        assertEquals(0, MusicHomeTabPolicy.nearestCardIndex(-500, 220, 12, 120, 3))
+        assertEquals(2, MusicHomeTabPolicy.nearestCardIndex(99999, 220, 12, 120, 3))
+        assertEquals(0, MusicHomeTabPolicy.nearestCardIndex(500, 220, 12, 120, 0))
+        assertEquals(0, MusicHomeTabPolicy.nearestCardIndex(500, 0, 0, 120, 3))
+    }
 }

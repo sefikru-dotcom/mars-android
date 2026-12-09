@@ -59,5 +59,20 @@ object MusicHomeTabPolicy {
     fun clampCarouselIndex(index: Int, size: Int): Int =
         if (size <= 0) 0 else index.coerceIn(0, size - 1)
 
+    /**
+     * Ближайшая к фактической позиции скролла карточка карусели. Карточки идут
+     * подряд: первая начинается со [startOffsetPx], ширина карточки [cardWidthPx],
+     * зазор между карточками [gapPx]. Возвращает индекс в [0, size-1]; при пустой
+     * карусели — 0. Используется и для drag-подсветки (карточка под пальцем),
+     * и для snap после отпускания.
+     */
+    fun nearestCardIndex(scrollX: Int, cardWidthPx: Int, gapPx: Int, startOffsetPx: Int, size: Int): Int {
+        if (size <= 0) return 0
+        val step = cardWidthPx + gapPx
+        if (step <= 0) return 0
+        val raw = (scrollX - startOffsetPx + step / 2) / step
+        return raw.coerceIn(0, size - 1)
+    }
+
     const val RECENT_LIMIT = 12
 }
