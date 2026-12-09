@@ -76,7 +76,7 @@ class MusicWave25HomeContractTest {
     @Test
     fun `swipe selects card but never starts playback`() {
         val carousel = source("src/main/java/ru/mars/mobile/MusicFolderCarousel.kt")
-        assertTrue(carousel.contains("onIndexChanged?.invoke(next)"))
+        assertTrue(carousel.contains("onIndexChanged?.invoke(idx)") || carousel.contains("onIndexChanged?.invoke(next)"))
         assertFalse(
             "Свайп карусели не должен дёргать плеер",
             carousel.contains("playTrack") || carousel.contains("MarsMusicPlayer.play") || carousel.contains("togglePlay"),

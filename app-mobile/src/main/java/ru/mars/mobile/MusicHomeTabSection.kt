@@ -11,11 +11,11 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ru.mars.network.model.MusicArtistChip
 import ru.mars.network.model.MusicFolder
 import ru.mars.network.model.MusicHomePage
 import ru.mars.network.model.MusicShelf
 import ru.mars.network.model.MusicTrack
-
 /**
  * Новая главная вкладки «Музыка»: карусель подборок (крупная активная карточка,
  * свайп листает, края соседних видны), блок «Слушать снова», затем персональные
@@ -48,7 +48,7 @@ internal fun MusicActivity.loadHomeTab() {
     }
 }
 
-/** Рендер главной: карусель → «Слушать снова» → полки. Очередь — сквозная [MusicHomeTabPolicy.homePlaybackQueue]. */
+/** Рендер главной: hero → карусель → артисты → «Слушать снова» → полки. Очередь — сквозная [MusicHomeTabPolicy.homePlaybackQueue]. */
 private fun MusicActivity.renderHomeTab(page: MusicHomePage) {
     val folders = MusicHomeTabPolicy.carouselFolders(page)
     val recent = MusicHomeTabPolicy.recentTracks(page)
@@ -56,32 +56,65 @@ private fun MusicActivity.renderHomeTab(page: MusicHomePage) {
     tracks = MusicHomeTabPolicy.homePlaybackQueue(page)
     resetList()
 
+    val hero = page.hero
+    if (hero != null) {
+        results.addView(heroCard(hero), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+    }
     if (folders.isNotEmpty()) {
         results.addView(folderCarousel(folders), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
     }
+    if (page.artists.isNotEmpty()) {
+        results.addView(artistChipsRow(page.artists), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+    }
     if (recent.isNotEmpty()) {
-        results.addView(sectionTitle("Слушать снова"))
-        var index = folders.sumOf { it.items.size }
-        recent.forEach { t ->
-            results.addView(
-                trackRow(t, index++),
-                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) },
-            )
-        }
+        results.addView(homeSectionCard("Слушать снова") { section ->
+            var index = folders.sumOf { it.items.size }
+            recent.forEach { t ->
+                section.addView(
+                    trackRow(t, index++),
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) },
+                )
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
     }
     shelves.forEach { shelf ->
-        headerCard(title = shelf.title)?.let { results.addView(it) }
-        shelf.items.forEach { t ->
-            val rowIndex = run {
-                val i = indexOfTrackInQueue(tracks, t, startIndex = 0)
-                i
+        results.addView(homeSectionCard(shelf.title) { section ->
+            shelf.items.forEach { t ->
+                val rowIndex = indexOfTrackInQueue(tracks, t, startIndex = 0)
+                section.addView(
+                    trackRow(t, rowIndex),
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) },
+                )
             }
-            results.addView(
-                trackRow(t, rowIndex),
-                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) },
-            )
-        }
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
     }
+}
+
+/**
+ * Секция главной как визуальный блок: карточка SURFACE с радиусом 16dp,
+ * заголовок внутри сверху, треки — строками с разделением. [body] наполняет
+ * внутренний контейнер строками треков.
+ */
+private fun MusicActivity.homeSectionCard(
+    title: String,
+    body: (LinearLayout) -> Unit,
+): View {
+    val card = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = MarsTheme.card(this@homeSectionCard, MarsTheme.SURFACE, radiusDp = 16, strokeColor = MarsTheme.BORDER)
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+    }
+    card.addView(TextView(this).apply {
+        text = title
+        textSize = 16f
+        setTextColor(MarsTheme.TEXT_STRONG)
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(dp(4), dp(2), dp(4), dp(8))
+    })
+    val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    body(rows)
+    card.addView(rows)
+    return card
 }
 
 /** Индекс трека в сквозной очереди главной (первое вхождение). */
@@ -90,6 +123,7 @@ private fun indexOfTrackInQueue(queue: List<MusicTrack>, track: MusicTrack, star
     return if (i >= 0) i else startIndex
 }
 
+/** Заголовок секции вне карточки (используется вне блоков главной). */
 private fun MusicActivity.sectionTitle(title: String): View = TextView(this).apply {
     text = title
     textSize = 16f
@@ -133,6 +167,7 @@ private fun MusicActivity.folderCarousel(folders: List<MusicFolder>): View {
     wrap.post {
         val target = carouselIndex
         scroller.smoothScrollTo(cardX(row, target), 0)
+        wrap.settleIndex(target, folders.size)
         highlightActiveCard(row, folders.size)
     }
     return wrap
@@ -268,6 +303,107 @@ private fun MusicActivity.folderHeader(folder: MusicFolder): View = headerCard(
     action = "Играть",
     onAction = { playFolder(folder) },
 ) ?: TextView(this).apply { text = folder.title }
+
+/**
+ * Hero-блок «Продолжить»: большая карточка с hero-треком и кнопкой «Играть».
+ * Тап по карточке или кнопке запускает hero как очередь из одного трека через
+ * сквозной индекс [MusicHomeTabPolicy.homePlaybackQueue] (hero — первый элемент
+ * очереди, если сервер включил его в recent; иначе играем его отдельно).
+ */
+private fun MusicActivity.heroCard(hero: MusicTrack): View {
+    val queueIndex = tracks.indexOfFirst { it.id == hero.id }.takeIf { it >= 0 } ?: 0
+    val card = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        background = MarsTheme.card(this@heroCard, MarsTheme.ACCENT_BG, radiusDp = 16, strokeColor = MarsTheme.ACCENT)
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        isClickable = true
+        isFocusable = true
+        contentDescription = "Продолжить: ${hero.title}, ${hero.artist}"
+        setOnClickListener { MarsMusicPlayer.playTrack(queueIndex, tracks) }
+    }
+    val cover = android.widget.ImageView(this).apply {
+        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+        background = MarsTheme.card(this@heroCard, MarsTheme.SURFACE_SUBTLE, radiusDp = 10)
+        clipToOutline = true
+    }
+    hero.thumbnail?.takeIf { it.isNotBlank() }?.let { ImageLoader.load(it, cover) }
+    card.addView(cover, LinearLayout.LayoutParams(dp(56), dp(56)))
+    val info = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(12), 0, dp(8), 0)
+    }
+    info.addView(TextView(this).apply {
+        text = "Продолжить"
+        textSize = 11f
+        setTextColor(MarsTheme.ACCENT_TEXT)
+        typeface = Typeface.DEFAULT_BOLD
+        isSingleLine = true
+    })
+    info.addView(TextView(this).apply {
+        text = hero.title
+        textSize = 15f
+        setTextColor(MarsTheme.TEXT_STRONG)
+        typeface = Typeface.DEFAULT_BOLD
+        isSingleLine = true
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    })
+    info.addView(TextView(this).apply {
+        text = hero.artist
+        textSize = 12f
+        setTextColor(MarsTheme.TEXT_MUTED)
+        isSingleLine = true
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    })
+    card.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
+    card.addView(TextView(this).apply {
+        text = "Играть"
+        textSize = 12f
+        setTextColor(MarsTheme.TEXT_STRONG)
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setPadding(dp(12), dp(7), dp(12), dp(7))
+        background = MarsTheme.button(this@heroCard, MarsTheme.ACCENT, 999, 0)
+        isClickable = true
+        isFocusable = true
+        contentDescription = "Играть: ${hero.title}"
+        setOnClickListener { MarsMusicPlayer.playTrack(queueIndex, tracks) }
+    })
+    return card
+}
+
+/** Горизонтальный ряд чипов артистов под каруселью; тап по чипу открывает артиста. */
+private fun MusicActivity.artistChipsRow(artists: List<MusicArtistChip>): View {
+    val scroller = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        isFillViewport = false
+    }
+    val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(4), 0, dp(4), 0)
+    }
+    artists.forEachIndexed { i, chip ->
+        row.addView(TextView(this).apply {
+            text = chip.name
+            textSize = 12f
+            setTextColor(MarsTheme.TEXT_STRONG)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(7), dp(14), dp(7))
+            background = MarsTheme.card(this@artistChipsRow, MarsTheme.SURFACE, radiusDp = 999, strokeColor = MarsTheme.BORDER)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Артист: ${chip.name}"
+            setOnClickListener { onArtistClicked(chip.name) }
+        }, LinearLayout.LayoutParams(-2, -2).apply {
+            marginEnd = dp(8)
+            marginStart = if (i == 0) dp(8) else 0
+        })
+    }
+    scroller.addView(row, ViewGroup.LayoutParams(-2, -2))
+    return scroller
+}
 
 private const val CARD_WIDTH_DP = 220
 private const val CARD_HEIGHT_DP = 235

@@ -26,6 +26,9 @@ internal fun MusicActivity.buildPlayerBar(): View {
         background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_CARD, radiusDp = 18, strokeColor = MarsTheme.BORDER)
         setPadding(dp(14), dp(12), dp(14), dp(12))
     }
+    // W3: remote-session chip («Играет на <устройство>» + «Слушать здесь») lives as the
+    // first child of the bar; updateRemoteChip adds/removes it on remote/local frames.
+    remoteChipHost = playerPanel
 
     val trackRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -159,7 +162,9 @@ internal fun MusicActivity.buildPlayerBar(): View {
         iconTint = MarsTheme.TEXT,
         sizeDp = 42
     ).apply {
-        setOnClickListener { MarsMusicPlayer.previous() }
+        setOnClickListener {
+            if (isRemoteSessionActive()) sendRemoteControl("prev") else MarsMusicPlayer.previous()
+        }
     }
     controls.addView(prevBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
 
@@ -172,7 +177,10 @@ internal fun MusicActivity.buildPlayerBar(): View {
         sizeDp = 50,
         strokeColor = 0
     ).apply {
-        setOnClickListener { MarsMusicPlayer.togglePlay() }
+        setOnClickListener {
+            if (isRemoteSessionActive()) sendRemoteControl(if (lastRemoteState?.playback == ru.mars.network.model.PlaybackStatus.PLAYING) "pause" else "play")
+            else MarsMusicPlayer.togglePlay()
+        }
     }
     val playParams = LinearLayout.LayoutParams(dp(52), dp(52)).apply {
         marginStart = dp(10)
@@ -188,7 +196,9 @@ internal fun MusicActivity.buildPlayerBar(): View {
         iconTint = MarsTheme.TEXT,
         sizeDp = 42
     ).apply {
-        setOnClickListener { MarsMusicPlayer.next() }
+        setOnClickListener {
+            if (isRemoteSessionActive()) sendRemoteControl("next") else MarsMusicPlayer.next()
+        }
     }
     controls.addView(nextBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
 
@@ -250,6 +260,7 @@ internal fun MusicActivity.renderPlayerState(track: MusicTrack?, isPlaying: Bool
         // артиста и обложку предыдущего (реальный баг веб-версии).
         updateFullPlayer()
         refreshTrackRows()
+        updateRemoteChip()
         // Keep the queue tab in sync with player state (active track, play/pause,
         // auto-advance): re-render it whenever the queue view is on screen.
         if (currentScreen == MusicScreen.LIBRARY && librarySection == MusicLibrarySection.QUEUE && isResultsReady()) renderQueue()
