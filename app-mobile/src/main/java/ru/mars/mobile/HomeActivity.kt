@@ -23,7 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import ru.mars.network.cache.ProjectsOfflineCache
@@ -265,7 +264,10 @@ class HomeActivity : ComponentActivity() {
             .header("Authorization", "Bearer $token")
             .get()
             .build()
-        return OkHttpClient().newCall(req).execute().use { it.body?.string() ?: "" }
+        // Общий клиент проекта: у `OkHttpClient()` свой пул соединений и потоки, и
+        // никто их не закрывает. Хаб зовёт refreshAll на каждый onResume — новый клиент
+        // на каждый показ экрана копил бы мёртвые пулы и потоки.
+        return ru.mars.network.http.HttpClients.rest.newCall(req).execute().use { it.body?.string() ?: "" }
     }
 
     // --- Рендер ---------------------------------------------------------------------------------
