@@ -81,6 +81,17 @@ class ChatSessionsActivity : ComponentActivity() {
      */
     private lateinit var offlineBanner: TextView
 
+    /**
+     * Полоса мини-плеера на экране СПИСКА диалогов (wave31b). Первый экран после запуска:
+     * без неё музыка, играющая на ноутбуке, не видна вообще, пока не откроешь диалог.
+     */
+    private lateinit var miniBar: MusicMiniBarView
+
+    /** Наблюдатель remote-сессии — снимается в onStop, чтобы экран в фоне не тёк. */
+    private val sessionObserver = MusicSession.Observer { view ->
+        runOnUiThread { renderMiniBar(view) }
+    }
+
     /** Состояние сети: тот же детектор, что в чате (снимок при старте + подписка). */
     private val networkPolicy = NetworkStatePolicy()
     private val bannerPolicy = NetworkBannerPolicy()
@@ -237,6 +248,27 @@ class ChatSessionsActivity : ComponentActivity() {
         // Job отменяется, а отмена в LiveEventsRepository закрывает in-flight OkHttp call.
         stopLiveFeed()
         super.onPause()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::miniBar.isInitialized) MusicSession.addObserver(sessionObserver)
+    }
+
+    override fun onStop() {
+        MusicSession.removeObserver(sessionObserver)
+        super.onStop()
+    }
+
+    /** Полоса списка: снимок считает [MiniPlayerPresenter], здесь только применение. */
+    private fun renderMiniBar(view: RemoteSessionView) {
+        if (!::miniBar.isInitialized) return
+        miniBar.renderFor(
+            view = view,
+            localTrack = MarsMusicPlayer.currentTrack,
+            localIsPlaying = MarsMusicPlayer.isPlaying,
+            localVolume = MusicSession.localVolume,
+        )
     }
 
     override fun onDestroy() {
@@ -1304,6 +1336,36 @@ class ChatSessionsActivity : ComponentActivity() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         root.addView(offlineBanner, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+
+        // Полоса музыки: то же состояние, что в чате и на хабе (один расчёт — MiniPlayerPresenter).
+        miniBar = MusicMiniBarView(
+            context = this,
+            onOpenMusic = { startActivity(AppNavIntents.sectionIntent(this, AppDestination.MUSIC)) },
+            onTogglePlay = {
+                val view = MusicSession.currentView()
+                if (view.isOwnDeviceActive || !view.hasRemotePlayback) MarsMusicPlayer.togglePlay()
+                else MusicSession.sendRemoteCommand(if (view.isPlaying) "pause" else "play")
+            },
+            onNext = {
+                val view = MusicSession.currentView()
+                if (view.isOwnDeviceActive || !view.hasRemotePlayback) MarsMusicPlayer.next()
+                else MusicSession.sendRemoteCommand("next")
+            },
+            onPrevious = {
+                val view = MusicSession.currentView()
+                if (view.isOwnDeviceActive || !view.hasRemotePlayback) MarsMusicPlayer.previous()
+                else MusicSession.sendRemoteCommand("prev")
+            },
+            onVolume = { percent ->
+                val view = MusicSession.currentView()
+                MusicSession.setVolume(
+                    MiniPlayerPresenter.volumeOf(percent),
+                    onLocal = view.isOwnDeviceActive || !view.hasRemotePlayback,
+                )
+            },
+            onListenHere = { MusicSession.requestTransferHere() },
+        )
+        root.addView(miniBar.root, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         // Поиск по диалогам (title/preview — семантика фильтра прежней шторки).
         val searchBox = LinearLayout(this).apply {
