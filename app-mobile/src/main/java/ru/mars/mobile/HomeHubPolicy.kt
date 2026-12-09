@@ -103,8 +103,9 @@ object HomeHubPolicy {
     }
 
     private fun liveTurnCard(sessions: List<SessionItem>): HomeNowCard? {
-        val live = sessions.firstOrNull { it.activeTurn.isStreaming || it.activeTurn.canReattach }
-            ?: return null
+        // Единый критерий живости ([LiveSessionPick.isLive]) — тот же, что у экрана задач:
+        // `activeTurn != null` здесь был бы всегда истинным (объект не nullable).
+        val live = sessions.firstOrNull(LiveSessionPick::isLive) ?: return null
         return HomeNowCard(
             kind = HomeNowCard.Kind.LIVE_TURN,
             title = live.title?.takeIf { it.isNotBlank() } ?: "Диалог",
