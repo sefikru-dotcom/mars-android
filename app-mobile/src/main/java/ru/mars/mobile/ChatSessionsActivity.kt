@@ -11,6 +11,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -18,10 +19,8 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
-import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,7 +70,6 @@ import java.io.File
 class ChatSessionsActivity : ComponentActivity() {
 
     private lateinit var store: AndroidKeyStoreCredentialStore
-    private lateinit var drawer: DrawerLayout
     private lateinit var backCallback: OnBackPressedCallback
     private lateinit var sessionList: LinearLayout
     private lateinit var filterInput: EditText
@@ -301,7 +299,6 @@ class ChatSessionsActivity : ComponentActivity() {
      * (единственная таблица «раздел → Activity»).
      */
     private fun onSectionSelected(destination: AppDestination) {
-        drawer.closeDrawer(GravityCompat.START)
         val current = AppNavState.INITIAL // этот экран — корень раздела CHAT
         val next = AppNavPolicy.selectSection(current, destination)
         if (next == current) return
@@ -324,16 +321,18 @@ class ChatSessionsActivity : ComponentActivity() {
         startActivity(AppNavIntents.chatIntent(this))
     }
 
-    /** Back: [NavBackPolicy] — диалоги → разделы (шторка) → системный выход. */
+    /** Back: [NavBackPolicy] — волна 28: диалоги → хаб → системный выход. */
     private fun handleBack() {
         when (
             NavBackPolicy.resolve(
                 level = NavBackPolicy.Level.SESSION_LIST,
                 searchOpen = false,
-                drawerOpen = drawer.isDrawerOpen(GravityCompat.START),
+                drawerOpen = false,
             )
         ) {
-            NavBackPolicy.Action.OPEN_DRAWER -> drawer.openDrawer(GravityCompat.START)
+            NavBackPolicy.Action.GO_TO_HOME -> {
+                startActivity(Intent(this, HomeActivity::class.java))
+            }
             NavBackPolicy.Action.SYSTEM_EXIT -> {
                 backCallback.isEnabled = false
                 onBackPressedDispatcher.onBackPressed()
@@ -1223,17 +1222,18 @@ class ChatSessionsActivity : ComponentActivity() {
     // --- View -------------------------------------------------------------------------------------
 
     private fun buildView(): View {
-        drawer = DrawerLayout(this).apply { setBackgroundColor(MarsTheme.SCREEN_VEIL) }
-        drawer.addView(buildListContent(), DrawerLayout.LayoutParams(-1, -1))
-        drawer.addView(buildSectionsDrawer(), DrawerLayout.LayoutParams(dp(310), -1, GravityCompat.START))
-        return MarsSpaceBackgroundView.wrap(this, drawer)
+        // Волна 28: левый бар убран — экран списка = только контент поверх общей
+        // вуали (фон-кадр под ним, как на чате и хабе).
+        val root = FrameLayout(this).apply { setBackgroundColor(MarsTheme.SCREEN_VEIL) }
+        root.addView(buildListContent(), FrameLayout.LayoutParams(-1, -1))
+        return MarsSpaceBackgroundView.wrap(this, root)
     }
 
     /** Контент уровня: хедер (бар/заголовок/новый диалог), поиск, список. */
     private fun buildListContent(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            // Прозрачный корень: вуаль экрана держит DrawerLayout (buildView).
+            // Прозрачный корень: вуаль экрана держит FrameLayout (buildView).
             // Вторая копия здесь удваивала альфу и гасила кадр планеты.
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             setPadding(dp(12), dp(8), dp(12), dp(10))
@@ -1251,18 +1251,13 @@ class ChatSessionsActivity : ComponentActivity() {
         val menuBtn = MarsTheme.circleIconButton(
             this,
             R.drawable.ic_menu,
-            "Разделы",
+            "На главный экран",
             bg = MarsTheme.SURFACE,
             iconTint = MarsTheme.TEXT,
             sizeDp = 40
         ).apply {
-            setOnClickListener {
-                if (drawer.isDrawerOpen(GravityCompat.START)) {
-                    drawer.closeDrawer(GravityCompat.START)
-                } else {
-                    drawer.openDrawer(GravityCompat.START)
-                }
-            }
+            // Волна 28: вместо шторки разделов — переход на «живой хаб».
+            setOnClickListener { startActivity(Intent(this@ChatSessionsActivity, HomeActivity::class.java)) }
         }
         header.addView(menuBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
         header.addView(TextView(this).apply {
@@ -1355,53 +1350,6 @@ class ChatSessionsActivity : ComponentActivity() {
         renderPolicy.reset()
         renderSessionList()
         return root
-    }
-
-    /** Шторка левого бара: ТОЛЬКО приложенческие разделы (AppSectionsBar). */
-    private fun buildSectionsDrawer(): View {
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(10), dp(16), dp(10))
-            setBackgroundColor(MarsTheme.SIDEBAR)
-            isClickable = true
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(panel) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(dp(16), systemBars.top + dp(8), dp(16), systemBars.bottom + dp(8))
-            insets
-        }
-        val headerRow = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(8))
-        }
-        headerRow.addView(TextView(this).apply {
-            text = "Разделы"
-            textSize = 20f
-            setTextColor(MarsTheme.TEXT_STRONG)
-            typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = 0.05f
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        val closeBtn = MarsTheme.circleIconButton(
-            this,
-            R.drawable.ic_close,
-            "Закрыть панель",
-            bg = MarsTheme.SURFACE,
-            iconTint = MarsTheme.TEXT_MUTED,
-            sizeDp = 36
-        ).apply {
-            setOnClickListener { drawer.closeDrawer(GravityCompat.START) }
-        }
-        headerRow.addView(closeBtn, LinearLayout.LayoutParams(dp(36), dp(36)))
-        panel.addView(headerRow)
-        panel.addView(
-            AppSectionsBar(
-                context = this,
-                currentSection = { AppDestination.CHAT },
-                onSectionClick = ::onSectionSelected,
-            ).build(),
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
-        )
-        return panel
     }
 
     /**

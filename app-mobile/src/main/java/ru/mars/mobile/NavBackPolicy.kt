@@ -28,6 +28,9 @@ object NavBackPolicy {
 
         /** Корень раздела CHAT (ChatSessionsActivity): список диалогов. */
         SESSION_LIST,
+
+        /** «Живой хаб» (HomeActivity, волна 28): стартовый экран — корень приложения. */
+        HOME,
     }
 
     /** Действие UI-слоя на одно нажатие Back. */
@@ -35,16 +38,13 @@ object NavBackPolicy {
         /** Закрыть панель поиска (по транскрипту в чате). */
         CLOSE_SEARCH,
 
-        /** Закрыть шторку разделов, оставшись на уровне диалога. */
-        CLOSE_DRAWER,
-
-        /** Показать разделы (левый бар): шаг «диалоги → разделы». */
-        OPEN_DRAWER,
-
         /** Перейти на уровень списка диалогов: шаг «чат → диалоги». */
         GO_TO_SESSION_LIST,
 
-        /** Дальше некуда (разделы показаны на корневом уровне): системный выход. */
+        /** Перейти на «живой хаб» (HomeActivity): шаг «диалоги → хаб». */
+        GO_TO_HOME,
+
+        /** Дальше некуда (хаб — корень приложения): системный выход. */
         SYSTEM_EXIT,
     }
 
@@ -62,23 +62,23 @@ object NavBackPolicy {
     fun resolve(level: Level, searchOpen: Boolean, drawerOpen: Boolean): Action = when (level) {
         Level.CHAT -> when {
             searchOpen -> Action.CLOSE_SEARCH
-            drawerOpen -> Action.CLOSE_DRAWER
             else -> Action.GO_TO_SESSION_LIST
         }
         Level.SESSION_LIST -> when {
             searchOpen -> Action.CLOSE_SEARCH
-            drawerOpen -> Action.SYSTEM_EXIT
-            else -> Action.OPEN_DRAWER
+            else -> Action.GO_TO_HOME
         }
+        // Хаб — корень приложения (волна 28): back с него — системный выход.
+        Level.HOME -> Action.SYSTEM_EXIT
     }
 
     /**
      * Контрактная лестница Back от уровня диалога до системного выхода —
-     * ровно три шага: чат → диалоги → разделы → выход.
+     * чат → диалоги → хаб → выход (волна 28, после замены шторки разделов хабом).
      */
     fun backLadder(): List<Action> = listOf(
         Action.GO_TO_SESSION_LIST,
-        Action.OPEN_DRAWER,
+        Action.GO_TO_HOME,
         Action.SYSTEM_EXIT,
     )
 }

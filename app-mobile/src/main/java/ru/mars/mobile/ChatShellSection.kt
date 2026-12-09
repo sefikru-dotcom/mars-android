@@ -33,11 +33,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.AccessibilityDelegateCompat
-import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -84,94 +82,36 @@ import ru.mars.network.repository.WorkspaceRepository
 import ru.mars.network.repository.readBoundedUploadPayload
 
 /**
- * Оболочка экрана чата: каркас, шторка разделов, чипы, скролл, мини-плеер.
+ * Оболочка экрана чата: каркас, чипы, скролл, мини-плеер.
  *
  * Вынесено из [ChatActivity] (W4, технический долг): те же extension-функции на
  * Activity, что были в God Object, поэтому проводка и поведение не меняются.
+ *
+ * Волна 28: левый бар (DrawerLayout + шторка разделов) убран — разделы переехали
+ * на стартовый «живой хаб» ([HomeActivity]). Здесь остался только контент чата
+ * поверх общей вуали экрана.
  */
-
 internal fun ChatActivity.buildView(): View {
     // Вуаль экрана живёт ЗДЕСЬ и только здесь: под ней оконный кадр
     // (@drawable/mars_window_bg). Контент чата прозрачный (ChatScreenScaffold),
-    // поэтому кадр виден на всём экране; шторка разделов остаётся плотной
-    // (SIDEBAR) — ей нужна своя подложка, иначе подписи поедут по картинке.
+    // поэтому кадр виден на всём экране.
     //
     // Почему это важно: раньше ту же вуаль ставил ещё и корень каркаса чата
     // (ChatScreenScaffold), то есть она накладывалась дважды. 0x6B два раза —
     // это альфа 0.66 вместо 0.42: кадр давал 13/255 на диске планеты, и экран
     // читался как чёрный, а «стеклянные» карточки просвечивали пустотой.
-    drawer = DrawerLayout(this).apply { setBackgroundColor(MarsTheme.SCREEN_VEIL) }
-    drawer.addView(buildChatContent(), DrawerLayout.LayoutParams(-1, -1))
-    drawer.addView(buildSectionsDrawer(), DrawerLayout.LayoutParams(dp(310), -1, GravityCompat.START))
-    return MarsSpaceBackgroundView.wrap(this, drawer)
+    val root = FrameLayout(this).apply { setBackgroundColor(MarsTheme.SCREEN_VEIL) }
+    root.addView(buildChatContent(), FrameLayout.LayoutParams(-1, -1))
+    return MarsSpaceBackgroundView.wrap(this, root)
 }
 
 /**
- * Шторка левого бара: ТОЛЬКО приложенческие разделы (AppSectionsBar/
- * AppSectionsPolicy). Прежняя смешанная панель («Сессии» + новый диалог +
- * поиск + сетка разделов + список диалогов) разделена двухуровневым
- * навигатором: разделы остаются здесь, список диалогов — отдельный уровень
- * ChatSessionsActivity (корень раздела CHAT). Дубль входа «Настройки» в
- * хедере сокращён: настройки (и logout) доступны только своим разделом бара.
- */
-internal fun ChatActivity.buildSectionsDrawer(): View {
-    val panel = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(10), dp(16), dp(10))
-        setBackgroundColor(MarsTheme.SIDEBAR)
-        isClickable = true
-    }
-    ViewCompat.setOnApplyWindowInsetsListener(panel) { view, insets ->
-        val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-        view.setPadding(dp(16), systemBars.top + dp(8), dp(16), systemBars.bottom + dp(8))
-        insets
-    }
-
-    val headerRow = LinearLayout(this).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, 0, 0, dp(8))
-    }
-    headerRow.addView(TextView(this).apply {
-        text = "Разделы"
-        textSize = 20f
-        setTextColor(MarsTheme.TEXT_STRONG)
-        typeface = Typeface.DEFAULT_BOLD
-        letterSpacing = 0.05f
-    }, LinearLayout.LayoutParams(0, -2, 1f))
-
-    val closeBtn = MarsTheme.circleIconButton(
-        this,
-        R.drawable.ic_close,
-        "Закрыть панель",
-        bg = MarsTheme.SURFACE,
-        iconTint = MarsTheme.TEXT_MUTED,
-        sizeDp = 36
-    ).apply {
-        setOnClickListener { drawer.closeDrawer(GravityCompat.START) }
-    }
-    headerRow.addView(closeBtn, LinearLayout.LayoutParams(dp(36), dp(36)))
-    panel.addView(headerRow)
-
-    panel.addView(
-        AppSectionsBar(
-            context = this,
-            currentSection = { AppDestination.CHAT },
-            onSectionClick = ::onSectionSelected,
-        ).build(),
-        LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
-    )
-    return panel
-}
-
-/**
- * Клик по разделу левого бара — живой [AppNavPolicy.selectSection]: раздел
- * становится текущим и сбрасывается на корень. CHAT → корень раздела
- * (уровень списка диалогов, отдельный экран); остальные разделы → свои
- * Activity через [AppNavIntents.sectionIntent] (legacy-маршрутизатор
- * NavTarget → Activity из ChatActivity удалён).
+ * Клик по разделу — из шторки волны 2, убранной в волне 28. Логика навигации
+ * раздела осталась: [AppNavPolicy.selectSection] из текущего состояния.
+ * CHAT → корень раздела (уровень списка диалогов, отдельный экран); остальные
+ * разделы → свои Activity через [AppNavIntents.sectionIntent].
  */
 internal fun ChatActivity.onSectionSelected(destination: AppDestination) {
-    drawer.closeDrawer(GravityCompat.START)
     val current = chatNavState()
     val next = AppNavPolicy.selectSection(current, destination)
     if (next == current) return // идемпотентно: уже на корне раздела
@@ -281,11 +221,9 @@ internal fun ChatActivity.buildChatContent(): View {
  */
 internal fun ChatActivity.createScaffoldHost(): ChatScreenScaffold.Host = object : ChatScreenScaffold.Host {
     override fun onMenuClick() {
-        if (drawer.isDrawerOpen(GravityCompat.START)) {
-            drawer.closeDrawer(GravityCompat.START)
-        } else {
-            drawer.openDrawer(GravityCompat.START)
-        }
+        // Волна 28: левый бар убран, кнопка меню в шапке ведёт на «живой хаб» —
+        // стартовый экран с разделами (HomeActivity) поверх текущего стека.
+        startActivity(Intent(this@createScaffoldHost, HomeActivity::class.java))
     }
 
     override fun onNewChat() {
