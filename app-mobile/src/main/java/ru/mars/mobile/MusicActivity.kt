@@ -198,7 +198,6 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         MarsMusicPlayer.setAudioFx(audioFx.state)
         MarsMusicPlayer.setStreamQuality(streamQuality.value)
         setContentView(buildView())
-        MarsMusicPlayer.registerListener(this)
         // Экран — лишь наблюдатель процессной сессии: кадры сервера, список устройств
         // и пульт живут в [MusicSession], здесь только перерисовка. Подписка
         // регистрируется в onStart (см. ниже) — фоновый экран не перерисовывается.
@@ -294,6 +293,8 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         // addObserver сразу отдаёт текущий снимок — чип, слайдеры и строка
         // «играет здесь» перерисовываются без отдельного запроса к серверу.
         MusicSession.addObserver(sessionObserver)
+        // registerListener сразу отдаёт текущее состояние: полоса не «мигает» на возврате.
+        MarsMusicPlayer.registerListener(this)
     }
 
     override fun onStop() {
@@ -302,6 +303,9 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         finishIconCrossfades()
         if (::seek.isInitialized) seek.removeCallbacks(ticker)
         MusicSession.removeObserver(sessionObserver)
+        // Колбэки плеера тоже только пока экран виден: notifyProgress идёт с тикером
+        // ~500 мс и в фоне дёргал бы renderProgress у невидимого экрана.
+        MarsMusicPlayer.unregisterListener(this)
         super.onStop()
     }
 

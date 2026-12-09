@@ -67,4 +67,48 @@ class MusicSessionLifecycleContractTest {
     fun `экран музыки подписан на сессию только пока виден`() {
         assertLifecycle("MusicActivity.kt", "sessionObserver")
     }
+
+    /**
+     * Вторая подписка — на локальный плеер ([MarsMusicPlayer]): его колбэк прогресса
+     * идёт с тикером ~500 мс, поэтому фоновый экран не должен оставаться подписанным.
+     */
+    @Test
+    fun `экран музыки слушает плеер только пока виден`() {
+        val src = source("src/main/java/ru/mars/mobile/MusicActivity.kt")
+        val onCreate = src.substringAfter("override fun onCreate(", "").substringBefore("override fun on")
+        assertTrue(
+            "MusicActivity: registerListener не должен стоять в onCreate",
+            !onCreate.contains("MarsMusicPlayer.registerListener(this)"),
+        )
+        val onStart = src.substringAfter("override fun onStart()", "").substringBefore("override fun on")
+        assertTrue(
+            "MusicActivity: registerListener обязан жить в onStart",
+            onStart.contains("MarsMusicPlayer.registerListener(this)"),
+        )
+        val onStop = src.substringAfter("override fun onStop()", "").substringBefore("override fun on")
+        assertTrue(
+            "MusicActivity: unregisterListener обязан сниматься в onStop",
+            onStop.contains("MarsMusicPlayer.unregisterListener(this)"),
+        )
+    }
+
+    @Test
+    fun `хаб слушает плеер только пока виден`() {
+        val src = source("src/main/java/ru/mars/mobile/HomeActivity.kt")
+        val onCreate = src.substringAfter("override fun onCreate(", "").substringBefore("override fun on")
+        assertTrue(
+            "HomeActivity: registerListener не должен стоять в onCreate",
+            !onCreate.contains("MarsMusicPlayer.registerListener(musicListener)"),
+        )
+        val onStart = src.substringAfter("override fun onStart()", "").substringBefore("override fun on")
+        assertTrue(
+            "HomeActivity: registerListener обязан жить в onStart",
+            onStart.contains("MarsMusicPlayer.registerListener(musicListener)"),
+        )
+        val onStop = src.substringAfter("override fun onStop()", "").substringBefore("override fun on")
+        assertTrue(
+            "HomeActivity: unregisterListener обязан сниматься в onStop",
+            onStop.contains("MarsMusicPlayer.unregisterListener(musicListener)"),
+        )
+    }
 }

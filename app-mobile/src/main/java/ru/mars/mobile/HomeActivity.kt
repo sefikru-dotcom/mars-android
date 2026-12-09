@@ -91,7 +91,6 @@ class HomeActivity : ComponentActivity() {
                 onBackPressedDispatcher.onBackPressed()
             }
         })
-        MarsMusicPlayer.registerListener(musicListener)
         handleDeepLink(intent)
         refreshAll()
     }
@@ -123,10 +122,15 @@ class HomeActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         MusicSession.addObserver(sessionObserver)
+        // Подписка на локальный плеер — тоже только пока экран виден: тикер прогресса
+        // идёт каждые ~500 мс и в фоне перерисовывал бы карточку «Сейчас» вхолостую.
+        // registerListener сразу отдаёт текущее состояние, поэтому onStart не «мигает».
+        MarsMusicPlayer.registerListener(musicListener)
     }
 
     override fun onStop() {
         MusicSession.removeObserver(sessionObserver)
+        MarsMusicPlayer.unregisterListener(musicListener)
         super.onStop()
     }
 
