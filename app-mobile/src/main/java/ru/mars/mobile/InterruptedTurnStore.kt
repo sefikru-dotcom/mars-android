@@ -73,8 +73,11 @@ class InterruptedTurnStore(
     }
 
     companion object {
-        /** Приватное хранилище буфера; чистится на auth-exit вместе с черновиками. */
-        const val PREFS_NAME = "mars-interrupted-turn"
+        /**
+         * Приватное хранилище буфера; чистится на auth-exit ([AuthExitStores.INTERRUPTED_TURN_PREFS]).
+         * Имя берётся ИЗ набора очистки: разойдись они — текст ответа пережил бы выход.
+         */
+        const val PREFS_NAME = AuthExitStores.INTERRUPTED_TURN_PREFS
         const val KEY_SESSION = "session_id"
         const val KEY_STREAM = "stream_id"
         const val KEY_TEXT = "text"

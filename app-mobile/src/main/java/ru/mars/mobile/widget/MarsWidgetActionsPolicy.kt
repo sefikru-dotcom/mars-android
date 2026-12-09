@@ -46,8 +46,12 @@ object MarsWidgetActionsPolicy {
 
     // --- Ключи состояния виджета (SharedPreferences) ----------------------------------------
 
-    /** Файл состояния: пишет ChatActivity, читает провайдер виджета. */
-    const val STATE_PREFS = "mars_widget_state"
+    /**
+     * Файл состояния: пишет ChatActivity, читает провайдер виджета. Имя — из набора
+     * очистки ([AuthExitStores.WIDGET_STATE_PREFS]): заголовок диалога и обрывок
+     * сообщения обязаны стираться при выходе из аккаунта.
+     */
+    const val STATE_PREFS = ru.mars.mobile.AuthExitStores.WIDGET_STATE_PREFS
 
     const val KEY_SESSION_ID = "session_id"
     const val KEY_SESSION_TITLE = "session_title"

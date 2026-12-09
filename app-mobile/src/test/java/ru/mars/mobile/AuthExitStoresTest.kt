@@ -42,6 +42,10 @@ class AuthExitStoresTest {
                 "mars_projects_list_offline",
                 "mars_knowledge_offline",
                 "mars_music_offline",
+                // Текст прерванного ответа и данные на домашнем виджете — тоже данные
+                // пользователя; без них выход из аккаунта оставлял их на диске.
+                "mars-interrupted-turn",
+                "mars_widget_state",
                 "mars-pending-messages",
             ),
             AuthExitStores.PREFS_FILES.toSet(),

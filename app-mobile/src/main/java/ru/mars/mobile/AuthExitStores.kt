@@ -78,6 +78,19 @@ object AuthExitStores {
     const val OFFLINE_DB = "mars-offline.db"
 
     /**
+     * Буфер прерванного ответа ([InterruptedTurnStore]): последний видимый текст
+     * стрима. Это данные пользователя — KDoc хранилища прямо обещает стирание на
+     * всех путях auth-exit, но в наборе файла не было.
+     */
+    const val INTERRUPTED_TURN_PREFS = "mars-interrupted-turn"
+
+    /**
+     * Состояние виджета ([ru.mars.mobile.widget.MarsWidgetActionsPolicy.STATE_PREFS]):
+     * заголовок диалога и обрывок последнего сообщения на домашнем экране.
+     */
+    const val WIDGET_STATE_PREFS = "mars_widget_state"
+
+    /**
      * Полный упорядоченный набор приватных prefs-файлов, стираемых на каждом пути выхода
      * из авторизации. Порядок зафиксирован: сначала пользовательские plaintext-данные,
      * затем транспортная очередь.
@@ -92,6 +105,8 @@ object AuthExitStores {
         PROJECTS_LIST_OFFLINE_PREFS,
         KNOWLEDGE_OFFLINE_PREFS,
         MUSIC_OFFLINE_PREFS,
+        INTERRUPTED_TURN_PREFS,
+        WIDGET_STATE_PREFS,
         PENDING_QUEUE_PREFS,
     )
 
