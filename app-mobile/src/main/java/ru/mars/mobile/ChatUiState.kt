@@ -497,21 +497,21 @@ class ChatUiState(
             if (!emitted.add(node.id)) return
             result += node
             byParent[node.id].orEmpty()
-                .sortedByDescending { it.updatedAt ?: it.createdAt ?: "" }
+                .sortedByDescending { SessionRecency.millis(it) }
                 .forEach(::append)
         }
 
         val roots = visible.filter { it.parentSessionId == null }
-            .sortedByDescending { it.updatedAt ?: it.createdAt ?: "" }
+            .sortedByDescending { SessionRecency.millis(it) }
         roots.filterNot { it.isSubagent }.forEach(::append)
         roots.filter { it.isSubagent }.forEach(::append)
         // Orphans (parent out of scope) never compete with rooted rows: tail, newest first.
         visible.filter { it.parentSessionId != null && it.parentSessionId !in byId }
-            .sortedByDescending { it.updatedAt ?: it.createdAt ?: "" }
+            .sortedByDescending { SessionRecency.millis(it) }
             .forEach(::append)
         // Cycles have no natural root; keep every remaining row visible exactly once.
         visible.filter { it.id !in emitted }
-            .sortedByDescending { it.updatedAt ?: it.createdAt ?: "" }
+            .sortedByDescending { SessionRecency.millis(it) }
             .forEach(::append)
         return result
     }
