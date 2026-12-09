@@ -471,7 +471,10 @@ class LocalVoiceEngine(
 
     private fun ensureStt(): StreamingStt? {
         stt?.let { return it }
-        val port = StreamingAsrEnginePort.create(appContext) ?: run {
+        // create() возвращает НЕnull (внутри lateinit-порт), поэтому elvis здесь всегда
+        // давал левый операнд и сообщал о «недоступности» тупиковую ветку. Оставляем
+        // единственный настоящий отказ — исключение при создании движка.
+        val port = runCatching { StreamingAsrEnginePort.create(appContext) }.getOrElse {
             events?.onFailed(ASR_UNAVAILABLE)
             return null
         }
