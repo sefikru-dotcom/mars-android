@@ -10,11 +10,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import ru.mars.network.http.HttpClients
 import ru.mars.network.model.ApprovalStreamUpdate
 import ru.mars.network.model.ClarifyStreamUpdate
@@ -284,16 +291,42 @@ class LiveEventsRepository(
         StreamEventMapper.clarifyStreamUpdate(null, body)
     }
 
-    private fun getJson(url: HttpUrl, credential: ConsumedDeviceCredential): String? {
-        val request = Request.Builder()
-            .url(url)
-            .header("Authorization", "Bearer ${credential.accessToken}")
-            .get()
-            .build()
-        return restClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) null else response.body?.string()
+    /**
+     * `GET` одного JSON-документа для fallback-поллинга.
+     *
+     * Вызов ОБЯЗАН быть отменяемым: поллинг подписан на жизненный цикл экрана, и уход
+     * с диалога должен закрывать висящий запрос сразу. Синхронный `execute()` этого не
+     * даёт — отмена корутины не трогает блокирующее чтение, и закрытый экран держит
+     * сокет до read-timeout (20 с), а поток подписки не завершается. Поэтому — асинхронный
+     * `enqueue` с `invokeOnCancellation { call.cancel() }`, как в [MusicRepository].
+     *
+     * `null` — сервер ответил не-2xx (поллинг считает это «нет данных», а не сменой
+     * состояния). Транспортная ошибка пробрасывается: вызывающий слой уже отличает
+     * неудачный поллинг от серверного вердикта.
+     */
+    private suspend fun getJson(url: HttpUrl, credential: ConsumedDeviceCredential): String? =
+        suspendCancellableCoroutine { continuation ->
+            val request = Request.Builder()
+                .url(url)
+                .header("Authorization", "Bearer ${credential.accessToken}")
+                .get()
+                .build()
+            val call = restClient.newCall(request)
+            continuation.invokeOnCancellation { runCatching { call.cancel() } }
+            call.enqueue(object : Callback {
+                override fun onResponse(call: Call, response: Response) {
+                    response.use { resp ->
+                        if (!continuation.isActive) return
+                        val body = if (resp.isSuccessful) resp.body?.string() else null
+                        continuation.resume(body)
+                    }
+                }
+
+                override fun onFailure(call: Call, e: IOException) {
+                    if (continuation.isActive) continuation.resumeWithException(e)
+                }
+            })
         }
-    }
 
     private fun sseUrl(baseUrl: String, path: String, query: Pair<String, String>? = null): HttpUrl =
         baseUrl.toHttpUrl().newBuilder()

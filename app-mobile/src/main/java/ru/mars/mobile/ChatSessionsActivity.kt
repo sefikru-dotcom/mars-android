@@ -167,7 +167,8 @@ class ChatSessionsActivity : ComponentActivity() {
      */
     private val liveEvents = LiveEventsRepository()
     private var liveFeedJob: Job? = null
-
+    /** Открытая шторка меню диалога: закрывается перед действием и при повторном тапе. */
+    private var menuDialog: android.app.Dialog? = null
     /** Последний режим ленты: по переходу POLLING → STREAMING делаем догоняющий refresh. */
     private var liveFeedMode: LiveChannelMode? = null
 
@@ -851,19 +852,42 @@ class ChatSessionsActivity : ComponentActivity() {
                 SessionActionKind.MOVE -> SessionManagementPolicy.moveLabel()
             }
         }
-        android.app.AlertDialog.Builder(this)
-            .setTitle(session.title?.takeIf { it.isNotBlank() } ?: "Диалог")
-            .setItems(labels.toTypedArray()) { _, index ->
-                when (kinds[index]) {
-                    SessionActionKind.PIN -> togglePinned(session)
-                    SessionActionKind.ARCHIVE -> toggleArchived(session)
-                    SessionActionKind.EXPORT -> exportSession(session)
-                    SessionActionKind.SHARE -> shareSession(session)
-                    SessionActionKind.MOVE -> pickMoveTarget(session)
-                }
-            }
-            .setNegativeButton("Отмена", null)
-            .show()
+        // Меню — стеклянная шторка Марса, а не системный AlertDialog: системный
+        // список на HyperOS приходит чужой плитой поверх живого фона и не слушает
+        // палитру. Состав пунктов по-прежнему задаёт чистая политика.
+        MarsDialog.show(this) { root ->
+            root.addView(
+                MarsDialog.header(
+                    this,
+                    session.title?.takeIf { it.isNotBlank() } ?: "Диалог",
+                    null,
+                )
+            )
+            root.addView(
+                MarsDialog.pillStack(
+                    this,
+                    kinds.mapIndexed { index, kind ->
+                        labels[index] to {
+                            menuDialog?.dismiss()
+                            when (kind) {
+                                SessionActionKind.PIN -> togglePinned(session)
+                                SessionActionKind.ARCHIVE -> toggleArchived(session)
+                                SessionActionKind.EXPORT -> exportSession(session)
+                                SessionActionKind.SHARE -> shareSession(session)
+                                SessionActionKind.MOVE -> pickMoveTarget(session)
+                            }
+                        }
+                    },
+                )
+            )
+            root.addView(
+                MarsDialog.buttonRow(
+                    this,
+                    MarsDialog.quietButton(this, "Отмена") { menuDialog?.dismiss() },
+                )
+            )
+            emptyList()
+        }.also { menuDialog = it }
     }
 
     /**
@@ -880,12 +904,28 @@ class ChatSessionsActivity : ComponentActivity() {
             android.widget.Toast.makeText(this, SessionMovePolicy.NO_TARGETS, android.widget.Toast.LENGTH_SHORT).show()
             return
         }
-        val labels = targets.map { SessionMovePolicy.targetLabel(it) }.toTypedArray()
-        android.app.AlertDialog.Builder(this)
-            .setTitle(SessionMovePolicy.DIALOG_TITLE)
-            .setItems(labels) { _, index -> moveSessionTo(session, targets[index]) }
-            .setNegativeButton("Отмена", null)
-            .show()
+        val labels = targets.map { SessionMovePolicy.targetLabel(it) }
+        MarsDialog.show(this) { root ->
+            root.addView(MarsDialog.header(this, SessionMovePolicy.DIALOG_TITLE, null))
+            root.addView(
+                MarsDialog.pillStack(
+                    this,
+                    labels.mapIndexed { index, label ->
+                        label to {
+                            menuDialog?.dismiss()
+                            moveSessionTo(session, targets[index])
+                        }
+                    },
+                )
+            )
+            root.addView(
+                MarsDialog.buttonRow(
+                    this,
+                    MarsDialog.quietButton(this, "Отмена") { menuDialog?.dismiss() },
+                )
+            )
+            emptyList()
+        }.also { menuDialog = it }
     }
 
     /**
@@ -1095,13 +1135,33 @@ class ChatSessionsActivity : ComponentActivity() {
     /** Диалог готовой ссылки: текст, «Скопировать», «Отозвать ссылку». */
     private fun showShareLink(session: SessionItem, link: ru.mars.network.repository.SessionShareLink) {
         val url = SessionSharePolicy.clipboardText(ChatActivity.BASE_URL, link)
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Публичная ссылка")
-            .setMessage("$url\n\n${SessionSharePolicy.dialogMessage(link)}")
-            .setPositiveButton("Скопировать") { _, _ -> copyToClipboard(url) }
-            .setNeutralButton(SessionManagementPolicy.revokeLabel()) { _, _ -> revokeShare(session) }
-            .setNegativeButton("Закрыть", null)
-            .show()
+        MarsDialog.show(this) { root ->
+            root.addView(MarsDialog.header(this, "Публичная ссылка", null))
+            root.addView(
+                MarsDialog.paragraph(this, url),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) },
+            )
+            root.addView(
+                MarsDialog.paragraph(this, SessionSharePolicy.dialogMessage(link)),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) },
+            )
+            root.addView(MarsDialog.buttonRow(this, MarsDialog.primaryButton(this, "Скопировать") {
+                copyToClipboard(url)
+                menuDialog?.dismiss()
+            }))
+            root.addView(
+                MarsDialog.buttonRow(
+                    this,
+                    MarsDialog.secondaryButton(this, SessionManagementPolicy.revokeLabel()) {
+                        menuDialog?.dismiss()
+                        revokeShare(session)
+                    },
+                    MarsDialog.quietButton(this, "Закрыть") { menuDialog?.dismiss() },
+                ),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) },
+            )
+            emptyList()
+        }.also { menuDialog = it }
     }
 
     /**
@@ -1208,17 +1268,14 @@ class ChatSessionsActivity : ComponentActivity() {
 
     private fun renameSession(session: SessionItem) {
         val c = store.read() ?: return
-        val nameInput = EditText(this).apply {
-            setText(session.title.orEmpty())
-            setSingleLine(true)
-            setTextColor(MarsTheme.TEXT_STRONG)
-        }
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Переименовать диалог")
-            .setView(nameInput)
-            .setPositiveButton("Сохранить") { _, _ ->
+        MarsDialog.show(this) { root ->
+            root.addView(MarsDialog.header(this, "Переименовать диалог", null))
+            val nameInput = MarsDialog.textField(this, initial = session.title.orEmpty())
+            root.addView(nameInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+            root.addView(MarsDialog.buttonRow(this, MarsDialog.primaryButton(this, "Сохранить") {
                 val title = nameInput.text.toString().trim()
                 if (title.isNotBlank()) {
+                    menuDialog?.dismiss()
                     lifecycleScope.launch {
                         if (SessionRepository().renameSession(ChatActivity.BASE_URL, c, session.id, title)) {
                             // Подтверждённое имя кладётся в строку сразу: перезагрузка
@@ -1230,9 +1287,16 @@ class ChatSessionsActivity : ComponentActivity() {
                         }
                     }
                 }
-            }
-            .setNegativeButton("Отмена", null)
-            .show()
+            }))
+            root.addView(
+                MarsDialog.buttonRow(
+                    this,
+                    MarsDialog.quietButton(this, "Отмена") { menuDialog?.dismiss() },
+                ),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) },
+            )
+            emptyList()
+        }.also { menuDialog = it }
     }
 
     /** Human banner for the session's server-side attention (WebUI parity). */

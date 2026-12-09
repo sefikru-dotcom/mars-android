@@ -186,19 +186,35 @@ internal fun ChatActivity.requestDiscardAllQueued() {
 }
 
 internal fun ChatActivity.showDiscardPrompt(prompt: DiscardPromptUi) {
-    android.app.AlertDialog.Builder(this)
-        .setTitle(prompt.title)
-        .setMessage(prompt.message)
-        .setPositiveButton(prompt.confirmLabel) { _, _ -> applyDiscard() }
-        .setNegativeButton(prompt.cancelLabel) { _, _ ->
-            offlineQueuePresenter.cancelDiscard()
-            updateOfflineQueuePanel()
-        }
-        .setOnCancelListener {
-            offlineQueuePresenter.cancelDiscard()
-            updateOfflineQueuePanel()
-        }
-        .show()
+    var dialog: android.app.Dialog? = null
+    // По правилу проекта отказ = отмена действия, поэтому закрытие шторки тапом
+    // снаружи/назад тоже снимает запрос у презентера, а не только кнопка.
+    fun cancel() {
+        offlineQueuePresenter.cancelDiscard()
+        updateOfflineQueuePanel()
+    }
+    dialog = MarsDialog.show(this, onCancel = ::cancel) { root ->
+        root.addView(MarsDialog.header(this, prompt.title, null))
+        root.addView(
+            MarsDialog.paragraph(this, prompt.message),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) },
+        )
+        root.addView(
+            MarsDialog.buttonRow(
+                this,
+                MarsDialog.denyButton(this, prompt.confirmLabel) {
+                    dialog?.dismiss()
+                    applyDiscard()
+                },
+                MarsDialog.quietButton(this, prompt.cancelLabel) {
+                    dialog?.dismiss()
+                    cancel()
+                },
+            ),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) },
+        )
+        emptyList()
+    }
 }
 
 /**

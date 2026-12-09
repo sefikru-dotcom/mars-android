@@ -184,39 +184,32 @@ internal fun ChatActivity.saveToolsets(sessionId: String, selected: Set<String>)
 /** A10: пояснение к чипу квоты — что за числа и почему их нет. */
 internal fun ChatActivity.showQuotaDetails() {
     val model = quotaPresenter.model()
-    val body = TextView(this).apply {
-        text = listOfNotNull(model.label, model.detail.ifBlank { null }).joinToString("\n\n")
-        setTextColor(MarsTheme.TEXT)
+    var dialog: android.app.Dialog? = null
+    dialog = MarsDialog.show(this) { root ->
+        root.addView(MarsDialog.header(this, "Квота провайдера", null))
+        root.addView(
+            MarsDialog.paragraph(
+                this,
+                listOfNotNull(model.label, model.detail.ifBlank { null }).joinToString("\n\n"),
+            )
+        )
+        root.addView(
+            MarsDialog.buttonRow(this, MarsDialog.quietButton(this, "Закрыть") { dialog?.dismiss() })
+        )
+        emptyList()
     }
-    val container = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        val pad = dp(20)
-        setPadding(pad, pad, pad, dp(8))
-        addView(body)
-    }
-    android.app.AlertDialog.Builder(this)
-        .setTitle("Квота провайдера")
-        .setView(container)
-        .setPositiveButton("Закрыть", null)
-        .show()
 }
 
 internal fun ChatActivity.showSessionUsageDetails() {
-    val body = TextView(this).apply {
-        text = SessionUsagePolicy.detailsText(sessionUsage)
-        setTextColor(MarsTheme.TEXT)
+    var dialog: android.app.Dialog? = null
+    dialog = MarsDialog.show(this) { root ->
+        root.addView(MarsDialog.header(this, "Расход сессии", null))
+        root.addView(MarsDialog.paragraph(this, SessionUsagePolicy.detailsText(sessionUsage)))
+        root.addView(
+            MarsDialog.buttonRow(this, MarsDialog.quietButton(this, "Закрыть") { dialog?.dismiss() })
+        )
+        emptyList()
     }
-    val container = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        val pad = dp(20)
-        setPadding(pad, pad, pad, dp(8))
-        addView(body)
-    }
-    android.app.AlertDialog.Builder(this)
-        .setTitle("Расход сессии")
-        .setView(container)
-        .setPositiveButton("Закрыть", null)
-        .show()
 }
 
 // --- Autonomous execution state --------------------------------------------------------------

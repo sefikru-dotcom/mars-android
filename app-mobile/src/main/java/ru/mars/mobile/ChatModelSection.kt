@@ -107,41 +107,58 @@ internal fun ChatActivity.chooseModel() {
         // bare id (`claude-sonnet-5.5`) while the catalog row is `@provider:model`, and
         // a plain `id ==` left the picker with nothing selected.
         val checked = entries.indexOfFirst { modelSelection.matchesCatalogModel(it.model, modelSelection.displayedChoice()) }
-        android.app.AlertDialog.Builder(this@chooseModel)
-            .setTitle("Модель Марса")
-            .setSingleChoiceItems(labels, checked) { d, which ->
-                // The pick itself becomes the wire choice (explicit_model_pick=true).
-                // Do NOT re-bind it through setSessionModel(): that wrote the same id
-                // back as server truth with explicitPick=false, so the very next
-                // chat/start lost the flag and the server repaired the model to the
-                // profile default (haiku).
-                val picked = modelSelection.select(entries[which].model)
-                d.dismiss()
-                if (picked != null) {
-                    updateModelButton()
-                    statusView.text = "Модель: ${picked.modelId}"
-                    // The effort ladder is per-model: re-read it after a model change.
-                    refreshReasoningStatus()
-                    // An opened chat's model IS session state: the WebUI writes it with
-                    // POST /api/session/update, so the phone does the same — otherwise the
-                    // next browser turn would run on the model the server still holds.
-                    val sid = currentSessionId
-                    if (sid != null) {
-                        lifecycleScope.launch {
-                            withContext(Dispatchers.IO) {
-                                SessionRepository().updateSessionModel(
-                                    ChatActivity.BASE_URL,
-                                    c,
-                                    sid,
-                                    picked.modelId,
-                                    picked.providerId,
-                                )
+        var dialog: android.app.Dialog? = null
+        dialog = MarsDialog.show(this@chooseModel) { root ->
+            root.addView(MarsDialog.header(this@chooseModel, "Модель Марса", null))
+            root.addView(
+                MarsDialog.pillStack(
+                    this@chooseModel,
+                    labels.mapIndexed { index, label ->
+                        val mark = if (index == checked) "$label · выбрано" else label
+                        mark to {
+                            // The pick itself becomes the wire choice (explicit_model_pick=true).
+                            // Do NOT re-bind it through setSessionModel(): that wrote the same id
+                            // back as server truth with explicitPick=false, so the very next
+                            // chat/start lost the flag and the server repaired the model to the
+                            // profile default (haiku).
+                            val picked = modelSelection.select(entries[index].model)
+                            dialog?.dismiss()
+                            if (picked != null) {
+                                updateModelButton()
+                                statusView.text = "Модель: ${picked.modelId}"
+                                // The effort ladder is per-model: re-read it after a model change.
+                                refreshReasoningStatus()
+                                // An opened chat's model IS session state: the WebUI writes it with
+                                // POST /api/session/update, so the phone does the same — otherwise the
+                                // next browser turn would run on the model the server still holds.
+                                val sid = currentSessionId
+                                if (sid != null) {
+                                    lifecycleScope.launch {
+                                        withContext(Dispatchers.IO) {
+                                            SessionRepository().updateSessionModel(
+                                                ChatActivity.BASE_URL,
+                                                c,
+                                                sid,
+                                                picked.modelId,
+                                                picked.providerId,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
-                    }
-                }
-            }
-            .show()
+                    },
+                )
+            )
+            root.addView(
+                MarsDialog.buttonRow(
+                    this@chooseModel,
+                    MarsDialog.quietButton(this@chooseModel, "Отмена") { dialog?.dismiss() },
+                ),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) },
+            )
+            emptyList()
+        }
     }
 }
 
@@ -191,16 +208,38 @@ internal fun ChatActivity.chooseReasoningEffort() {
             statusView.text = "У этой модели нет уровней размышлений"
             return@launch
         }
-        val labels = options.map { it.label }.toTypedArray()
+        val labels = options.map { it.label }
         val effective = reasoningSelection.effectiveEffort()
         val checked = options.indexOfFirst { it.effort == effective }
-        android.app.AlertDialog.Builder(this@chooseReasoningEffort)
-            .setTitle("Уровень размышлений")
-            .setSingleChoiceItems(labels, checked) { d, which ->
-                d.dismiss()
-                applyReasoningEffort(options[which].effort)
-            }
-            .show()
+        var dialog: android.app.Dialog? = null
+        dialog = MarsDialog.show(this@chooseReasoningEffort) { root ->
+            root.addView(MarsDialog.header(this@chooseReasoningEffort, "Уровень размышлений", null))
+            root.addView(
+                MarsDialog.paragraph(
+                    this@chooseReasoningEffort,
+                    "Уходит в запрос как reasoning_effort. «Авто» — уровень выбирает провайдер.",
+                )
+            )
+            root.addView(
+                MarsDialog.pillStack(
+                    this@chooseReasoningEffort,
+                    labels.mapIndexed { index, label ->
+                        val mark = if (index == checked) "$label · выбрано" else label
+                        mark to {
+                            dialog?.dismiss()
+                            applyReasoningEffort(options[index].effort)
+                        }
+                    },
+                )
+            )
+            root.addView(
+                MarsDialog.buttonRow(
+                    this@chooseReasoningEffort,
+                    MarsDialog.quietButton(this@chooseReasoningEffort, "Отмена") { dialog?.dismiss() },
+                )
+            )
+            emptyList()
+        }
     }
 }
 
@@ -257,22 +296,38 @@ internal fun ChatActivity.updateReasoningButton() {
 /** Activity display mode picker — parity with the WebUI header switch. */
 internal fun ChatActivity.chooseActivityMode() {
     val modes = ActivityDisplayMode.values()
-    val labels = modes.map { "${it.label} — ${it.description}" }.toTypedArray()
+    val labels = modes.map { "${it.label} — ${it.description}" }
     val checked = modes.indexOf(activityModeSelection.current)
-    android.app.AlertDialog.Builder(this)
-        .setTitle("Режим активности")
-        .setSingleChoiceItems(labels, checked) { d, which ->
-            val picked = activityModeSelection.select(modes[which])
-            d.dismiss()
-            uiState.setActivityMode(picked)
-            updateActivityModeButton()
-            // Режим активности меняет видимость мыслей/инструментов во ВСЕХ карточках:
-            // эпоха хрома → FullRebuild вместо «снимки равны, ничего не делать».
-            transcriptChromeEpoch++
-            renderMessages()
-            setStatus()
-        }
-        .show()
+    var dialog: android.app.Dialog? = null
+    dialog = MarsDialog.show(this) { root ->
+        root.addView(MarsDialog.header(this, "Режим активности", null))
+        root.addView(
+            MarsDialog.pillStack(
+                this,
+                labels.mapIndexed { index, label ->
+                    val mark = if (index == checked) "$label · выбрано" else label
+                    mark to {
+                        val picked = activityModeSelection.select(modes[index])
+                        dialog?.dismiss()
+                        uiState.setActivityMode(picked)
+                        updateActivityModeButton()
+                        // Режим активности меняет видимость мыслей/инструментов во ВСЕХ карточках:
+                        // эпоха хрома → FullRebuild вместо «снимки равны, ничего не делать».
+                        transcriptChromeEpoch++
+                        renderMessages()
+                        setStatus()
+                    }
+                },
+            )
+        )
+        root.addView(
+            MarsDialog.buttonRow(
+                this,
+                MarsDialog.quietButton(this, "Отмена") { dialog?.dismiss() },
+            )
+        )
+        emptyList()
+    }
 }
 
 internal fun ChatActivity.updateActivityModeButton() {
@@ -299,18 +354,34 @@ internal fun ChatActivity.chooseWorkspace() {
         }
         workspaceSelection.pickerEntries(catalog)
         val items = catalog.workspaces
-        val labels = (listOf("Авто — пространство сервера по умолчанию") +
-            items.map { "${it.name} — ${it.path}" }).toTypedArray()
+        val labels = listOf("Авто — пространство сервера по умолчанию") +
+            items.map { "${it.name} — ${it.path}" }
         val checkedIndex = items.indexOfFirst { it.path == workspaceSelection.current?.path } + 1
-        android.app.AlertDialog.Builder(this@chooseWorkspace)
-            .setTitle("Рабочее пространство")
-            .setSingleChoiceItems(labels, checkedIndex) { d, which ->
-                workspaceSelection.select(if (which == 0) null else items[which - 1])
-                d.dismiss()
-                updateWorkspaceButton()
-                statusView.text = workspaceSelection.current?.let { "Workspace: ${it.name}" } ?: "Workspace: авто"
-            }
-            .show()
+        var dialog: android.app.Dialog? = null
+        dialog = MarsDialog.show(this@chooseWorkspace) { root ->
+            root.addView(MarsDialog.header(this@chooseWorkspace, "Рабочее пространство", null))
+            root.addView(
+                MarsDialog.pillStack(
+                    this@chooseWorkspace,
+                    labels.mapIndexed { index, label ->
+                        val mark = if (index == checkedIndex) "$label · выбрано" else label
+                        mark to {
+                            workspaceSelection.select(if (index == 0) null else items[index - 1])
+                            dialog?.dismiss()
+                            updateWorkspaceButton()
+                            statusView.text = workspaceSelection.current?.let { "Workspace: ${it.name}" } ?: "Workspace: авто"
+                        }
+                    },
+                )
+            )
+            root.addView(
+                MarsDialog.buttonRow(
+                    this@chooseWorkspace,
+                    MarsDialog.quietButton(this@chooseWorkspace, "Отмена") { dialog?.dismiss() },
+                )
+            )
+            emptyList()
+        }
     }
 }
 
