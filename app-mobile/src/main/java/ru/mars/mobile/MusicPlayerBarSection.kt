@@ -163,7 +163,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
         sizeDp = 42
     ).apply {
         setOnClickListener {
-            if (isRemoteSessionActive()) sendRemoteControl("prev") else MarsMusicPlayer.previous()
+            if (isRemoteSessionActive()) MusicSession.sendRemoteCommand("prev") else MarsMusicPlayer.previous()
         }
     }
     controls.addView(prevBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -178,8 +178,10 @@ internal fun MusicActivity.buildPlayerBar(): View {
         strokeColor = 0
     ).apply {
         setOnClickListener {
-            if (isRemoteSessionActive()) sendRemoteControl(if (lastRemoteState?.playback == ru.mars.network.model.PlaybackStatus.PLAYING) "pause" else "play")
-            else MarsMusicPlayer.togglePlay()
+            if (isRemoteSessionActive()) {
+                val view = MusicSession.currentView()
+                MusicSession.sendRemoteCommand(if (view.isPlaying) "pause" else "play")
+            } else MarsMusicPlayer.togglePlay()
         }
     }
     val playParams = LinearLayout.LayoutParams(dp(52), dp(52)).apply {
@@ -197,7 +199,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
         sizeDp = 42
     ).apply {
         setOnClickListener {
-            if (isRemoteSessionActive()) sendRemoteControl("next") else MarsMusicPlayer.next()
+            if (isRemoteSessionActive()) MusicSession.sendRemoteCommand("next") else MarsMusicPlayer.next()
         }
     }
     controls.addView(nextBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -216,12 +218,51 @@ internal fun MusicActivity.buildPlayerBar(): View {
 
     playerPanel.addView(controls)
 
+    // Громкость мини-плеера: иконка + слайдер 0..100 в одной строке. Локально крутит
+    // свой плеер, при чужой remote-сессии — пульт на активное устройство (MusicSession).
+    val volumeRow = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(8), 0, 0)
+    }
+    volumeIcon = MarsTheme.circleIconButton(
+        this,
+        R.drawable.ic_volume,
+        "Громкость",
+        bg = MarsTheme.SURFACE_SUBTLE,
+        iconTint = MarsTheme.TEXT_MUTED,
+        sizeDp = 30
+    ).apply {
+        isClickable = false
+        isFocusable = false
+    }
+    volumeRow.addView(volumeIcon, LinearLayout.LayoutParams(dp(32), dp(32)))
+    volumeSeek = SeekBar(this).apply {
+        max = 100
+        progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
+        thumbTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
+        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(b: SeekBar?, p: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                val view = MusicSession.currentView()
+                MusicSession.setVolume(
+                    volume = MusicVolumePolicy.toFraction(p),
+                    onLocal = MusicVolumePolicy.isLocalTarget(view),
+                )
+            }
+            override fun onStartTrackingTouch(b: SeekBar?) = Unit
+            override fun onStopTrackingTouch(b: SeekBar?) = Unit
+        })
+    }
+    volumeRow.addView(volumeSeek, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
+    playerPanel.addView(volumeRow)
+
     // MUS-M3: тап по полосе (обложка/название — не по кнопкам) и свайп вверх открывают
     // раскрытый плеер. Зоны контролов передаются явно: касание, начавшееся на перемотке
     // или кнопке, остаётся их жестом.
     attachBarGesture(
         playerPanel,
-        listOf(seek, radioBtn, lyricsBtn, shuffleBtn, prevBtn, playButton, nextBtn, repeatBtn),
+        listOf(seek, radioBtn, lyricsBtn, shuffleBtn, prevBtn, playButton, nextBtn, repeatBtn, volumeSeek),
     )
 
     return playerPanel
@@ -261,6 +302,7 @@ internal fun MusicActivity.renderPlayerState(track: MusicTrack?, isPlaying: Bool
         updateFullPlayer()
         refreshTrackRows()
         updateRemoteChip()
+        updateVolumeSliders()
         // Keep the queue tab in sync with player state (active track, play/pause,
         // auto-advance): re-render it whenever the queue view is on screen.
         if (currentScreen == MusicScreen.LIBRARY && librarySection == MusicLibrarySection.QUEUE && isResultsReady()) renderQueue()
@@ -303,6 +345,20 @@ internal fun MusicActivity.syncMusicService(track: MusicTrack?, isPlaying: Boole
         musicServiceStarted = true
     } else if (track == null && !isPlaying) {
         musicServiceStarted = false
+    }
+}
+
+/**
+ * Обновляет слайдеры громкости обоих плееров из процессной [MusicSession]:
+ * своё устройство — [MusicSession.localVolume], чужая сессия — громкость активного
+ * устройства из снимка. Вызывается на каждый кадр сессии и на каждый кадр плеера.
+ */
+internal fun MusicActivity.updateVolumeSliders() {
+    val view = MusicSession.currentView()
+    val value = MusicVolumePolicy.sliderValue(view, MusicSession.localVolume)
+    volumeSeek?.let { if (it.progress != value) it.progress = value }
+    fullPlayer?.let { h ->
+        if (h.volumeSeek.progress != value) h.volumeSeek.progress = value
     }
 }
 

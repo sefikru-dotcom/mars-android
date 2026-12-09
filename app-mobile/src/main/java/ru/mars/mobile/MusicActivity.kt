@@ -24,18 +24,11 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import ru.mars.mobile.service.MarsMusicService
 import ru.mars.network.cache.MusicOfflineCache
 import ru.mars.network.cache.SharedPreferencesKeyValueStore
 import ru.mars.network.model.HistoryEntry
-import ru.mars.network.model.MusicPlayerState
 import ru.mars.network.model.MusicShelf
 import ru.mars.network.model.MusicTrack
 import ru.mars.network.model.Playlist
@@ -44,23 +37,9 @@ import ru.mars.network.repository.MusicAlbum
 import ru.mars.network.repository.MusicAlbumSummary
 import ru.mars.network.repository.MusicArtist
 import ru.mars.network.repository.MusicRepository
-import java.io.Closeable
 
 class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal lateinit var repository: MusicRepository
-    /**
-     * Domain glue for the real remote music event stream: validates each Mars Connect
-     * frame and routes it through [RemoteQueueSyncPolicy] (see [RemoteQueueSyncController]).
-     */
-    private val remoteSync = RemoteQueueSyncController()
-    /** Live Mars Connect subscription; opened in [onCreate], closed in [onDestroy]. */
-    private var remoteSubscription: Closeable? = null
-    /**
-     * Last remote session frame (SESSION_RESTORE/DEVICES_UPDATE) — drives the remote
-     * chip in the mini player: when [MusicPlayerState.activeDeviceId] is another device,
-     * the bar shows «Играет на <имя>» + «Слушать здесь».
-     */
-    internal var lastRemoteState: MusicPlayerState? = null
     internal lateinit var results: LinearLayout
     internal lateinit var title: TextView
     internal lateinit var artistView: TextView
@@ -143,6 +122,10 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
      */
     internal var remoteChipHost: LinearLayout? = null
     internal var remoteChip: View? = null
+    /** Слайдер громкости в мини-плеере (0..100); обновляется из [MusicSession]. */
+    internal var volumeSeek: SeekBar? = null
+    /** Иконка громкости рядом со слайдером мини-плеера. */
+    internal var volumeIcon: ImageView? = null
     /** «Звук» in the header: opens the equalizer/preset/Bass Boost dialog. */
     internal lateinit var eqBtn: ImageButton
     /** Persisted sound settings (preset, on/off, Bass Boost); pure logic in [AudioFxPolicy]. */
@@ -199,18 +182,9 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        repository = MarsConnectDevice.createRepository(this)
-        // Bidirectional Mars Connect stream (W3): besides receiving the remote session
-        // (SESSION_RESTORE/DEVICES_UPDATE → remoteSync), the client now also PUSHES its
-        // own state as STATE_SYNC (subscribeSync's loop), so the laptop sees this phone
-        // in the device list and can transfer playback here. EXEC_CMD frames from other
-        // devices' remotes land in onRemoteCommand, RECEIVE_TRANSFER in onReceiveTransfer.
-        remoteSubscription = repository.subscribeSync(
-            stateProvider = ::localStateJson,
-            onUpdate = ::onRemoteMusicState,
-            onCommand = ::onRemoteCommand,
-            onTransfer = ::onReceiveTransfer,
-        )
+        // Единая identity устройства на процесс: сессия в [MusicSession] уже создала
+        // репозиторий — берём его, иначе deviceId разойдётся и эхо-подавление сломается.
+        repository = MusicSession.repository ?: MarsConnectDevice.createRepository(this)
         searchHistory = MusicSearchHistory(
             PrefsMusicSearchHistoryStorage(getSharedPreferences("mars-music-search-history", MODE_PRIVATE))
         )
@@ -225,6 +199,9 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         MarsMusicPlayer.setStreamQuality(streamQuality.value)
         setContentView(buildView())
         MarsMusicPlayer.registerListener(this)
+        // Экран — лишь наблюдатель процессной сессии: кадры сервера, список устройств
+        // и пульт живут в [MusicSession], здесь только перерисовка.
+        MusicSession.addObserver(sessionObserver)
         requestNotificationPermission()
         seek.post(ticker)
         updateNavStyles()
@@ -329,8 +306,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
             (holder.root.parent as? ViewGroup)?.removeView(holder.root)
         }
         fullPlayer = null
-        remoteSubscription?.close()
-        remoteSubscription = null
+        MusicSession.removeObserver(sessionObserver)
         MarsMusicPlayer.unregisterListener(this)
         seek.removeCallbacks(ticker)
         // Ни один фоновый запрос не переживает экран: отменяется весь набор, а не только
@@ -359,104 +335,16 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal fun isQueueIconBtnsReady(): Boolean = ::shuffleBtn.isInitialized && ::repeatBtn.isInitialized
 
     /**
-     * One frame of the remote music event stream. The repository delivers on its WebSocket
-     * reader thread, so the (pure) decision and its application are marshalled to the main
-     * thread; the outcome goes through the process-scoped [MarsMusicPlayer], whose
-     * listeners refresh this screen, the notification service and the chat mini player
-     * exactly as for a local change. Adopting a remote queue never auto-starts audio, and
-     * stale frames (own-device echo, out-of-order timestamp) are dropped by [remoteSync].
+     * Наблюдатель процессной [MusicSession]: каждый новый снимок remote-сессии
+     * перерисовывает чип, слайдер громкости и строку «Играет на X» в плеерах.
+     * Подписка открывается в [MarsApplication] и живёт всё время процесса.
      */
-    private fun onRemoteMusicState(state: MusicPlayerState) {
+    private val sessionObserver = MusicSession.Observer { view ->
         runOnUiThread {
             if (isDestroyed) return@runOnUiThread
-            lastRemoteState = state
             updateRemoteChip()
-            val local = LocalPlaybackSnapshot(
-                queue = MarsMusicPlayer.tracks,
-                isPlaying = MarsMusicPlayer.isPlaying,
-                currentTrackId = MarsMusicPlayer.currentTrack?.id,
-                deviceId = repository.deviceId,
-            )
-            when (val outcome = remoteSync.onRemoteState(state, local)) {
-                is RemoteSyncOutcome.Adopted -> MarsMusicPlayer.adoptQueue(outcome.queue, outcome.startIndex)
-                is RemoteSyncOutcome.Merged -> outcome.appendedTracks.forEach { MarsMusicPlayer.enqueue(it) }
-                is RemoteSyncOutcome.Kept, is RemoteSyncOutcome.IgnoredStale -> Unit
-            }
-        }
-    }
-
-    /**
-     * Local playback state in the STATE_SYNC wire shape, polled by the repository's sync
-     * loop (every 500 ms; the MusicSyncPolicy inside decides what actually goes out).
-     * Built straight from [MarsMusicPlayer] so track/queue/position/playing always match
-     * what the user hears. Serialized by hand: the wire keys are the server contract
-     * (`currentTime`, `isPlaying`, …), not the local model names.
-     */
-    private fun localStateJson(): String {
-        fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")
-        fun trackJson(t: MusicTrack?): String = if (t == null) "null" else
-            "{\"id\":\"${esc(t.id)}\",\"title\":\"${esc(t.title)}\",\"artist\":\"${esc(t.artist)}\",\"duration\":\"${esc(t.duration)}\"}"
-        val queueJson = MarsMusicPlayer.tracks.joinToString(prefix = "[", postfix = "]") { trackJson(it) }
-        val trackJson = trackJson(MarsMusicPlayer.currentTrack)
-        val positionSec = MarsMusicPlayer.currentPosition / 1000.0
-        val playing = MarsMusicPlayer.isPlaying
-        return "{\"track\":$trackJson,\"currentTime\":$positionSec,\"isPlaying\":$playing," +
-            "\"volume\":1.0,\"queue\":$queueJson,\"currentIndex\":${MarsMusicPlayer.index}}"
-    }
-
-    /**
-     * EXEC_CMD from another device's remote (play/pause/next/prev/seek/volume/
-     * transferPlayback), delivered on the socket reader thread → marshalled to main.
-     * transferPlayback is answered by handing our state over via TRANSFER_PLAYBACK.
-     */
-    private fun onRemoteCommand(action: String, payloadJson: String) {
-        runOnUiThread {
-            if (isDestroyed) return@runOnUiThread
-            when (action) {
-                "play" -> MarsMusicPlayer.play()
-                "pause" -> MarsMusicPlayer.pause()
-                "togglePlay" -> MarsMusicPlayer.togglePlay()
-                "next" -> MarsMusicPlayer.next()
-                "prev", "previous" -> MarsMusicPlayer.previous()
-                "seek" -> {
-                    val ms = payloadJson.substringAfter("\"position\":", "").substringBefore('}').substringBefore(',')
-                        .toDoubleOrNull()?.times(1000)?.toInt()
-                        ?: payloadJson.substringAfter("\"ms\":", "").substringBefore('}').substringBefore(',').toIntOrNull()
-                    if (ms != null) MarsMusicPlayer.seekTo(ms)
-                }
-                "volume", "setVolume" -> {
-                    payloadJson.substringAfter("\"volume\":", "").substringBefore('}').substringBefore(',')
-                        .toDoubleOrNull()?.toFloat()?.let { MarsMusicPlayer.setVolume(it) }
-                }
-                "transferPlayback" -> {
-                    val target = payloadJson.substringAfter("\"targetDeviceId\":\"", "").substringBefore("\"")
-                    if (target.isNotBlank()) {
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            runCatching { repository.sendTransferPlayback(target, localStateJson()) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * RECEIVE_TRANSFER: another device handed the playback over to us — adopt the queue
-     * and start at the transferred position (this is the explicit «Слушать здесь» path,
-     * so auto-starting here is the requested behavior, unlike plain DEVICES_UPDATE).
-     */
-    private fun onReceiveTransfer(state: MusicPlayerState) {
-        runOnUiThread {
-            if (isDestroyed) return@runOnUiThread
-            if (state.track == null || state.queue.isEmpty()) return@runOnUiThread
-            val track = state.track ?: return@runOnUiThread
-            val index = if (state.currentIndex in state.queue.indices) state.currentIndex
-            else state.queue.indexOfFirst { it.id == track.id }.takeIf { it >= 0 } ?: 0
-            MarsMusicPlayer.adoptQueue(state.queue, index)
-            MarsMusicPlayer.play()
-            val posMs = (state.positionSeconds * 1000).toInt()
-            if (posMs > 0) MarsMusicPlayer.seekTo(posMs)
-            showStatus("Слушаете здесь: ${track.title}")
+            updateVolumeSliders()
+            updateFullPlayerRemoteRow()
         }
     }
 

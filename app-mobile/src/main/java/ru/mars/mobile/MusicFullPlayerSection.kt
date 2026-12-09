@@ -144,6 +144,14 @@ internal class FullPlayerHolder(
      * если плеер открыли пустым, а трек появился позже.
      */
     var heartDisabledForNoTrack = false
+    /** Строка remote-сессии («Играет на X» + «Слушать здесь»); видна при чужой сессии. */
+    val remoteRow: LinearLayout
+    /** Подпись «Играет на X» / «Пауза на X» в строке remote-сессии. */
+    val remoteLabel: TextView
+    /** Кнопка «Слушать здесь» в строке remote-сессии. */
+    val listenHereBtn: TextView
+    /** Слайдер громкости раскрытого плеера (0..100). */
+    val volumeSeek: SeekBar
 }
 
 /**
@@ -230,6 +238,38 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     infoRow.addView(heart, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(8) })
     root.addView(infoRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
 
+    // Строка чужой remote-сессии: «Играет на X» + «Слушать здесь» (видимость — в
+    // updateFullPlayerRemoteRow по снимку [MusicSession]).
+    val remoteLabelView = TextView(this).apply {
+        textSize = 13f
+        setTextColor(MarsTheme.ACCENT_TEXT)
+        typeface = Typeface.DEFAULT_BOLD
+        isSingleLine = true
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    }
+    val listenHere = TextView(this).apply {
+        text = "Слушать здесь"
+        textSize = 13f
+        setTextColor(MarsTheme.TEXT_STRONG)
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setPadding(dp(14), dp(6), dp(14), dp(6))
+        background = MarsTheme.button(this@ensureFullPlayer, MarsTheme.ACCENT, 8, MarsTheme.ACCENT)
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { requestTransferHere() }
+    }
+    val remoteRowView = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        visibility = View.GONE
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        background = MarsTheme.card(this@ensureFullPlayer, MarsTheme.ACCENT_BG, radiusDp = 10, strokeColor = MarsTheme.ACCENT)
+    }
+    remoteRowView.addView(remoteLabelView, LinearLayout.LayoutParams(0, -2, 1f))
+    remoteRowView.addView(listenHere, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+    root.addView(remoteRowView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+
     val seekBar = SeekBar(this).apply {
         max = 1
         progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
@@ -302,6 +342,40 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     root.addView(transport)
     controls.addAll(listOf(shuffle, prev, play, next, loop))
 
+    // Громкость раскрытого плеера: иконка + слайдер 0..100. Локально — свой плеер,
+    // при чужой сессии — CONTROL_CMD setVolume на активное устройство ([MusicSession]).
+    val volumeRow = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(12), 0, 0)
+    }
+    val volumeIcon = ImageView(this).apply {
+        setImageResource(R.drawable.ic_volume)
+        imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
+        contentDescription = "Громкость"
+    }
+    volumeRow.addView(volumeIcon, LinearLayout.LayoutParams(dp(24), dp(24)))
+    val volumeBar = SeekBar(this).apply {
+        max = 100
+        progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
+        thumbTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
+        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(b: SeekBar?, p: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                val view = MusicSession.currentView()
+                MusicSession.setVolume(
+                    volume = MusicVolumePolicy.toFraction(p),
+                    onLocal = MusicVolumePolicy.isLocalTarget(view),
+                )
+            }
+            override fun onStartTrackingTouch(b: SeekBar?) = Unit
+            override fun onStopTrackingTouch(b: SeekBar?) = Unit
+        })
+    }
+    volumeRow.addView(volumeBar, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+    root.addView(volumeRow)
+    controls.add(volumeBar)
+
     val back = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             closeFullPlayer()
@@ -321,6 +395,10 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
         play = play,
         loop = loop,
         backCallback = back,
+        remoteRow = remoteRowView,
+        remoteLabel = remoteLabelView,
+        listenHereBtn = listenHere,
+        volumeSeek = volumeBar,
     )
 
     seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -449,7 +527,27 @@ internal fun MusicActivity.updateFullPlayer() {
     setPlayPauseGlyph(h.play, MarsMusicPlayer.isPlaying)
     h.play.contentDescription = MusicA11yPolicy.playPauseAction(MarsMusicPlayer.isPlaying)
     renderFullTransport(h)
+    updateFullPlayerRemoteRow()
     updateFullPlayerProgress(MarsMusicPlayer.currentPosition, MarsMusicPlayer.duration)
+}
+
+/**
+ * Строка чужой remote-сессии в раскрытом плеере: «Играет на X» / «Пауза на X»
+ * (подпись из [RemoteSessionPolicy.remoteChipLabel]) и кнопка «Слушать здесь»,
+ * если перенос сюда возможен ([RemoteSessionView.canTransferHere]).
+ */
+internal fun MusicActivity.updateFullPlayerRemoteRow() {
+    val h = fullPlayer ?: return
+    val view = MusicSession.currentView()
+    if (view.canTransferHere) {
+        h.remoteRow.visibility = View.VISIBLE
+        h.remoteLabel.text = RemoteSessionPolicy.remoteChipLabel(view)
+        val deviceName = view.activeDeviceName.ifBlank { "другом устройстве" }
+        h.listenHereBtn.contentDescription =
+            "Слушать здесь: перенести воспроизведение с $deviceName на это устройство"
+    } else {
+        h.remoteRow.visibility = View.GONE
+    }
 }
 
 /** Shuffle/repeat раскрытого плеера — то же состояние очереди, что и в нижней полосе. */
