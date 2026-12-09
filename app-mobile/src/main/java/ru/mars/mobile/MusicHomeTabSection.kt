@@ -56,8 +56,9 @@ private fun MusicActivity.renderHomeTab(page: MusicHomePage) {
     tracks = MusicHomeTabPolicy.homePlaybackQueue(page)
     resetList()
 
-    if (page.hero != null) {
-        results.addView(heroCard(page.hero), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+    val hero = page.hero
+    if (hero != null) {
+        results.addView(heroCard(hero), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
     }
     if (folders.isNotEmpty()) {
         results.addView(folderCarousel(folders), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
