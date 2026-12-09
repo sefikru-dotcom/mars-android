@@ -554,11 +554,12 @@ class ChatSessionsActivity : ComponentActivity() {
         val serverOnly = SessionSearchPolicy.serverOnly(remoteMatches, visibleIds)
         if (filtered.isEmpty() && serverOnly.isEmpty()) {
             sessionList.addView(TextView(this).apply {
-                text = if (filterQuery.isNotBlank()) {
-                    "Ничего не найдено"
-                } else {
-                    "Диалогов пока нет — начните новый"
-                }
+                // Три разных ситуации — три разных текста ([SessionEmptyStatePolicy]):
+                // в офлайне с пустым кэшем «диалогов пока нет» было бы ложью.
+                text = SessionEmptyStatePolicy.resolve(
+                    query = filterQuery,
+                    offline = networkPolicy.state == NetworkState.OFFLINE,
+                )
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setPadding(0, dp(14), 0, dp(14))
                 gravity = Gravity.CENTER
