@@ -1,6 +1,8 @@
 package ru.mars.mobile
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import ru.mars.network.model.MusicPlayerState
 import ru.mars.network.model.MusicTrack
 import ru.mars.network.repository.MusicRepository
@@ -31,6 +33,9 @@ object MusicSession {
     }
 
     private val observers = mutableListOf<Observer>()
+
+    /** Главный поток процесса: кадры Mars Connect приходят с потока OkHttp. */
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     private var appContext: Context? = null
     private var subscription: Closeable? = null
@@ -93,9 +98,24 @@ object MusicSession {
         synchronized(observers) { observers.remove(observer) }
     }
 
-    /** Широковещательный пересчёт снимка (кадр сервера или локальное изменение плеера). */
+    /**
+     * Широковещательный пересчёт снимка (кадр сервера или локальное изменение плеера).
+     *
+     * Вызывается с ДВУХ потоков: поток OkHttp (кадры Mars Connect) и главный (локальные
+     * изменения плеера). Наблюдатели трогают View, поэтому доставка всегда идёт через
+     * главный поток — а вызывающий из главного потока получает обновление синхронно,
+     * без лишнего кадра задержки.
+     */
     private fun publish() {
-        val view = currentView()
+        val current = currentView()
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            dispatch(current)
+        } else {
+            mainHandler.post { dispatch(currentView()) }
+        }
+    }
+
+    private fun dispatch(view: RemoteSessionView) {
         val snapshot = synchronized(observers) { observers.toList() }
         snapshot.forEach { runCatching { it.onSessionChanged(view) } }
     }
@@ -111,10 +131,13 @@ object MusicSession {
             currentTrackId = MarsMusicPlayer.currentTrack?.id,
             deviceId = ownDeviceId,
         )
-        when (val outcome = remoteSync.onRemoteState(state, local)) {
-            is RemoteSyncOutcome.Adopted -> MarsMusicPlayer.adoptQueue(outcome.queue, outcome.startIndex)
-            is RemoteSyncOutcome.Merged -> outcome.appendedTracks.forEach { MarsMusicPlayer.enqueue(it) }
-            is RemoteSyncOutcome.Kept, is RemoteSyncOutcome.IgnoredStale -> Unit
+        // Плеер Android Main-поток: adoptQueue/enqueue трогают экземпляр ExoPlayer.
+        mainHandler.post {
+            when (val outcome = remoteSync.onRemoteState(state, local)) {
+                is RemoteSyncOutcome.Adopted -> MarsMusicPlayer.adoptQueue(outcome.queue, outcome.startIndex)
+                is RemoteSyncOutcome.Merged -> outcome.appendedTracks.forEach { MarsMusicPlayer.enqueue(it) }
+                is RemoteSyncOutcome.Kept, is RemoteSyncOutcome.IgnoredStale -> Unit
+            }
         }
     }
 
@@ -156,8 +179,18 @@ object MusicSession {
         publish()
     }
 
-    /** Обработка `EXEC_CMD` от другого устройства: пульт на этом телефоне. */
+    /**
+     * Команда пульта с другого устройства (`EXEC_CMD`). Приходит С ПОТОКА OkHttp
+     * ([MusicRepository.subscribeSync] документирует это), а трогает плеер — значит
+     * переключается на главный поток. Раньше вызов шёл напрямую: `play()`/`seekTo()`
+     * меняли состояние ExoPlayer из чужого потока и уведомляли слушателей, которые
+     * сразу лезли в View.
+     */
     private fun onRemoteCommand(action: String, payloadJson: String) {
+        mainHandler.post { applyRemoteCommand(action, payloadJson) }
+    }
+
+    private fun applyRemoteCommand(action: String, payloadJson: String) {
         when (action) {
             "play" -> MarsMusicPlayer.play()
             "pause" -> MarsMusicPlayer.pause()
@@ -192,6 +225,11 @@ object MusicSession {
 
     /** `RECEIVE_TRANSFER`: звук переехал на этот телефон — принимаем очередь и играем. */
     private fun onTransfer(state: MusicPlayerState) {
+        // Тот же потоковый контракт, что у команд: adoptQueue/play трогают ExoPlayer.
+        mainHandler.post { applyTransfer(state) }
+    }
+
+    private fun applyTransfer(state: MusicPlayerState) {
         val track = state.track ?: return
         if (state.queue.isEmpty()) return
         val index = if (state.currentIndex in state.queue.indices) state.currentIndex

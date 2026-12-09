@@ -67,9 +67,18 @@ class HomeActivity : ComponentActivity() {
         override fun onProgress(currentMs: Int, totalMs: Int) {}
     }
 
+    /**
+     * Снимок сессии приходит с потока OkHttp ([MusicSession.publish] из кадра сервера),
+     * а `rerender()` строит View — значит переключение на главный поток обязательно.
+     * В остальных экранах (список диалогов, музыка) это уже сделано; здесь его не было,
+     * и кадр Mars Connect мог прийти в хаб с фонового потока.
+     */
     private val sessionObserver = MusicSession.Observer { view ->
-        remoteSession = view
-        rerender()
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            remoteSession = view
+            rerender()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
