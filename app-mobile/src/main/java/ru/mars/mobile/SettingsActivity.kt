@@ -396,7 +396,12 @@ class SettingsActivity : ComponentActivity() {
     ): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
+        setPadding(
+            dp(MarsTheme.SPACE_MD_DP),
+            dp(MarsTheme.SPACE_MD_DP),
+            dp(MarsTheme.SPACE_MD_DP),
+            dp(MarsTheme.SPACE_MD_DP),
+        )
         isClickable = true
         // Строка целиком нажимается — 27 dp по высоте были ниже порога 48.
         minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
