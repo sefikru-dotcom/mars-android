@@ -97,7 +97,7 @@ class TvRenderProfileTest {
     fun `TV profile does not alter the shared scene geometry`() {
         // Геометрия планеты и палитра — общие константы, профиль их не касается.
         assertEquals(0.24f, p.PLANET_RADIUS, 0.0f)
-        assertEquals(0.5f, p.PLANET_CENTER_X, 0.0f)
+        assertEquals(0.0f, p.PLANET_CENTER_X, 0.0f)
         assertEquals(0.036f, p.PLANET_SCROLL_FACTOR, 0.0f)
         assertNotEquals(p.TV_RENDER_SCALE, p.RENDER_SCALE)
     }

@@ -127,8 +127,8 @@ object MarsSpaceShaderPolicy {
     /** Радиус диска Марса в единицах uv (доля короткой стороны экрана). */
     const val PLANET_RADIUS = 0.24f
 
-    /** Центр диска по X: по центру экрана. */
-    const val PLANET_CENTER_X = 0.5f
+    /** Центр диска по X в uv-координатах шейдера: 0 = середина экрана (uv.x=0 в центре). */
+    const val PLANET_CENTER_X = 0.0f
 
     /** Центр диска по Y (uv, ось вверх): выше середины, чтобы низ экрана был свободен. */
     const val PLANET_CENTER_Y = 0.24f
@@ -546,7 +546,7 @@ void main(){
   // Its distance is pushed far away, so the disk, the halo and the crescent all fade to nothing
   // without a second branch (and the pixel cost of the relief FBM is skipped entirely).
   float planetVis = 1.0 - voiceMode;
-  vec2 pCenter = vec2(0.5, 0.24 + uScroll * 0.036);
+  vec2 pCenter = vec2(0.0, 0.24 + uScroll * 0.036);
   float pRad = 0.24;
   vec2 dp = uv - pCenter;
   float pDist = length(dp) + (1.0 - planetVis) * 8.0;
