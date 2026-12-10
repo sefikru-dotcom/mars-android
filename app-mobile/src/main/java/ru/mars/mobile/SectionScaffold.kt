@@ -43,12 +43,22 @@ object SectionScaffold {
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(MarsTheme.SCREEN_VEIL)
+            // Поля ставим СРАЗУ, а не только в insets-листенере: если листенер
+            // не сработает (а он не срабатывал — контент начинался с x=0 при
+            // ширине 411 dp), экран остаётся вовсе без полей.
+            setPadding(dp(MarsTheme.GUTTER_DP), dp(10), dp(MarsTheme.GUTTER_DP), dp(12))
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(dp(16), bars.top + dp(10), dp(16), bars.bottom + dp(12))
+            view.setPadding(
+                dp(MarsTheme.GUTTER_DP),
+                bars.top + dp(10),
+                dp(MarsTheme.GUTTER_DP),
+                bars.bottom + dp(12),
+            )
             insets
         }
+        root.requestApplyInsets()
 
         val header = LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
