@@ -244,6 +244,8 @@ class LocalSessionsActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.card(this@LocalSessionsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
             setPadding(dp(10), 0, dp(10), 0)
+            // Поле поиска — интерактивная цель: измеренная высота была 38.5 dp.
+            minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
         }
         box.addView(
             ImageView(this).apply {
@@ -277,7 +279,7 @@ class LocalSessionsActivity : ComponentActivity() {
                 true
             }
         }
-        box.addView(searchInput, LinearLayout.LayoutParams(0, -2, 1f))
+        box.addView(searchInput, LinearLayout.LayoutParams(0, dp(MarsTheme.TOUCH_TARGET_DP), 1f))
         return box
     }
 
