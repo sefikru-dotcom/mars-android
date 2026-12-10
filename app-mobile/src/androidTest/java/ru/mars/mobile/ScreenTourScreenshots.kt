@@ -11,14 +11,13 @@ import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import org.hamcrest.Matchers.allOf
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import ru.mars.mobile.UiTestHarness.waitUntilDisplayed
-import ru.mars.mobile.UiTestHarness.waitUntilGone
 
 /**
  * Тур по разделам приложения со съёмкой кадров — единственный доступный канал
@@ -94,7 +93,7 @@ class ScreenTourScreenshots {
         ActivityScenario.launch(HomeActivity::class.java).use {
             // Хаб — стартовый экран; ждём метку сетки разделов, а не «МАРС»
             // (этот заголовок есть и на экране входа).
-            waitUntilDisplayed(withText(HUB_LABEL))
+            waitUntilText(HUB_LABEL)
             capture("hub")
 
             sections.forEach { section ->
@@ -127,8 +126,7 @@ class ScreenTourScreenshots {
         // сгиба, а click() по невидимой View падает PerformException, а не
         // прокручивает экран сам.
         onView(withContentDescription(section.tile)).perform(scrollTo(), click())
-        waitUntilGone(withText(HUB_LABEL))
-        waitUntilDisplayed(withText(section.title))
+        waitUntilText(section.title)
     }
 
     /**
@@ -148,7 +146,7 @@ class ScreenTourScreenshots {
             try {
                 onView(allOf(withContentDescription(description), isDisplayed()))
                     .perform(click())
-                waitUntilDisplayed(withText(HUB_LABEL))
+                waitUntilText(HUB_LABEL)
                 return
             } catch (t: Throwable) {
                 lastError = t
@@ -216,6 +214,28 @@ class ScreenTourScreenshots {
         if (dumpSize <= 0) {
             dumpFailures.add("$stem: $output")
         }
+    }
+
+    /**
+     * Ждёт, пока на экране появится видимый текст [text].
+     *
+     * Почему не Espresso `waitUntilDisplayed(withText(...))`: у части экранов
+     * заголовок совпадает с подписью плитки хаба или с подписью карточки, и
+     * Espresso падает на неоднозначном матчере (`AmbiguousViewMatcherException`)
+     * вместо ожидания — именно так тур упал на «Проектах», хотя экран открылся
+     * правильно. UiAutomator отдаёт ВСЕ совпадения, поэтому проверка остаётся
+     * честной: нужен хотя бы один ВИДИМЫЙ узел с этим текстом.
+     */
+    private fun waitUntilText(text: String, timeoutMs: Long = 20_000) {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            val visible = runCatching {
+                device.findObjects(By.text(text)).any { it.visibleBounds.height() > 0 }
+            }.getOrDefault(false)
+            if (visible) return
+            SystemClock.sleep(250)
+        }
+        throw AssertionError("текст «$text» не появился на экране за ${timeoutMs}мс")
     }
 
     /** Гасит анимации и ждёт, пока UI-поток закончит работу (IdlingResource приложения нет). */
