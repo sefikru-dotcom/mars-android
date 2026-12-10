@@ -127,7 +127,7 @@ class ProjectsSummaryTest {
 
     @Test fun offlineLineMentionsStaleSavedList() {
         assertEquals(
-            "Метрики недоступны — показан сохранённый список · проектов: 4",
+            "Метрики недоступны — показан сохранённый список\u00A0· проектов: 4",
             ProjectsSummary.offlineLine(4),
         )
     }

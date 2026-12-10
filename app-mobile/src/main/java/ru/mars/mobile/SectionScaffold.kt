@@ -133,6 +133,8 @@ object SectionScaffold {
             textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setPadding(dp(12), dp(8), dp(12), dp(8))
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         root.addView(statusLine, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
