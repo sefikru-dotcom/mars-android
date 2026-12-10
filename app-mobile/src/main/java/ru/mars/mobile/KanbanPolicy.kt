@@ -386,6 +386,19 @@ object KanbanPolicy {
         }
     }
 
+    /**
+     * Текст верхней statusLine при данном состоянии (волна 36-E, дедупликация
+     * error-state): когда [statusStateFor] вернул Error/Offline, центральный
+     * statusBox уже несёт то же сообщение (с retry), и notice сверху гасится —
+     * один источник истины, без дубля «Нет сети» сверху и снизу. Во всех
+     * остальных случаях notice показывается как раньше.
+     */
+    fun statusLineFor(state: KanbanUiState): String? {
+        val screen = statusStateFor(state)
+        if (screen is SectionScreenState.Error || screen is SectionScreenState.Offline) return null
+        return state.notice
+    }
+
     /** Канонический порядок статусов в статистике (остальные — алфавитно после). */
     private val STATUS_ORDER = listOf("ready", "running", "blocked", "done")
 

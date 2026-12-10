@@ -273,4 +273,55 @@ class KanbanPolicyTest {
         assertEquals("3 комм.", KanbanPolicy.commentsLabel(3))
         assertEquals("2 подзадач", KanbanPolicy.childrenLabel(2))
     }
+
+    @Test
+    fun `status line is hidden when status box carries error or offline state`() {
+        // Волна 36-E: дубль error-state снят — statusBox уже показывает сообщение
+        // с retry, statusLine сверху гасится.
+        val error = KanbanUiState(
+            phase = KanbanPhase.ERROR,
+            notice = "Нет сети",
+            message = "Нет сети: доска недоступна",
+            canRetry = true,
+        )
+        assertEquals(SectionScreenState.Error("Нет сети: доска недоступна"), KanbanPolicy.statusStateFor(error))
+        assertNull(KanbanPolicy.statusLineFor(error))
+
+        val noAuth = KanbanUiState(
+            phase = KanbanPhase.NO_AUTH,
+            notice = "Нет сети",
+            message = "Нет пары ключей",
+        )
+        assertEquals(SectionScreenState.Offline("Нет пары ключей"), KanbanPolicy.statusStateFor(noAuth))
+        assertNull(KanbanPolicy.statusLineFor(noAuth))
+    }
+
+    @Test
+    fun `status line keeps notice when status box has no error or offline view`() {
+        // Stale-доска offline-safe: колонки на экране, notice сверху + «Повторить»
+        // снизу — дубля нет, statusLine остаётся.
+        val stale = KanbanUiState(
+            phase = KanbanPhase.ERROR,
+            notice = "Нет сети",
+            message = null,
+            canRetry = true,
+        )
+        assertNull(KanbanPolicy.statusStateFor(stale))
+        assertEquals("Нет сети", KanbanPolicy.statusLineFor(stale))
+
+        val ready = KanbanUiState(phase = KanbanPhase.READY, notice = "Синхронизировано")
+        assertNull(KanbanPolicy.statusStateFor(ready))
+        assertEquals("Синхронизировано", KanbanPolicy.statusLineFor(ready))
+
+        val empty = KanbanUiState(
+            phase = KanbanPhase.EMPTY,
+            notice = "Нет сети",
+            message = "Доска пустая",
+        )
+        assertEquals(SectionScreenState.Empty("Доска пустая"), KanbanPolicy.statusStateFor(empty))
+        assertEquals("Нет сети", KanbanPolicy.statusLineFor(empty))
+
+        val noNotice = KanbanUiState(phase = KanbanPhase.READY)
+        assertNull(KanbanPolicy.statusLineFor(noNotice))
+    }
 }
