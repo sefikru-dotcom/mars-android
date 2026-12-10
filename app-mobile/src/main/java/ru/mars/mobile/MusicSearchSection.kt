@@ -43,7 +43,7 @@ internal fun MusicActivity.buildSearchBar(): View {
         setSingleLine()
         setTextColor(MarsTheme.TEXT_STRONG)
         setHintTextColor(MarsTheme.TEXT_MUTED)
-        textSize = 15f
+        textSize = MarsTheme.TEXT_BODY_SP
         background = null
         setPadding(dp(4), dp(10), dp(4), dp(10))
         imeOptions = EditorInfo.IME_ACTION_SEARCH
@@ -224,7 +224,7 @@ internal fun MusicActivity.renderSearchSuggestions() {
     historyPanel.removeAllViews()
     historyPanel.addView(TextView(this).apply {
         text = getString(R.string.music_suggestions_header)
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         typeface = Typeface.DEFAULT_BOLD
         setPadding(dp(8), 0, dp(8), dp(4))
@@ -243,7 +243,7 @@ internal fun MusicActivity.renderSearchSuggestions() {
         }, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(10) })
         row.addView(TextView(this).apply {
             text = suggestion
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -268,13 +268,13 @@ internal fun MusicActivity.renderSearchHistory() {
     }
     header.addView(TextView(this).apply {
         text = "История поиска"
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         typeface = Typeface.DEFAULT_BOLD
     }, LinearLayout.LayoutParams(0, -2, 1f))
     header.addView(TextView(this).apply {
         text = "Очистить"
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
@@ -301,7 +301,7 @@ internal fun MusicActivity.renderSearchHistory() {
         }
         row.addView(TextView(this).apply {
             text = entry
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END

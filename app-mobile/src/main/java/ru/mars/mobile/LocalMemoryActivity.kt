@@ -115,7 +115,7 @@ class LocalMemoryActivity : ComponentActivity() {
 
         column.addView(sectionTitle("Что Марс запомнил"))
         usage = TextView(this).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
         }
         column.addView(usage, weakParams())
@@ -171,7 +171,7 @@ class LocalMemoryActivity : ComponentActivity() {
         }
         val label = TextView(this).apply {
             text = entry
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT)
             minimumWidth = 0
         }
@@ -195,7 +195,7 @@ class LocalMemoryActivity : ComponentActivity() {
     private fun addFactDialog() {
         val input = EditText(this).apply {
             hint = "Факт одной фразой"
-            textSize = 15f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT)
             setHintTextColor(MarsTheme.TEXT_MUTED)
         }
@@ -248,7 +248,7 @@ class LocalMemoryActivity : ComponentActivity() {
 
     private fun sectionTitle(text: String): TextView = TextView(this).apply {
         this.text = text
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         setTextColor(MarsTheme.ACCENT_TEXT)
         setPadding(0, dp(16), 0, dp(6))
@@ -256,7 +256,7 @@ class LocalMemoryActivity : ComponentActivity() {
 
     private fun field(hint: String, lines: Int): EditText = EditText(this).apply {
         this.hint = hint
-        textSize = 15f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT)
         setHintTextColor(MarsTheme.TEXT_MUTED)
         setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -268,7 +268,7 @@ class LocalMemoryActivity : ComponentActivity() {
     private fun actionButton(label: String, bg: Int, fg: Int, action: () -> Unit): TextView =
         TextView(this).apply {
             text = label
-            textSize = 15f
+            textSize = MarsTheme.TEXT_BODY_SP
             gravity = Gravity.CENTER
             setTextColor(fg)
             background = MarsTheme.pill(this@LocalMemoryActivity, bg, MarsTheme.BORDER)

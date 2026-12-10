@@ -31,7 +31,7 @@ object SectionStateViews {
         onRetry?.let { retry ->
             box.addView(TextView(context).apply {
                 text = "Повторить"
-                textSize = 14f
+                textSize = MarsTheme.TEXT_BODY_SP
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setTextColor(MarsTheme.ACCENT_TEXT)
@@ -58,7 +58,7 @@ object SectionStateViews {
         }, LinearLayout.LayoutParams(MarsTheme.dp(context, 28), MarsTheme.dp(context, 28)).apply { bottomMargin = MarsTheme.dp(context, 8) })
         box.addView(TextView(context).apply {
             text = message
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(color)
             gravity = Gravity.CENTER
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE

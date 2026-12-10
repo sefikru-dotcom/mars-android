@@ -208,7 +208,7 @@ internal class LocalChatTranscript(
         }
         header.addView(TextView(context).apply {
             text = "Вы"
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(MarsTheme.TEXT_MUTED)
         })
@@ -219,7 +219,7 @@ internal class LocalChatTranscript(
 
         val text = TextView(context).apply {
             this.text = item.text
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             setLineSpacing(0f, 1.15f)
             // Длинное сообщение не должно упираться в край: пузырь занимает не больше
@@ -276,7 +276,7 @@ internal class LocalChatTranscript(
     /** Час сообщения для шапки карточки: 11sp [MarsTheme.TEXT_EM]; пусто — метки нет. */
     private fun clockView(timestamp: Long): TextView = TextView(context).apply {
         text = MessageTimePolicy.clockLabel(timestamp).orEmpty()
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_EM)
         isSingleLine = true
         maxLines = 1
@@ -285,7 +285,7 @@ internal class LocalChatTranscript(
     /** Компактная текстовая кнопка ряда быстрых действий (11sp, без фона). */
     private fun quickAction(label: String, onClick: () -> Unit): TextView = TextView(context).apply {
         text = label
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(0, dp(2), 0, dp(2))
         isClickable = true
@@ -296,7 +296,7 @@ internal class LocalChatTranscript(
     private fun emptyHint(): View = TextView(context).apply {
         text = "Пока пусто. Сообщение уйдёт провайдеру напрямую — сервер Марса для этого " +
             "чата не нужен."
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setLineSpacing(0f, 1.2f)
         setPadding(dp(4), dp(12), dp(4), dp(12))
@@ -336,7 +336,7 @@ internal class LocalChatTranscript(
 
         private val placeholder: TextView = TextView(context).apply {
             text = STREAMING_PLACEHOLDER
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             visibility = View.GONE
@@ -355,7 +355,7 @@ internal class LocalChatTranscript(
          * [LocalTurnFooter] — карточка только рисует то, что вернула функция.
          */
         private val footer: TextView = TextView(context).apply {
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             visibility = View.GONE
         }
@@ -385,7 +385,7 @@ internal class LocalChatTranscript(
             )
             val title = TextView(context).apply {
                 text = "Марс"
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(MarsTheme.TEXT_MUTED)
             }
@@ -601,7 +601,7 @@ internal class LocalChatTranscript(
             root.addView(preview, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
 
             arguments = TextView(context).apply {
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 typeface = Typeface.MONOSPACE
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setTextIsSelectable(true)
@@ -624,7 +624,7 @@ internal class LocalChatTranscript(
 
             saveButton = TextView(context).apply {
                 text = "Сохранить в галерею"
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTypeface(Typeface.DEFAULT_BOLD)
                 gravity = Gravity.CENTER
                 setTextColor(MarsTheme.ACCENT_TEXT)

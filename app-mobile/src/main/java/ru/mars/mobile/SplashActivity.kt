@@ -169,7 +169,7 @@ class SplashActivity : ComponentActivity() {
         // строку-дубль с тем же смыслом.
         column.addView(TextView(this).apply {
             text = getString(R.string.app_name).uppercase()
-            textSize = 30f
+            textSize = MarsTheme.TEXT_DISPLAY_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             letterSpacing = 0.34f

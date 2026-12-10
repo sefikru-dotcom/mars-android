@@ -90,14 +90,14 @@ internal fun MusicActivity.playlistCard(playlist: Playlist): View {
     }
     info.addView(TextView(this).apply {
         text = playlist.title
-        textSize = 15f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
     })
     info.addView(TextView(this).apply {
         text = MusicLibraryPolicy.playlistSubtitle(playlist.trackCount, playlist.createdAt)
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END

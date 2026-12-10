@@ -91,7 +91,7 @@ internal object LocalChatModelPicker {
         var catalog: List<LocalModelInfo> = emptyList()
 
         val status = TextView(activity).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             text = "Загружаю каталог моделей…"
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -101,7 +101,7 @@ internal object LocalChatModelPicker {
             hint = "Поиск модели"
             setHintTextColor(MarsTheme.TEXT_MUTED)
             setTextColor(MarsTheme.TEXT)
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setSingleLine(true)
             background = MarsTheme.card(
                 activity,
@@ -359,7 +359,7 @@ internal object LocalChatModelPicker {
         row.addView(
             TextView(activity).apply {
                 text = vendor
-                textSize = 10f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -431,7 +431,7 @@ internal object LocalChatModelPicker {
 
         val name = TextView(activity).apply {
             text = entry.title
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(if (selected) MarsTheme.TEXT_STRONG else MarsTheme.TEXT_EM)
             maxLines = 1

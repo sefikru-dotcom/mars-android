@@ -527,7 +527,7 @@ internal fun ChatActivity.buildSmartChip(chip: QuickChip): Button =
 /** Одна кнопка ленты: монохромная иконка + подпись, без эмодзи и типографских глифов. */
 internal fun ChatActivity.buildRibbonChip(label: String, iconRes: Int, message: String): Button = Button(this).apply {
     text = label
-    textSize = 12f
+    textSize = MarsTheme.TEXT_LABEL_SP
     isAllCaps = false
     setTextColor(MarsTheme.TEXT)
     background = MarsTheme.pill(this@buildRibbonChip, MarsTheme.SURFACE_SUBTLE, strokeColor = MarsTheme.BORDER_MUTED)

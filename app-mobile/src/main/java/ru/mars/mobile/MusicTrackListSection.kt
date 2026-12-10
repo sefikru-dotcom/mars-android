@@ -103,7 +103,7 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
     }
     val titleView = TextView(this).apply {
         text = t.title
-        textSize = 15f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -118,7 +118,7 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
     }
     val artistLabel = TextView(this).apply {
         text = t.artist
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.ACCENT_TEXT)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -140,14 +140,14 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
     val albumName = TrackSubtitlePolicy.albumLine(t.albumTitle)
     val albumBrowseId = t.albumBrowseId
     val albumInline = TextView(this).apply {
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
         visibility = View.GONE
     }
     val albumSecondLine = TextView(this).apply {
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -169,7 +169,7 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
         subRow.addView(albumInline, LinearLayout.LayoutParams(-2, -2))
     }
     val metaView = TextView(this).apply {
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
     }

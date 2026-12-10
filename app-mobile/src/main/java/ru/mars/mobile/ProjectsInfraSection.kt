@@ -43,7 +43,7 @@ internal fun ProjectsActivity.buildInfraTab(): View {
         head.addView(
             TextView(host).apply {
                 text = server.title
-                textSize = 15f
+                textSize = MarsTheme.TEXT_BODY_SP
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(MarsTheme.TEXT_STRONG)
             },
@@ -96,7 +96,7 @@ internal fun ProjectsActivity.buildInfraTab(): View {
             line.addView(
                 TextView(host).apply {
                     text = tunnel.name
-                    textSize = 14f
+                    textSize = MarsTheme.TEXT_BODY_SP
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(MarsTheme.TEXT_STRONG)
                 },
@@ -150,7 +150,7 @@ internal fun ProjectsActivity.buildInfraTab(): View {
             card.addView(
                 TextView(host).apply {
                     text = alert
-                    textSize = 13f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.STATUS_WARNING)
                     setPadding(0, MarsTheme.dp(host, 6), 0, 0)
                 },

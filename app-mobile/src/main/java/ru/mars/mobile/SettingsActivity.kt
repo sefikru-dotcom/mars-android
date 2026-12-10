@@ -147,7 +147,7 @@ class SettingsActivity : ComponentActivity() {
             )
             pingStatusText = TextView(this@SettingsActivity).apply {
                 text = ConnectionStatusPolicy.PROBING
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setPadding(dp(8), dp(8), dp(12), dp(10))
             }
@@ -164,7 +164,7 @@ class SettingsActivity : ComponentActivity() {
             // перезапуск безопасен и позволяет перепроверить связь без перезахода на экран.
             val recheckBtn = Button(this@SettingsActivity).apply {
                 text = "Проверить ещё раз"
-                textSize = 13f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
@@ -229,14 +229,14 @@ class SettingsActivity : ComponentActivity() {
             }
             val cacheLabel = TextView(this@SettingsActivity).apply {
                 text = "Офлайн-кэш и временные файлы"
-                textSize = 14f
+                textSize = MarsTheme.TEXT_BODY_SP
                 setTextColor(MarsTheme.TEXT_STRONG)
             }
             cacheRow.addView(cacheLabel, LinearLayout.LayoutParams(0, -2, 1f))
 
             cacheSizeText = TextView(this@SettingsActivity).apply {
                 text = "Расчёт…"
-                textSize = 13f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 setTypeface(null, Typeface.BOLD)
             }
@@ -245,7 +245,7 @@ class SettingsActivity : ComponentActivity() {
 
             val clearCacheBtn = Button(this@SettingsActivity).apply {
                 text = "Очистить кэш"
-                textSize = 13f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_STRONG)
                 background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
@@ -278,7 +278,7 @@ class SettingsActivity : ComponentActivity() {
         val logoutRed = MarsTheme.ACCENT
         val logoutBtn = Button(this).apply {
             text = "Выйти из профиля"
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(logoutRed)
             background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = logoutRed)

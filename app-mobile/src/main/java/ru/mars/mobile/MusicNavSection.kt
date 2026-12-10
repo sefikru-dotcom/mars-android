@@ -44,7 +44,7 @@ private fun MusicActivity.navButton(iconRes: Int, label: String, onClick: () -> 
     btn.addView(icon, LinearLayout.LayoutParams(dp(22), dp(22)))
     val text = TextView(this).apply {
         text = label
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         gravity = Gravity.CENTER
         isSingleLine = true

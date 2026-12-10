@@ -187,7 +187,7 @@ class LocalSessionsActivity : ComponentActivity() {
             gravity = Gravity.CENTER
         }
         providerTitle = TextView(this).apply {
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             typeface = android.graphics.Typeface.create(
                 "sans-serif-medium",
                 android.graphics.Typeface.BOLD,
@@ -197,7 +197,7 @@ class LocalSessionsActivity : ComponentActivity() {
             ellipsize = TextUtils.TruncateAt.END
         }
         providerLine = TextView(this).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
@@ -258,7 +258,7 @@ class LocalSessionsActivity : ComponentActivity() {
             hint = "Поиск по истории…"
             setHintTextColor(MarsTheme.TEXT_MUTED)
             setTextColor(MarsTheme.TEXT_STRONG)
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             background = null
             setPadding(dp(8), dp(10), dp(8), dp(10))
             isSingleLine = true
@@ -369,7 +369,7 @@ class LocalSessionsActivity : ComponentActivity() {
         }
         box.addView(TextView(this).apply {
             text = message
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER
         })
@@ -453,7 +453,7 @@ class LocalSessionsActivity : ComponentActivity() {
 
         card.addView(TextView(this).apply {
             text = session.title
-            textSize = 15f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(MarsTheme.TEXT_STRONG)
             maxLines = 2
@@ -464,7 +464,7 @@ class LocalSessionsActivity : ComponentActivity() {
             card.addView(
                 TextView(this).apply {
                     text = row.details
-                    textSize = 12f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END

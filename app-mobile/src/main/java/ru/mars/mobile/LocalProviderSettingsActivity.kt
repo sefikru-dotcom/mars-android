@@ -178,7 +178,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         column.addView(fieldBlock("Ключ API", keyField))
 
         status = TextView(this).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             visibility = View.GONE
             // Результат проверки озвучивается TalkBack при смене текста.
@@ -241,7 +241,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         block.addView(fieldBlock("Ключ Yeta (картинки)", imageKeyField))
 
         imageModelButton = TextView(this).apply {
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT)
             background = MarsTheme.button(
                 this@LocalProviderSettingsActivity,
@@ -260,7 +260,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         block.addView(fieldBlock("Модель картинок", imageModelButton))
 
         imageKeyStatus = TextView(this).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             visibility = View.GONE
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -444,7 +444,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(TextView(this).apply {
             text = profile.title
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(MarsTheme.TEXT_STRONG)
             maxLines = 1
@@ -468,7 +468,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         if (isActive) {
             row.addView(TextView(this).apply {
                 text = "активен"
-                textSize = 10f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 setPadding(dp(8), dp(3), dp(8), dp(3))
@@ -479,7 +479,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             // его нельзя выбрать тем, которым отвечает чат.
             row.addView(TextView(this).apply {
                 text = "сделать активным"
-                textSize = 10f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setPadding(dp(8), dp(6), dp(8), dp(6))
@@ -580,12 +580,12 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         val block = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         block.addView(TextView(this).apply {
             text = "Модель"
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setPadding(0, dp(8), 0, dp(4))
         })
         modelButton = TextView(this).apply {
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT)
             background = MarsTheme.button(
                 this@LocalProviderSettingsActivity,
@@ -619,12 +619,12 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         }
         reasoningBlock.addView(TextView(this).apply {
             text = "Reasoning"
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setPadding(0, dp(10), 0, dp(4))
         })
         reasoningButton = TextView(this).apply {
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(MarsTheme.ACCENT_TEXT)
             background = MarsTheme.button(
@@ -734,7 +734,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
                 LinearLayout.LayoutParams(-1, dp(340)),
             )
             val footer = TextView(this).apply {
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 visibility = View.GONE
                 setPadding(0, dp(6), 0, 0)
@@ -795,7 +795,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         hint = "Поиск модели…"
         setHintTextColor(MarsTheme.TEXT_MUTED)
         setTextColor(MarsTheme.TEXT_STRONG)
-        textSize = 14f
+        textSize = MarsTheme.TEXT_BODY_SP
         background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         setPadding(dp(14), dp(10), dp(14), dp(10))
         isSingleLine = true
@@ -866,7 +866,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
 
     private fun badge(label: String, accent: Boolean = false): TextView = TextView(this).apply {
         text = label
-        textSize = 10f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         setTextColor(if (accent) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
         setPadding(dp(8), dp(3), dp(8), dp(3))
@@ -1171,7 +1171,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         row.addView(
             TextView(this).apply {
                 text = title.uppercase()
-                textSize = 10f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(MarsTheme.TEXT_MUTED)
             },
@@ -1198,7 +1198,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         val block = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         block.addView(TextView(this).apply {
             text = label
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setPadding(0, dp(8), 0, dp(4))
         })
@@ -1211,7 +1211,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             this.hint = hint
             setHintTextColor(MarsTheme.TEXT_MUTED)
             setTextColor(MarsTheme.TEXT)
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.CODE_BG, 12, MarsTheme.BORDER_MUTED)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             maxLines = 1
@@ -1224,7 +1224,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             this.hint = hint
             setHintTextColor(MarsTheme.TEXT_MUTED)
             setTextColor(MarsTheme.TEXT)
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.CODE_BG, 12, MarsTheme.BORDER_MUTED)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             maxLines = 1
@@ -1236,7 +1236,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
     private fun actionPill(label: String, accent: Boolean, onClick: () -> Unit): TextView =
         TextView(this).apply {
             text = label
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(if (accent) MarsTheme.TEXT_STRONG else MarsTheme.ACCENT_TEXT)

@@ -213,7 +213,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
         ellipsize = android.text.TextUtils.TruncateAt.END
     }
     val artistView = TextView(this).apply {
-        textSize = 14f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -241,7 +241,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     // Строка чужой remote-сессии: «Играет на X» + «Слушать здесь» (видимость — в
     // updateFullPlayerRemoteRow по снимку [MusicSession]).
     val remoteLabelView = TextView(this).apply {
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.DEFAULT_BOLD
         isSingleLine = true
@@ -249,7 +249,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     }
     val listenHere = TextView(this).apply {
         text = "Слушать здесь"
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
@@ -280,7 +280,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
 
     val timeView = TextView(this).apply {
         text = "00:00 / 00:00"
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         gravity = Gravity.CENTER
     }

@@ -63,21 +63,21 @@ internal fun MusicActivity.openArtistDialog(target: String) {
     }
     val nameView = TextView(this).apply {
         text = MusicArtistPolicy.initialName(target)
-        textSize = 17f
+        textSize = MarsTheme.TEXT_TITLE_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         maxLines = 2
         ellipsize = android.text.TextUtils.TruncateAt.END
     }
     val subscribersView = TextView(this).apply {
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(0, dp(2), 0, 0)
         visibility = View.GONE
     }
     val statusView = TextView(this).apply {
         text = MusicArtistPolicy.LOADING
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(0, dp(12), 0, dp(10))
     }
@@ -89,14 +89,14 @@ internal fun MusicActivity.openArtistDialog(target: String) {
     // альбомов не отдаёт), поэтому у неё свои состояние, ошибка и повтор.
     val albumsTitle = TextView(this).apply {
         text = MusicAlbumPolicy.SECTION_TITLE
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         setPadding(0, dp(16), 0, dp(4))
         visibility = View.GONE
     }
     val albumsStatus = TextView(this).apply {
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(0, dp(4), 0, dp(6))
         visibility = View.GONE
@@ -298,14 +298,14 @@ internal fun MusicActivity.artistSongRow(
     }
     info.addView(TextView(this).apply {
         text = track.title
-        textSize = 14f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
     })
     info.addView(TextView(this).apply {
         text = track.duration
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
     })
     row.addView(info, LinearLayout.LayoutParams(0, -2, 1f))

@@ -1045,7 +1045,7 @@ class LocalChatActivity : ComponentActivity() {
         }
         subtitle = TextView(this).apply {
             text = session?.title.orEmpty()
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END

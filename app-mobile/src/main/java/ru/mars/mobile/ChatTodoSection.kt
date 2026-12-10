@@ -55,7 +55,7 @@ internal fun ChatActivity.updateTodoWidget() {
             row.addView(dot, LinearLayout.LayoutParams(dp(7), dp(7)).apply { marginEnd = dp(8) })
 
             val itemText = TextView(this).apply {
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 if (item.isCompleted) {
                     val ssb = SpannableStringBuilder(item.content)
                     ssb.setSpan(StrikethroughSpan(), 0, ssb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -112,7 +112,7 @@ internal fun ChatActivity.updateTodoWidget() {
 
         val activeLabel = TextView(this).apply {
             text = card.inProgressContent
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             setTypeface(null, Typeface.BOLD)
             maxLines = 1

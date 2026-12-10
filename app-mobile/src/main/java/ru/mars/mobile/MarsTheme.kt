@@ -213,6 +213,8 @@ object MarsTheme {
     const val TEXT_TITLE_SP = 17f
     const val TEXT_HEADLINE_SP = 22f
     const val TEXT_DISPLAY_SP = 28f
+    /** Единственный дисплейный акцент крупнее заголовка: счётчик-герой. */
+    const val TEXT_HERO_SP = 34f
 
     /** Радиусы: чип, карточка, крупная панель, «пилюля». */
     const val RADIUS_CHIP_DP = 8

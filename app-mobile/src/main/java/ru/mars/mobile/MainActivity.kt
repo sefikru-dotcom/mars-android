@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
 
         val subtitle = TextView(this).apply {
             text = "Авторизация устройства"
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(40))
@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setHintTextColor(MarsTheme.TEXT_MUTED)
             setTextColor(MarsTheme.TEXT_STRONG)
-            textSize = 16f
+            textSize = MarsTheme.TEXT_TITLE_SP
             gravity = Gravity.CENTER
             background = null
             setPadding(dp(8), dp(14), dp(8), dp(14))
@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
 
         loginButton = Button(this).apply {
             text = "Войти"
-            textSize = 16f
+            textSize = MarsTheme.TEXT_TITLE_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
             background = MarsTheme.button(this@MainActivity, MarsTheme.ACCENT, radiusDp = MarsTheme.RADIUS_CARD_DP)
@@ -145,7 +145,7 @@ class MainActivity : ComponentActivity() {
         content.addView(loginButton, btnParams)
 
         statusText = TextView(this).apply {
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER
             setPadding(0, dp(24), 0, 0)

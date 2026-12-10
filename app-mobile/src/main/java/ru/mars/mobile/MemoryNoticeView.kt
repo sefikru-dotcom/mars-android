@@ -44,7 +44,7 @@ internal class MemoryNoticeView(activity: Activity) {
      * (без веса TextView выдавил бы точку за край узкой полоски).
      */
     private val label = TextView(context).apply {
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         maxLines = 1

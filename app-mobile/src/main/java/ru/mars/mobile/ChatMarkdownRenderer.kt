@@ -63,7 +63,7 @@ object ChatMarkdownRenderer {
                         // выделение ползунками, а setText(...) после setTextIsSelectable
                         // сбрасывает MovementMethod.
                         setTextColor(if (user) MarsTheme.TEXT_STRONG else MarsTheme.TEXT)
-                        textSize = 15f
+                        textSize = MarsTheme.TEXT_BODY_SP
                         // Воздух между абзацами: раньше строки склеивались в сплошное полотно.
                         setPadding(0, dp(3), 0, dp(3))
                         setLineSpacing(dp(3).toFloat(), 1.08f)
@@ -190,7 +190,7 @@ object ChatMarkdownRenderer {
                     val bar = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
                     bar.addView(TextView(context).apply {
                         text = view.languageLabel
-                        textSize = 11f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
                         setTextColor(MarsTheme.ACCENT_TEXT)
                         setPadding(dp(2), 0, dp(8), 0)
@@ -217,7 +217,7 @@ object ChatMarkdownRenderer {
                         text = view.visibleCode
                         setTextColor(MarsTheme.TEXT)
                         typeface = Typeface.MONOSPACE
-                        textSize = 13f
+                        textSize = MarsTheme.TEXT_LABEL_SP
                         setPadding(0, dp(4), dp(16), dp(8))
                         enableSelection(hasLinks = false)
                     }
@@ -229,7 +229,7 @@ object ChatMarkdownRenderer {
                     if (toggleLabel != null) {
                         box.addView(Button(context).apply {
                             text = toggleLabel
-                            textSize = 11f
+                            textSize = MarsTheme.TEXT_CAPTION_SP
                             setTypeface(null, Typeface.BOLD)
                             setTextColor(MarsTheme.ACCENT_TEXT)
                             chevronStart(context, if (view.expanded) R.drawable.ic_chevron_up else R.drawable.ic_chevron_down, MarsTheme.ACCENT_TEXT)
@@ -271,7 +271,7 @@ object ChatMarkdownRenderer {
                                 appendInlineSpans(cellText, spans, openImage, openUrl)
                                 val cell = TextView(context).apply {
                                     text = cellText
-                                    textSize = 13f
+                                    textSize = MarsTheme.TEXT_LABEL_SP
                                     setLineSpacing(dp(2).toFloat(), 1.08f)
                                     setPadding(dp(12), dp(8), dp(12), dp(8))
                                     if (header) {

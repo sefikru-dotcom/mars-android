@@ -72,7 +72,7 @@ private fun MusicActivity.renderEqBody(body: LinearLayout) {
 
     val bassLabel = TextView(this).apply {
         text = bassBoostCaption(state.bassBoost)
-        textSize = 10f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         setPadding(0, dp(6), 0, dp(6))
