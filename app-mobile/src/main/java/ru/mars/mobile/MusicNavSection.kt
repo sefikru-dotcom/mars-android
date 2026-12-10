@@ -19,9 +19,9 @@ internal fun MusicActivity.buildBottomNav(): View {
         background = MarsTheme.card(this@buildBottomNav, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER)
         setPadding(dp(6), dp(6), dp(6), dp(6))
     }
-    homeNavButton = navButton(R.drawable.ic_nav_music, "Главная") { selectScreen(MusicScreen.HOME) }
+    homeNavButton = navButton(R.drawable.ic_nav_home, "Главная") { selectScreen(MusicScreen.HOME) }
     searchNavButton = navButton(R.drawable.ic_ui_search, "Поиск") { selectScreen(MusicScreen.SEARCH) }
-    libraryNavButton = navButton(R.drawable.ic_playlist_add, "Медиатека") { selectScreen(MusicScreen.LIBRARY) }
+    libraryNavButton = navButton(R.drawable.ic_nav_library, "Медиатека") { selectScreen(MusicScreen.LIBRARY) }
     listOf(homeNavButton, searchNavButton, libraryNavButton).forEach { btn ->
         bar.addView(btn, LinearLayout.LayoutParams(0, -2, 1f))
     }
