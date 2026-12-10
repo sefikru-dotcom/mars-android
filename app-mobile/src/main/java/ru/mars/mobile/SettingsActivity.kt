@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.app.Dialog
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
@@ -341,6 +342,10 @@ class SettingsActivity : ComponentActivity() {
             dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
         isClickable = true
         isFocusable = true
+        // Отклик обязателен: строка нажимается, и без волны она читается
+        // как «ключ-значение» — пользователь не понимает, что это переход.
+        background = MarsTheme.button(this@SettingsActivity, Color.TRANSPARENT,
+            radiusDp = MarsTheme.RADIUS_CHIP_DP)
         contentDescription = "$label. $hint"
         setOnClickListener { onClick() }
 

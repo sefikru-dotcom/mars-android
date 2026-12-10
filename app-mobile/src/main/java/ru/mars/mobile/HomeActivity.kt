@@ -324,7 +324,8 @@ class HomeActivity : ComponentActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = MarsTheme.card(this@HomeActivity, MarsTheme.SURFACE_CARD, radiusDp = 16, strokeColor = MarsTheme.ACCENT_BORDER)
+            background = MarsTheme.clickableCard(this@HomeActivity, MarsTheme.SURFACE_CARD,
+                radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.ACCENT_BORDER)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             isClickable = true
             isFocusable = true
@@ -421,7 +422,7 @@ class HomeActivity : ComponentActivity() {
         val tile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = MarsTheme.card(this@HomeActivity, MarsTheme.SURFACE,
+            background = MarsTheme.clickableCard(this@HomeActivity, MarsTheme.SURFACE,
                 radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP),
                 dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))

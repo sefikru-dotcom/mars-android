@@ -98,4 +98,20 @@ class HomeShellContractTest {
             gutterUses >= 2,
         )
     }
+
+    @Test
+    fun `кликабельные элементы имеют отклик на нажатие`() {
+        // `card()` — обычный GradientDrawable без состояния нажатия. Плитка и
+        // карточка «Сейчас» были кликабельны, но не подсвечивались: элемент
+        // выглядел мёртвым. Отклик даёт только RippleDrawable.
+        val clickableBlocks = home.split("isClickable = true").drop(1)
+        assertTrue("в хабе должны быть кликабельные элементы", clickableBlocks.isNotEmpty())
+        for (block in clickableBlocks) {
+            val before = home.substring(0, home.indexOf(block)).takeLast(400)
+            assertTrue(
+                "кликабельный элемент обязан рисоваться clickableCard/button с ripple",
+                before.contains("MarsTheme.clickableCard(") || before.contains("MarsTheme.button("),
+            )
+        }
+    }
 }

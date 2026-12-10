@@ -454,6 +454,33 @@ object MarsTheme {
         return RippleDrawable(rippleColor, content, mask)
     }
 
+    /**
+     * Кликабельная карточка: та же геометрия, что у [card], но с волной нажатия.
+     *
+     * Зачем отдельно, а не [button]: карточки и плитки хаба рисуются `card()`,
+     * у которого нет состояния нажатия. `isClickable = true` при этом стоит —
+     * палец нажимает, ничего не подсвечивается, и элемент читается как «мёртвый».
+     * Радиус и обводка повторяют [card] байт-в-байт, поэтому визуально это та же
+     * карточка, отличающаяся только откликом.
+     */
+    fun clickableCard(
+        context: Context,
+        bg: Int,
+        radiusDp: Int = RADIUS_CARD_DP,
+        strokeColor: Int = BORDER,
+    ): RippleDrawable {
+        val content = GradientDrawable().apply {
+            setColor(bg)
+            cornerRadius = dp(context, radiusDp).toFloat()
+            setStroke(dp(context, 1), strokeColor)
+        }
+        val mask = GradientDrawable().apply {
+            setColor(TEXT_STRONG)
+            cornerRadius = dp(context, radiusDp).toFloat()
+        }
+        return RippleDrawable(ColorStateList.valueOf(RIPPLE), content, mask)
+    }
+
     /** Circular action icon button with ripple */
     fun circleIconButton(
         context: Context,
