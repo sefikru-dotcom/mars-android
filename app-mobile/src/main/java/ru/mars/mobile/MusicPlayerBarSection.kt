@@ -24,7 +24,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
     val playerPanel = MusicBarGestureLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER)
-        setPadding(dp(14), dp(12), dp(14), dp(12))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
     }
     // W3: remote-session chip («Играет на <устройство>» + «Слушать здесь») lives as the
     // first child of the bar; updateRemoteChip adds/removes it on remote/local frames.
@@ -44,7 +44,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
 
     val info = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(12), 0, dp(8), 0)
+        setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
     }
     title = TextView(this).apply {
         text = "Ничего не играет"
@@ -62,7 +62,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
         setTextColor(MarsTheme.ACCENT_TEXT)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
-        setPadding(0, dp(2), 0, 0)
+        setPadding(0, dp(MarsTheme.SPACE_XS_DP) - dp(2), 0, 0) // оптическая компенсация: half-step между строками подписи
         // Переход к исполнителю текущего трека: цвет акцента — единственная
         // подсказка кликабельности, поэтому он же и в палитре.
         isClickable = true
@@ -85,7 +85,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
     ).apply {
         setOnClickListener { onRadioClicked() }
     }
-    trackRow.addView(radioBtn, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(4) })
+    trackRow.addView(radioBtn, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(MarsTheme.SPACE_XS_DP) })
 
     lyricsBtn = MarsTheme.circleIconButton(
         this,
@@ -97,7 +97,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
     ).apply {
         setOnClickListener { onLyricsClicked() }
     }
-    trackRow.addView(lyricsBtn, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(6) })
+    trackRow.addView(lyricsBtn, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(6) }) // оптическая компенсация: плотнее к «Радио»
 
     playerPanel.addView(trackRow)
 
@@ -123,10 +123,13 @@ internal fun MusicActivity.buildPlayerBar(): View {
             }
         })
     }
-    playerPanel.addView(seek, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+    playerPanel.addView(seek, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) })
 
     val timeRow = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
+        // Выравнивание со слайдером громкости: SeekBar рисует трек с отступом под
+        // полосн/thumb, поэтому timeRow сдвинут вправо на тот же визуальный inset.
+        setPadding(dp(6), 0, dp(6), 0) // оптическая компенсация: inset трека SeekBar
     }
     time = TextView(this).apply {
         text = "00:00 / 00:00"
@@ -139,7 +142,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
     // Controls (Shuffle, Previous, Play/Pause, Next, Repeat)
     val controls = LinearLayout(this).apply {
         gravity = Gravity.CENTER
-        setPadding(0, dp(4), 0, 0)
+        setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
     }
 
     shuffleBtn = MarsTheme.circleIconButton(
@@ -152,7 +155,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
     ).apply {
         setOnClickListener { MarsMusicPlayer.toggleShuffle(); updateQueueIcons() }
     }
-    controls.addView(shuffleBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(8) })
+    controls.addView(shuffleBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
 
     val prevBtn = MarsTheme.circleIconButton(
         this,
@@ -185,8 +188,8 @@ internal fun MusicActivity.buildPlayerBar(): View {
         }
     }
     val playParams = LinearLayout.LayoutParams(dp(52), dp(52)).apply {
-        marginStart = dp(10)
-        marginEnd = dp(10)
+        marginStart = dp(10) // оптическая компенсация: зазор вокруг главной кнопки Play
+        marginEnd = dp(10) // оптическая компенсация
     }
     controls.addView(playButton, playParams)
 
@@ -214,7 +217,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
     ).apply {
         setOnClickListener { MarsMusicPlayer.cycleRepeatMode(); updateQueueIcons() }
     }
-    controls.addView(repeatBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginStart = dp(8) })
+    controls.addView(repeatBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
 
     playerPanel.addView(controls)
 
@@ -223,7 +226,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
     val volumeRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(8), 0, 0)
+        setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, 0)
     }
     volumeIcon = MarsTheme.circleIconButton(
         this,
@@ -254,7 +257,12 @@ internal fun MusicActivity.buildPlayerBar(): View {
             override fun onStopTrackingTouch(b: SeekBar?) = Unit
         })
     }
-    volumeRow.addView(volumeSeek, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
+    volumeRow.addView(volumeSeek, LinearLayout.LayoutParams(0, -2, 1f).apply {
+        marginStart = dp(MarsTheme.SPACE_SM_DP)
+        // Выравнивание со слайдером прогресса: оба SeekBar лежат в одной вертикали
+        // мини-плеера и стартуют с одного левого края (после icon 32dp + SM).
+        marginEnd = dp(6) // оптическая компенсация: inset трека SeekBar справа
+    })
     playerPanel.addView(volumeRow)
 
     // MUS-M3: тап по полосе (обложка/название — не по кнопкам) и свайп вверх открывают

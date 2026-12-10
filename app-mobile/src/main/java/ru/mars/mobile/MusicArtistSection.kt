@@ -72,14 +72,14 @@ internal fun MusicActivity.openArtistDialog(target: String) {
     val subscribersView = TextView(this).apply {
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(0, dp(2), 0, 0)
+        setPadding(0, dp(2), 0, 0) // оптическая компенсация: half-step между строками подписи
         visibility = View.GONE
     }
     val statusView = TextView(this).apply {
         text = MusicArtistPolicy.LOADING
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(0, dp(12), 0, dp(10))
+        setPadding(0, dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_MD_DP))
     }
     val songsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     val retryBtn = MarsDialog.quietButton(this, MusicArtistPolicy.RETRY) {}
@@ -92,13 +92,13 @@ internal fun MusicActivity.openArtistDialog(target: String) {
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
-        setPadding(0, dp(16), 0, dp(4))
+        setPadding(0, dp(MarsTheme.SPACE_LG_DP), 0, dp(MarsTheme.SPACE_XS_DP))
         visibility = View.GONE
     }
     val albumsStatus = TextView(this).apply {
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(0, dp(4), 0, dp(6))
+        setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, dp(6)) // 6dp — оптическая компенсация: нижний отступ статуса альбомов
         visibility = View.GONE
     }
     val albumsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -146,7 +146,7 @@ internal fun MusicActivity.openArtistDialog(target: String) {
             songs.forEachIndexed { index, song ->
                 songsBox.addView(
                     artistSongRow(song, index, songs, ::feedback),
-                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) },
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }, // оптическая компенсация: плотные строки песен
                 )
             }
         }
@@ -218,7 +218,7 @@ internal fun MusicActivity.openArtistDialog(target: String) {
             shownAlbums.forEach { album ->
                 albumsBox.addView(
                     albumCard(album) { openAlbumDialog(album.browseId) },
-                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) },
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }, // оптическая компенсация: плотные карточки альбомов
                 )
             }
         }
@@ -230,12 +230,12 @@ internal fun MusicActivity.openArtistDialog(target: String) {
         val identity = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(12), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_MD_DP), 0, 0)
         }
         identity.addView(avatar, LinearLayout.LayoutParams(dp(56), dp(56)))
         val names = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
+            setPadding(dp(MarsTheme.SPACE_MD_DP), 0, 0, 0)
         }
         names.addView(nameView)
         names.addView(subscribersView)
@@ -274,7 +274,7 @@ internal fun MusicActivity.artistSongRow(
 ): View {
     val row = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(10), dp(8), dp(8), dp(8))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP))
         background = MarsTheme.card(this@artistSongRow, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         isClickable = true
         isFocusable = true
@@ -294,7 +294,7 @@ internal fun MusicActivity.artistSongRow(
 
     val info = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(10), 0, dp(6), 0)
+        setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(6), 0) // 6dp — оптическая компенсация: правый край блока названия
     }
     info.addView(TextView(this).apply {
         text = track.title

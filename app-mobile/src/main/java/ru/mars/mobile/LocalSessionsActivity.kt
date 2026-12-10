@@ -109,15 +109,15 @@ class LocalSessionsActivity : ComponentActivity() {
 
         scaffold.content.addView(
             actionsRow(),
-            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) },
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) },
         )
         scaffold.content.addView(
             providerStatusTile(),
-            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) },
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) },
         )
         scaffold.content.addView(
             searchBox(),
-            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) },
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) },
         )
 
         body = LinearLayout(this).apply {
@@ -158,13 +158,13 @@ class LocalSessionsActivity : ComponentActivity() {
         )
         row.addView(
             MarsDialog.quietButton(this, "Разговор", R.drawable.ic_mic) { openVoiceChat() },
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) },
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) }, // оптическая компенсация
         )
         row.addView(
             MarsDialog.quietButton(this, "Провайдер", R.drawable.ic_settings) {
                 openProviderSettings()
             },
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) },
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) }, // оптическая компенсация
         )
         return HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -205,19 +205,19 @@ class LocalSessionsActivity : ComponentActivity() {
         val texts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(providerTitle, LinearLayout.LayoutParams(-1, -2))
-            addView(providerLine, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+            addView(providerLine, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }) // оптическая компенсация
         }
         providerTile = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.glassSurface(this@LocalSessionsActivity, radiusDp = MarsTheme.RADIUS_CARD_DP)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             isClickable = true
             isFocusable = true
             setOnClickListener { openProviderSettings() }
             addView(
                 providerDotHost,
-                LinearLayout.LayoutParams(dp(12), dp(12)).apply { marginEnd = dp(10) },
+                LinearLayout.LayoutParams(dp(12), dp(12)).apply { marginEnd = dp(MarsTheme.SPACE_MD_DP) },
             )
             addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
             addView(
@@ -228,7 +228,7 @@ class LocalSessionsActivity : ComponentActivity() {
                     imageTintList =
                         android.content.res.ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
                 },
-                LinearLayout.LayoutParams(dp(14), dp(14)).apply { marginStart = dp(8) },
+                LinearLayout.LayoutParams(dp(14), dp(14)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) },
             )
         }
         return providerTile
@@ -243,7 +243,7 @@ class LocalSessionsActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.card(this@LocalSessionsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
-            setPadding(dp(10), 0, dp(10), 0)
+            setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_MD_DP), 0)
             // Поле поиска — интерактивная цель: измеренная высота была 38.5 dp.
             minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
         }
@@ -260,7 +260,7 @@ class LocalSessionsActivity : ComponentActivity() {
             setTextColor(MarsTheme.TEXT_STRONG)
             textSize = MarsTheme.TEXT_BODY_SP
             background = null
-            setPadding(dp(8), dp(10), dp(8), dp(10))
+            setPadding(dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP))
             isSingleLine = true
             inputType = android.text.InputType.TYPE_CLASS_TEXT
             setText(query)
@@ -352,7 +352,7 @@ class LocalSessionsActivity : ComponentActivity() {
         rows.forEach { row ->
             body.addView(
                 sessionCard(row),
-                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) },
+                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) },
             )
         }
     }
@@ -365,7 +365,7 @@ class LocalSessionsActivity : ComponentActivity() {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(24), 0, dp(8))
+            setPadding(0, dp(MarsTheme.SPACE_XL_DP), 0, dp(MarsTheme.SPACE_SM_DP))
         }
         box.addView(TextView(this).apply {
             text = message
@@ -384,9 +384,9 @@ class LocalSessionsActivity : ComponentActivity() {
             )
             row.addView(
                 MarsDialog.quietButton(this, "Провайдер", R.drawable.ic_settings) { openProviderSettings() },
-                LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) },
+                LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) },
             )
-            box.addView(row, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
+            box.addView(row, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(MarsTheme.SPACE_MD_DP) })
         }
         return box
     }
@@ -438,7 +438,7 @@ class LocalSessionsActivity : ComponentActivity() {
         val session = row.session
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             background = MarsTheme.button(this@LocalSessionsActivity, MarsTheme.SURFACE_CARD, 12, MarsTheme.BORDER)
             isClickable = true
             isFocusable = true
@@ -469,7 +469,7 @@ class LocalSessionsActivity : ComponentActivity() {
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
                 },
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) },
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) },
             )
         }
         return card
@@ -521,7 +521,7 @@ class LocalSessionsActivity : ComponentActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(14), 0, 0)
+                setPadding(0, dp(MarsTheme.SPACE_LG_DP), 0, 0)
             }
             row.addView(
                 MarsDialog.secondaryButton(this, "Отмена") { dialog?.dismiss() },
@@ -537,7 +537,7 @@ class LocalSessionsActivity : ComponentActivity() {
                         renameSession(session, title)
                     }
                 },
-                LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) },
+                LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) },
             )
             root.addView(row)
             listOf(field)

@@ -315,7 +315,7 @@ class KanbanActivity : ComponentActivity() {
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             background = MarsTheme.pill(this@KanbanActivity, MarsTheme.SURFACE_SUBTLE, MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(10), dp(4), dp(10), dp(4))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP))
         }
         // Индикатор живого потока: показывается, пока SSE-канал канбана открыт.
         // При обрыве экран не ломается — просто гаснет индикатор и работает поллинг.
@@ -325,7 +325,7 @@ class KanbanActivity : ComponentActivity() {
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             background = MarsTheme.pill(this@KanbanActivity, MarsTheme.ACCENT_BG, MarsTheme.ACCENT_BORDER)
-            setPadding(dp(10), dp(4), dp(10), dp(4))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP))
         }
         headerBadges = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -333,7 +333,7 @@ class KanbanActivity : ComponentActivity() {
             addView(readOnlyBadge, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
             addView(liveBadge, LinearLayout.LayoutParams(-2, -2))
         }
-        scaffold.content.addView(headerBadges, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        scaffold.content.addView(headerBadges, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) })
 
         // Панель записи: «Новая задача» и вход в режим выбора карточек. Скрывается
         // целиком, когда сервер объявил доску read-only: предлагать действие,
@@ -345,8 +345,8 @@ class KanbanActivity : ComponentActivity() {
         createButton = actionChip(KanbanPolicy.CREATE_LABEL, R.drawable.ic_add) { showCreateTaskDialog() }
         selectButton = actionChip(KanbanPolicy.SELECT_LABEL, null) { toggleSelectionMode() }
         actionsRow.addView(createButton, LinearLayout.LayoutParams(-2, -2))
-        actionsRow.addView(selectButton, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
-        scaffold.content.addView(actionsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        actionsRow.addView(selectButton, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
+        scaffold.content.addView(actionsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
 
         // Панель массовых действий: только в режиме выбора — иначе она занимала бы
         // место на экране, где ничего не выбрано.
@@ -359,11 +359,11 @@ class KanbanActivity : ComponentActivity() {
         selectionButtons.addView(actionChip(KanbanPolicy.MOVE_LABEL, null) { showBulkMoveDialog() })
         selectionButtons.addView(
             actionChip(KanbanPolicy.ARCHIVE_LABEL, null) { archiveSelected() },
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) },
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) },
         )
         selectionButtons.addView(
             MarsDialog.quietButton(this, KanbanPolicy.CANCEL_LABEL) { exitSelectionMode() },
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) },
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) },
         )
         selectionBar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -377,7 +377,7 @@ class KanbanActivity : ComponentActivity() {
                 LinearLayout.LayoutParams(-1, -2),
             )
         }
-        scaffold.content.addView(selectionBar, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        scaffold.content.addView(selectionBar, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
 
         // Переключатель досок. Строка скрыта целиком, пока сервер не отдал список:
         // пустая «Доски» на старом мосте была бы шумом на экране.
@@ -389,7 +389,7 @@ class KanbanActivity : ComponentActivity() {
             visibility = View.GONE
             addView(boardsRow, ViewGroup.LayoutParams(-2, -2))
         }
-        scaffold.content.addView(boardsScroll, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        scaffold.content.addView(boardsScroll, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
 
         // Фильтр исполнителей. Как и доски, скрыт, когда сервер их не перечислил.
         assigneesLabel = sectionLabel(KanbanPolicy.ASSIGNEES_LABEL)
@@ -400,7 +400,7 @@ class KanbanActivity : ComponentActivity() {
             visibility = View.GONE
             addView(assigneesRow, ViewGroup.LayoutParams(-2, -2))
         }
-        scaffold.content.addView(assigneesScroll, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        scaffold.content.addView(assigneesScroll, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
 
         // Статистика: summary + горизонтальная лента чипов by_status/by_assignee.
         summaryView = TextView(this).apply {
@@ -416,7 +416,7 @@ class KanbanActivity : ComponentActivity() {
                 isHorizontalScrollBarEnabled = false
                 addView(statsRow, ViewGroup.LayoutParams(-2, -2))
             },
-            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) }
         )
 
         // Доска: горизонтальный скролл колонок, каждая колонка — свой
@@ -504,14 +504,14 @@ class KanbanActivity : ComponentActivity() {
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 gravity = Gravity.CENTER
                 background = MarsTheme.button(this@KanbanActivity, MarsTheme.ACCENT_BG, radiusDp = MarsTheme.RADIUS_PILL_DP, strokeColor = MarsTheme.ACCENT_BORDER)
-                setPadding(dp(22), dp(10), dp(22), dp(10))
+                setPadding(dp(22), dp(MarsTheme.SPACE_MD_DP), dp(22), dp(MarsTheme.SPACE_MD_DP))
                 // Тап-цель «Повторить»: 14sp + 10dp давали ~41dp, ниже минимума 48dp.
                 minimumWidth = dp(48)
                 minimumHeight = dp(48)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { load() }
-            }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(14) })
+            }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(MarsTheme.SPACE_LG_DP) })
         }
     }
 
@@ -524,7 +524,7 @@ class KanbanActivity : ComponentActivity() {
         summaryView.visibility = View.VISIBLE
         summaryView.text = stats.summary ?: ""
         stats.chips.forEach { chip ->
-            statsRow.addView(chipView(chip), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+            statsRow.addView(chipView(chip), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
         }
     }
 
@@ -534,7 +534,7 @@ class KanbanActivity : ComponentActivity() {
         this.text = text
         textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(dp(2), 0, 0, dp(4))
+        setPadding(dp(2), 0, 0, dp(MarsTheme.SPACE_XS_DP))
     }
 
     /**
@@ -556,7 +556,7 @@ class KanbanActivity : ComponentActivity() {
                         count = board.countLabel,
                         selected = board.isCurrent,
                     ) { lifecycleScope.launch { presenter.selectBoard(board.slug) } },
-                    LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) }
+                    LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) }
                 )
             }
         }
@@ -576,7 +576,7 @@ class KanbanActivity : ComponentActivity() {
                         val next = assignee.name.takeIf { it != KanbanPolicy.ALL_ASSIGNEES_TOKEN }
                         lifecycleScope.launch { presenter.selectAssignee(next) }
                     },
-                    LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) }
+                    LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) }
                 )
             }
         }
@@ -598,7 +598,7 @@ class KanbanActivity : ComponentActivity() {
         } else {
             MarsTheme.pill(this@KanbanActivity, MarsTheme.SURFACE_SUBTLE, MarsTheme.BORDER)
         }
-        setPadding(dp(12), dp(6), dp(12), dp(6))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(6), dp(MarsTheme.SPACE_MD_DP), dp(6))
         gravity = Gravity.CENTER
         // Тап-цель плашки: 12sp + 6dp давали ~30dp, а по такой полосе палец
         // промахивается. 48dp — минимум по гайдлайну доступности.
@@ -619,9 +619,9 @@ class KanbanActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.pill(this@KanbanActivity, MarsTheme.SURFACE_SUBTLE, MarsTheme.BORDER)
-            setPadding(dp(10), dp(6), dp(12), dp(6))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(6), dp(MarsTheme.SPACE_MD_DP), dp(6))
             addView(MarsTheme.statusDot(this@KanbanActivity, toneColor(chip.tone)),
-                LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(6) })
+                LinearLayout.LayoutParams(dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP)).apply { marginEnd = dp(6) })
             addView(TextView(this@KanbanActivity).apply {
                 text = "${chip.value} · ${chip.label}"
                 textSize = MarsTheme.TEXT_LABEL_SP
@@ -635,11 +635,11 @@ class KanbanActivity : ComponentActivity() {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = MarsTheme.card(this@KanbanActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
         }
         val head = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), 0, dp(4), dp(8))
+            setPadding(dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_SM_DP))
         }
         head.addView(TextView(this).apply {
             text = column.name
@@ -654,7 +654,7 @@ class KanbanActivity : ComponentActivity() {
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             background = MarsTheme.pill(this@KanbanActivity, MarsTheme.SURFACE_SUBTLE, MarsTheme.BORDER_MUTED)
-            setPadding(dp(8), dp(2), dp(8), dp(2))
+            setPadding(dp(MarsTheme.SPACE_SM_DP), dp(2), dp(MarsTheme.SPACE_SM_DP), dp(2))
         })
         shell.addView(head, LinearLayout.LayoutParams(-1, -2))
 
@@ -664,11 +664,11 @@ class KanbanActivity : ComponentActivity() {
                 text = KanbanPolicy.COLUMN_EMPTY_HINT
                 textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
-                setPadding(dp(6), dp(4), dp(6), dp(4))
+                setPadding(dp(6), dp(MarsTheme.SPACE_XS_DP), dp(6), dp(MarsTheme.SPACE_XS_DP))
             })
         } else {
             column.cards.forEach { card ->
-                cards.addView(taskCardView(card), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+                cards.addView(taskCardView(card), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) })
             }
         }
         shell.addView(
@@ -703,7 +703,7 @@ class KanbanActivity : ComponentActivity() {
                     else -> MarsTheme.BORDER_SUBTLE
                 },
             )
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
             // Тап-цель карточки: минимум 48dp по высоте даже у карточки без футера.
             minimumHeight = dp(48)
             // Карточка — одна нода для TalkBack: заголовок, статус и возраст
@@ -1192,7 +1192,7 @@ class KanbanActivity : ComponentActivity() {
             radiusDp = MarsTheme.RADIUS_PILL_DP,
             strokeColor = MarsTheme.ACCENT_BORDER,
         )
-        setPadding(dp(16), dp(10), dp(16), dp(10))
+        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
         minimumWidth = dp(48)
         minimumHeight = dp(48)
         gravity = Gravity.CENTER
@@ -1214,14 +1214,14 @@ class KanbanActivity : ComponentActivity() {
         text = value
         textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT)
-        setPadding(0, 0, 0, dp(8))
+        setPadding(0, 0, 0, dp(MarsTheme.SPACE_SM_DP))
     }
 
     private fun commentBlock(comment: KanbanDetailCommentUi): View =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = MarsTheme.card(this@KanbanActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
             addView(TextView(this@KanbanActivity).apply {
                 text = buildString {
                     append(comment.author)
@@ -1256,7 +1256,7 @@ class KanbanActivity : ComponentActivity() {
         val duration = MotionPolicy.durationFor(MotionCue.MESSAGE_REVEAL, isReducedMotion())
         if (duration <= 0) return
         view.alpha = 0f
-        view.translationY = dp(8).toFloat()
+        view.translationY = dp(MarsTheme.SPACE_SM_DP).toFloat()
         view.animate()
             .alpha(1f)
             .translationY(0f)
@@ -1296,7 +1296,7 @@ class KanbanActivity : ComponentActivity() {
             COLUMN_WIDTH_DP,
             (screenWidthDp - COLUMN_GUTTER_DP - COLUMN_PEEK_DP).coerceAtLeast(COLUMN_MIN_DP),
         )
-        return LinearLayout.LayoutParams(dp(widthDp), -1).apply { marginEnd = dp(10) }
+        return LinearLayout.LayoutParams(dp(widthDp), -1).apply { marginEnd = dp(MarsTheme.SPACE_MD_DP) }
     }
     private fun dp(v: Int) = MarsTheme.dp(this, v)
 

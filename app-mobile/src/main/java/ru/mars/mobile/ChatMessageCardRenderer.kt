@@ -117,7 +117,7 @@ object ChatMessageCardRenderer {
         val isUser = message.role == "user"
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             background = if (isUser) {
                 MarsTheme.userBubble(context)
             } else {
@@ -178,7 +178,7 @@ object ChatMessageCardRenderer {
                 }
                 labelRow.addView(
                     pillHost,
-                    LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) },
+                    LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) },
                 )
                 headerHasFlex = true
             }
@@ -198,7 +198,7 @@ object ChatMessageCardRenderer {
                     isSingleLine = true
                     maxLines = 1
                 },
-                LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) },
+                LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) },
             )
         }
         card.addView(labelRow)
@@ -219,7 +219,7 @@ object ChatMessageCardRenderer {
                 text = message.attachments.joinToString("\n") { "[Файл: $it]" }
                 setTextColor(MarsTheme.TEXT_MUTED)
                 textSize = MarsTheme.TEXT_LABEL_SP
-                setPadding(0, dp(4), 0, 0)
+                setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
             })
         }
 
@@ -236,7 +236,7 @@ object ChatMessageCardRenderer {
             val actionsRow = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(4), 0, 0)
+                setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
             }
             val copyBtn = Button(context).apply {
                 text = "Копировать"
@@ -268,7 +268,7 @@ object ChatMessageCardRenderer {
                 setOnClickListener { host.replyToMessage(host.messageAt(index) ?: message) }
                 MarsTheme.expandTouchTarget(this)
             }
-            actionsRow.addView(replyBtn, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
+            actionsRow.addView(replyBtn, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) })
             // «⋮» button: full message-actions sheet (copy/quote/share), WebUI parity.
             val moreBtn = MarsTheme.circleIconButton(
                 context,
@@ -281,7 +281,7 @@ object ChatMessageCardRenderer {
             ).apply {
                 setOnClickListener { host.showMessageActions(host.messageAt(index) ?: message, index) }
             }
-            actionsRow.addView(moreBtn, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginStart = dp(10) })
+            actionsRow.addView(moreBtn, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) })
             if (!isUser) {
                 // Speaker button: read Mars's answer aloud through the speech filter.
                 val speakBtn = MarsTheme.circleIconButton(
@@ -295,7 +295,7 @@ object ChatMessageCardRenderer {
                 ).apply {
                     setOnClickListener { host.speakMessage(host.messageAt(index)?.text ?: message.text) }
                 }
-                actionsRow.addView(speakBtn, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginStart = dp(10) })
+                actionsRow.addView(speakBtn, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) })
             }
             card.addView(actionsRow)
         }
@@ -311,7 +311,7 @@ object ChatMessageCardRenderer {
                 val thoughtBox = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     background = MarsTheme.thinkingCard(context)
-                    setPadding(dp(10), dp(6), dp(10), dp(6))
+                    setPadding(dp(MarsTheme.SPACE_MD_DP), dp(6), dp(MarsTheme.SPACE_MD_DP), dp(6))
                 }
                 val header = LinearLayout(context).apply {
                     gravity = Gravity.CENTER_VERTICAL
@@ -363,7 +363,7 @@ object ChatMessageCardRenderer {
                         textSize = MarsTheme.TEXT_LABEL_SP
                         setTypeface(null, Typeface.ITALIC)
                         setLineSpacing(dp(2).toFloat(), 1f)
-                        setPadding(dp(thinkingView.bodyIndentDp), dp(6), 0, dp(4))
+                        setPadding(dp(thinkingView.bodyIndentDp), dp(6), 0, dp(MarsTheme.SPACE_XS_DP))
                     }
                     thoughtBox.addView(body)
 
@@ -409,7 +409,7 @@ object ChatMessageCardRenderer {
             val toolBox = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 background = MarsTheme.toolCallCard(context)
-                setPadding(dp(10), dp(6), dp(8), dp(6))
+                setPadding(dp(MarsTheme.SPACE_MD_DP), dp(6), dp(MarsTheme.SPACE_SM_DP), dp(6))
             }
             val header = LinearLayout(context).apply {
                 gravity = Gravity.CENTER_VERTICAL
@@ -482,7 +482,7 @@ object ChatMessageCardRenderer {
                     Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
                 }
             }
-            header.addView(copyBtn, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginStart = dp(4) })
+            header.addView(copyBtn, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginStart = dp(MarsTheme.SPACE_XS_DP) })
             toolBox.addView(header, LinearLayout.LayoutParams(-1, -2))
 
             if (!toolView.expanded && toolView.detailLabel != null) {
@@ -493,7 +493,7 @@ object ChatMessageCardRenderer {
                     setTextColor(MarsTheme.TEXT_MUTED)
                     isSingleLine = true
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                    setPadding(dp(22), dp(4), 0, 0)
+                    setPadding(dp(22), dp(MarsTheme.SPACE_XS_DP), 0, 0)
                 })
             }
 
@@ -513,7 +513,7 @@ object ChatMessageCardRenderer {
                             typeface = Typeface.MONOSPACE
                             setTextColor(MarsTheme.TEXT)
                             setTextIsSelectable(true)
-                            setPadding(dp(8), dp(6), dp(8), dp(6))
+                            setPadding(dp(MarsTheme.SPACE_SM_DP), dp(6), dp(MarsTheme.SPACE_SM_DP), dp(6))
                             background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.CODE_BORDER)
                         })
                     }
@@ -535,7 +535,7 @@ object ChatMessageCardRenderer {
                             typeface = Typeface.MONOSPACE
                             setTextColor(MarsTheme.TEXT)
                             setTextIsSelectable(true)
-                            setPadding(dp(8), dp(6), dp(8), dp(6))
+                            setPadding(dp(MarsTheme.SPACE_SM_DP), dp(6), dp(MarsTheme.SPACE_SM_DP), dp(6))
                             background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.CODE_BORDER)
                         })
                     }
@@ -556,7 +556,7 @@ object ChatMessageCardRenderer {
                 val boardBox = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     background = MarsTheme.toolCallCard(context)
-                    setPadding(dp(10), dp(6), dp(10), dp(6))
+                    setPadding(dp(MarsTheme.SPACE_MD_DP), dp(6), dp(MarsTheme.SPACE_MD_DP), dp(6))
                 }
                 val boardHeader = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
                 if (board.activeCount > 0) {
@@ -577,7 +577,7 @@ object ChatMessageCardRenderer {
                 board.rows.forEach { row ->
                     val rowLine = LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
-                        setPadding(0, dp(4), 0, 0)
+                        setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
                     }
                     val titleLine = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
                     titleLine.addView(TextView(context).apply {
@@ -593,7 +593,7 @@ object ChatMessageCardRenderer {
                         val gradientStatus = MarsGradients.Status.valueOf(row.badge.name)
                         setTextColor(gradientStatus.badge.text)
                         background = MarsTheme.statusBadge(context, gradientStatus)
-                        setPadding(dp(8), dp(3), dp(8), dp(3))
+                        setPadding(dp(MarsTheme.SPACE_SM_DP), dp(3), dp(MarsTheme.SPACE_SM_DP), dp(3))
                     }
                     titleLine.addView(statusBadge)
                     rowLine.addView(titleLine)
@@ -649,7 +649,7 @@ object ChatMessageCardRenderer {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.toolCallCard(context)
-            setPadding(dp(10), dp(6), dp(8), dp(6))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(6), dp(MarsTheme.SPACE_SM_DP), dp(6))
             isClickable = true
         }
         val iconRes = when (group.iconToolName?.let { ToolCardPresenter.present(ToolExecution("", it, "")).kind }) {

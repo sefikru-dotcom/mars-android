@@ -284,16 +284,16 @@ object ChatScreenScaffold {
             // Вторая копия здесь удваивала альфу (0.42 → 0.66) и гасила кадр планеты
             // до состояния «чёрный экран»; стеклянные карточки просвечивали пустотой.
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            setPadding(dp(MarsTheme.GUTTER_DP), dp(8), dp(MarsTheme.GUTTER_DP), dp(10))
+            setPadding(dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_MD_DP))
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(
                 dp(MarsTheme.GUTTER_DP),
-                systemBars.top + dp(6),
+                systemBars.top + dp(MarsTheme.SPACE_SM_DP),
                 dp(MarsTheme.GUTTER_DP),
-                systemBars.bottom + dp(6),
+                systemBars.bottom + dp(MarsTheme.SPACE_SM_DP),
             )
             insets
         }
@@ -301,7 +301,7 @@ object ChatScreenScaffold {
         // Шапка
         val header = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(2), 0, dp(8))
+            setPadding(0, dp(2), 0, dp(MarsTheme.SPACE_SM_DP)) // оптическая компенсация
         }
 
         val menuBtn = MarsTheme.circleIconButton(
@@ -320,12 +320,12 @@ object ChatScreenScaffold {
         val titleBox = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), 0, dp(8), 0)
+            setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
         }
         val logoDot = ImageView(context).apply {
             setImageDrawable(ContextCompat.getDrawable(context, R.drawable.mars_planet))
         }
-        titleBox.addView(logoDot, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(6) })
+        titleBox.addView(logoDot, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
         titleBox.addView(TextView(context).apply {
             text = "МАРС"
             textSize = MarsTheme.TEXT_TITLE_SP
@@ -334,7 +334,7 @@ object ChatScreenScaffold {
             letterSpacing = 0.08f
         })
         val headerStatusDot = MarsTheme.glowingStatusDot(context, MarsTheme.STATUS_ONLINE)
-        titleBox.addView(headerStatusDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginStart = dp(8) })
+        titleBox.addView(headerStatusDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
 
         // Живой заголовок диалога (SSE-кадр `title`): одна строка справа от марки,
         // 11sp TEXT_MUTED. Шапка не растёт и не спорит с «МАРС» — при пустом
@@ -347,7 +347,7 @@ object ChatScreenScaffold {
             gravity = Gravity.END
             visibility = View.GONE
         }
-        titleBox.addView(sessionTitle, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+        titleBox.addView(sessionTitle, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) })
         header.addView(titleBox, LinearLayout.LayoutParams(0, -2, 1f))
 
         val newChatBtn = MarsTheme.circleIconButton(
@@ -360,7 +360,7 @@ object ChatScreenScaffold {
         ).apply {
             setOnClickListener { host.onNewChat() }
         }
-        header.addView(newChatBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(6) })
+        header.addView(newChatBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
 
         root.addView(header)
 
@@ -389,7 +389,7 @@ object ChatScreenScaffold {
         val contextRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(3), dp(10), dp(3))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(3), dp(MarsTheme.SPACE_MD_DP), dp(3)) // оптическая компенсация
             background = MarsTheme.glassSurface(context, radiusDp = MarsTheme.RADIUS_CARD_DP)
             visibility = View.GONE
             setOnClickListener { host.showContextUsageDetails() }
@@ -400,12 +400,12 @@ object ChatScreenScaffold {
         val networkBanner = TextView(context).apply {
             textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT)
-            setPadding(dp(12), dp(7), dp(12), dp(7))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(7), dp(MarsTheme.SPACE_MD_DP), dp(7)) // оптическая компенсация
             visibility = View.GONE
             // Доступность: смену сетевого статуса TalkBack озвучивает сам (polite).
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        root.addView(networkBanner, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        root.addView(networkBanner, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) })
 
         // Скрытая полоса контекста: остаётся в дереве (поля Activity живы), но высота 0
         // и GONE — под шапкой её больше нет.
@@ -415,7 +415,7 @@ object ChatScreenScaffold {
         // громкостью. Полоса узкая, поэтому слайдер не отнимает место у названия.
         val miniPlayerBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(6), dp(8), dp(6))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP))
             background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
             visibility = View.GONE
             setOnClickListener { host.openMusic() }
@@ -430,7 +430,7 @@ object ChatScreenScaffold {
             setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_music))
             imageTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
         }
-        miniPlayerRow.addView(miniIcon, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) })
+        miniPlayerRow.addView(miniIcon, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
 
         // Колонка названия: трек и (при чужом воспроизведении) строка «Играет на X».
         val miniTitleColumn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -475,7 +475,7 @@ object ChatScreenScaffold {
         ).apply {
             setOnClickListener { host.onMiniPlayerTogglePlay() }
         }
-        miniPlayerRow.addView(miniPlayerPlayBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+        miniPlayerRow.addView(miniPlayerPlayBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
 
         val miniNextBtn = MarsTheme.circleIconButton(
             context,
@@ -487,7 +487,7 @@ object ChatScreenScaffold {
         ).apply {
             setOnClickListener { host.onMiniPlayerNext() }
         }
-        miniPlayerRow.addView(miniNextBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+        miniPlayerRow.addView(miniNextBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
 
         // Вторая строка: «Слушать здесь» (только при чужой сессии) и громкость.
         val miniVolumeRow = LinearLayout(context).apply {
@@ -499,7 +499,7 @@ object ChatScreenScaffold {
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(3), dp(10), dp(3))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(3), dp(MarsTheme.SPACE_MD_DP), dp(3)) // оптическая компенсация
             background = MarsTheme.button(context, MarsTheme.ACCENT_BG, 8, MarsTheme.ACCENT)
             isClickable = true
             isFocusable = true
@@ -507,7 +507,7 @@ object ChatScreenScaffold {
             visibility = View.GONE
             setOnClickListener { host.onMiniPlayerListenHere() }
         }
-        miniVolumeRow.addView(miniListenBtn, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+        miniVolumeRow.addView(miniListenBtn, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
 
         val miniVolumeIcon = ImageView(context).apply {
             setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_volume))
@@ -532,17 +532,17 @@ object ChatScreenScaffold {
         }
         miniVolumeRow.addView(
             miniPlayerVolume,
-            LinearLayout.LayoutParams(0, dp(28), 1f).apply { marginStart = dp(6) },
+            LinearLayout.LayoutParams(0, dp(28), 1f).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) },
         )
-        miniPlayerBox.addView(miniVolumeRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        miniPlayerBox.addView(miniVolumeRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }) // оптическая компенсация
 
-        root.addView(miniPlayerBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        root.addView(miniPlayerBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         // Статусная строка
         val statusView = TextView(context).apply {
             textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
-            setPadding(dp(4), dp(4), 0, dp(4))
+            setPadding(dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_XS_DP))
             // Доступность: статусная строка озвучивается при смене текста (polite).
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
@@ -555,14 +555,14 @@ object ChatScreenScaffold {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            setPadding(dp(10), dp(4), dp(6), dp(4))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_XS_DP))
             background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
         }
         val searchPlateIcon = ImageView(context).apply {
             setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_search))
             imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
         }
-        searchPlate.addView(searchPlateIcon, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) })
+        searchPlate.addView(searchPlateIcon, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
         val searchInput = EditText(context).apply {
             hint = "Искать в диалоге…"
             setTextColor(MarsTheme.TEXT_STRONG)
@@ -586,7 +586,7 @@ object ChatScreenScaffold {
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             isSingleLine = true
-            setPadding(dp(6), 0, dp(6), 0)
+            setPadding(dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
             // Доступность: счётчик «N из M» озвучивается при навигации по совпадениям.
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
@@ -621,7 +621,7 @@ object ChatScreenScaffold {
             strokeColor = 0
         ).apply { setOnClickListener { host.closeTranscriptSearch() } }
         searchPlate.addView(searchCloseBtn, LinearLayout.LayoutParams(dp(34), dp(34)))
-        root.addView(searchPlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+        root.addView(searchPlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         // Чипы вложений
         val attachmentChips = LinearLayout(context).apply {
@@ -634,7 +634,7 @@ object ChatScreenScaffold {
         val scroll = ScrollView(context).apply {
             isFillViewport = true
             clipToPadding = false
-            setPadding(0, dp(4), 0, dp(8))
+            setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_SM_DP))
         }
         // Feed live scroll positions into the policies so scrolling back down re-pins the
         // viewport and hides the scroll-to-bottom FAB.
@@ -660,8 +660,8 @@ object ChatScreenScaffold {
         transcriptFrame.addView(
             scrollToBottomFab,
             FrameLayout.LayoutParams(dp(40), dp(40), Gravity.BOTTOM or Gravity.END).apply {
-                marginEnd = dp(12)
-                bottomMargin = dp(10)
+                marginEnd = dp(MarsTheme.SPACE_MD_DP)
+                bottomMargin = dp(MarsTheme.SPACE_MD_DP)
             }
         )
         root.addView(transcriptFrame, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -671,7 +671,7 @@ object ChatScreenScaffold {
         // Контейнер и обработчики сохранены: это часть каркаса (Scaffold.quickChipsScroll).
         val quickChipsScroll = HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
-            setPadding(0, dp(6), 0, dp(6))
+            setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_SM_DP))
             visibility = View.GONE
         }
         val quickBox = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
@@ -687,9 +687,9 @@ object ChatScreenScaffold {
                 textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT)
                 background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER)
-                setPadding(dp(12), dp(4), dp(12), dp(4))
+                setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP))
                 setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(-2, dp(32)).apply { marginEnd = dp(6) })
+            }, LinearLayout.LayoutParams(-2, dp(32)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
         }
         quickChipsScroll.addView(quickBox)
         root.addView(quickChipsScroll)
@@ -698,7 +698,7 @@ object ChatScreenScaffold {
         val smartChipsRow = HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
             visibility = View.GONE
-            setPadding(0, 0, 0, dp(2))
+            setPadding(0, 0, 0, dp(2)) // оптическая компенсация
         }
         root.addView(smartChipsRow)
 
@@ -709,7 +709,7 @@ object ChatScreenScaffold {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
             background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.STATUS_WARNING)
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
         }
         val queueTitle = TextView(context).apply {
             textSize = MarsTheme.TEXT_LABEL_SP
@@ -719,7 +719,7 @@ object ChatScreenScaffold {
         queuePlate.addView(queueTitle, LinearLayout.LayoutParams(-1, -2))
         val queueRows = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(4), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
         }
         queuePlate.addView(queueRows, LinearLayout.LayoutParams(-1, -2))
         val queueDiscardAll = Button(context).apply {
@@ -727,13 +727,13 @@ object ChatScreenScaffold {
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.STATUS_ERROR)
             background = null
-            setPadding(0, dp(4), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
             gravity = Gravity.START
             visibility = View.GONE
             setOnClickListener { host.discardAllQueuedMessages() }
         }
         queuePlate.addView(queueDiscardAll, LinearLayout.LayoutParams(-2, -2))
-        root.addView(queuePlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+        root.addView(queuePlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         // Карточка статуса цели (/goal loop): точка состояния, текст кадра `goal`
         // и кнопка локального скрытия. Управление целью — серверный путь, поэтому
@@ -743,7 +743,7 @@ object ChatScreenScaffold {
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
             background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.ACCENT_BORDER)
-            setPadding(dp(12), dp(8), dp(8), dp(8))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP))
         }
         val goalDot = View(context).apply {
             background = GradientDrawable().apply {
@@ -751,7 +751,7 @@ object ChatScreenScaffold {
                 setColor(MarsTheme.STATUS_RUNNING)
             }
         }
-        goalPlate.addView(goalDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) })
+        goalPlate.addView(goalDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
         val goalText = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val goalTitle = TextView(context).apply {
             textSize = MarsTheme.TEXT_LABEL_SP
@@ -764,7 +764,7 @@ object ChatScreenScaffold {
             setTextColor(MarsTheme.TEXT_MUTED)
             visibility = View.GONE
         }
-        goalText.addView(goalDetail, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        goalText.addView(goalDetail, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }) // оптическая компенсация
         goalPlate.addView(goalText, LinearLayout.LayoutParams(0, -2, 1f))
         val goalDismiss = MarsTheme.circleIconButton(
             context,
@@ -774,15 +774,15 @@ object ChatScreenScaffold {
             iconTint = MarsTheme.TEXT_MUTED,
             sizeDp = 24,
         ).apply { setOnClickListener { host.dismissGoalCard() } }
-        goalPlate.addView(goalDismiss, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginStart = dp(6) })
-        root.addView(goalPlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+        goalPlate.addView(goalDismiss, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
+        root.addView(goalPlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         // Виджет задач сессии (аккордеон)
         val todoWidgetPlate = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
             background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.ACCENT_BORDER)
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
         }
 
         val todoWidgetHeader = LinearLayout(context).apply {
@@ -796,7 +796,7 @@ object ChatScreenScaffold {
             setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_plan))
             imageTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
         }
-        todoHeaderRow.addView(todoIcon, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(8) })
+        todoHeaderRow.addView(todoIcon, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
 
         val todoWidgetTitle = TextView(context).apply {
             textSize = MarsTheme.TEXT_LABEL_SP
@@ -814,21 +814,21 @@ object ChatScreenScaffold {
 
         val todoWidgetContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(4), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
         }
         todoWidgetPlate.addView(todoWidgetContainer)
-        root.addView(todoWidgetPlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+        root.addView(todoWidgetPlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         // Live Run Status Plate: active runner pulse right above the composer
         val liveRunPlate = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
             background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.ACCENT_BORDER)
         }
         val liveRunDot = MarsTheme.glowingStatusDot(context, MarsTheme.STATUS_RUNNING)
-        liveRunPlate.addView(liveRunDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) })
+        liveRunPlate.addView(liveRunDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
         val liveRunLabel = TextView(context).apply {
             textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
@@ -839,10 +839,10 @@ object ChatScreenScaffold {
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setTypeface(Typeface.MONOSPACE)
-            setPadding(dp(8), 0, 0, 0)
+            setPadding(dp(MarsTheme.SPACE_SM_DP), 0, 0, 0)
         }
         liveRunPlate.addView(liveRunDetail)
-        root.addView(liveRunPlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+        root.addView(liveRunPlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         // Двухуровневая стеклянная капсула композера (паритет с WebUI).
         // Вложенной прямоугольной подложки у поля ввода больше НЕТ: капсула — единственная
@@ -851,7 +851,7 @@ object ChatScreenScaffold {
         // поэтому первые и последние символы строки не наезжают на её борта.
         val composer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(8))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP))
             clipToPadding = false
             background = MarsTheme.composerCapsule(context)
         }
@@ -861,13 +861,13 @@ object ChatScreenScaffold {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            setPadding(dp(8), dp(4), dp(4), dp(4))
+            setPadding(dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_XS_DP))
             background = MarsTheme.card(context, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.ACCENT_BORDER)
         }
         val quoteAccentBar = View(context).apply {
             setBackgroundColor(MarsTheme.ACCENT)
         }
-        composerQuoteView.addView(quoteAccentBar, LinearLayout.LayoutParams(dp(3), dp(24)).apply { marginEnd = dp(6) })
+        composerQuoteView.addView(quoteAccentBar, LinearLayout.LayoutParams(dp(3), dp(24)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
         val quoteTextBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
         }
@@ -898,7 +898,7 @@ object ChatScreenScaffold {
             setOnClickListener { host.clearQuote() }
         }
         composerQuoteView.addView(quoteCancelBtn, LinearLayout.LayoutParams(dp(24), dp(24)))
-        composer.addView(composerQuoteView, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+        composer.addView(composerQuoteView, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         // Поле ввода: многострочное, чистое, отзывчивое.
         // Подложки у поля НЕТ (`background = null`): внутри овальной капсулы композера
@@ -912,7 +912,7 @@ object ChatScreenScaffold {
             setHintTextColor(MarsTheme.TEXT_MUTED)
             textSize = MarsTheme.TEXT_BODY_SP
             background = null
-            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
             // Текст прижат к верхнему левому углу: капсула растёт вниз, а не «центрирует»
             // первую строку по мере набора.
             gravity = Gravity.TOP or Gravity.START
@@ -935,13 +935,13 @@ object ChatScreenScaffold {
             // упирались в границу поля.
             includeFontPadding = true
             // Ровный межстрочный ритм: 1.05 множителя + 2dp добавки на строку.
-            setLineSpacing(dp(2).toFloat(), 1.05f)
+            setLineSpacing(dp(2).toFloat(), 1.05f) // оптическая компенсация
             // Пиксельный потолок высоты: пять строк + вертикальные отступы поля (8 + 8).
             // Держит капсулу в рамках даже если платформа проигнорирует maxLines
             // (не наезжает на нижнюю панель кнопок).
             maxHeight = ComposerInputTypePolicy.maxHeightPx(
                 lineHeightPx = paint.fontMetricsInt.let { it.descent - it.ascent },
-                verticalPaddingPx = dp(8) + dp(8),
+                verticalPaddingPx = dp(MarsTheme.SPACE_SM_DP) + dp(MarsTheme.SPACE_SM_DP),
             )
             imeOptions = ComposerInputTypePolicy.IME_OPTIONS
             setOnEditorActionListener { _, action, _ ->
@@ -969,7 +969,7 @@ object ChatScreenScaffold {
             gravity = Gravity.CENTER_VERTICAL
             // Ровный воздух между подложкой поля ввода и рядом кнопок: 6dp — один ритм с шагом
             // между самими кнопками, поэтому панель не «прилипает» к рамке поля.
-            setPadding(0, dp(6), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, 0)
         }
 
         // Слева: контролы модели/уровня размышлений/контекста. Экран их больше не
@@ -989,7 +989,7 @@ object ChatScreenScaffold {
             textSize = MarsTheme.TEXT_CAPTION_SP
             contentDescription = "Модель"
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(8), 0, dp(8), 0)
+            setPadding(dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
             minimumHeight = 0
             minHeight = 0
             setTextColor(MarsTheme.ACCENT_TEXT)
@@ -997,14 +997,14 @@ object ChatScreenScaffold {
             isAllCaps = false
             setOnClickListener { host.chooseModel() }
         }
-        chipsRow.addView(modelBtn, LinearLayout.LayoutParams(-2, dp(24)).apply { marginEnd = dp(4) })
+        chipsRow.addView(modelBtn, LinearLayout.LayoutParams(-2, dp(24)).apply { marginEnd = dp(MarsTheme.SPACE_XS_DP) })
 
         val reasoningBtn = Button(context).apply {
             text = "Авто"
             textSize = MarsTheme.TEXT_CAPTION_SP
             contentDescription = "Уровень размышлений"
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(8), 0, dp(8), 0)
+            setPadding(dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
             minimumHeight = 0
             minHeight = 0
             setTextColor(MarsTheme.TEXT_MUTED)
@@ -1013,14 +1013,14 @@ object ChatScreenScaffold {
             visibility = View.GONE
             setOnClickListener { host.chooseReasoningEffort() }
         }
-        chipsRow.addView(reasoningBtn, LinearLayout.LayoutParams(-2, dp(24)).apply { marginEnd = dp(4) })
+        chipsRow.addView(reasoningBtn, LinearLayout.LayoutParams(-2, dp(24)).apply { marginEnd = dp(MarsTheme.SPACE_XS_DP) })
 
         val activityModeBtn = Button(context).apply {
             text = host.activityModeChipLabel()
             textSize = MarsTheme.TEXT_CAPTION_SP
             contentDescription = "Режим активности"
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(8), 0, dp(8), 0)
+            setPadding(dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
             minimumHeight = 0
             minHeight = 0
             setTextColor(MarsTheme.TEXT_MUTED)
@@ -1028,14 +1028,14 @@ object ChatScreenScaffold {
             isAllCaps = false
             setOnClickListener { host.chooseActivityMode() }
         }
-        chipsRow.addView(activityModeBtn, LinearLayout.LayoutParams(-2, dp(24)).apply { marginEnd = dp(4) })
+        chipsRow.addView(activityModeBtn, LinearLayout.LayoutParams(-2, dp(24)).apply { marginEnd = dp(MarsTheme.SPACE_XS_DP) })
 
         val workspaceBtn = Button(context).apply {
             text = host.workspaceChipLabel()
             textSize = MarsTheme.TEXT_CAPTION_SP
             contentDescription = "Рабочее пространство"
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(8), 0, dp(8), 0)
+            setPadding(dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
             minimumHeight = 0
             minHeight = 0
             setTextColor(MarsTheme.TEXT_MUTED)
@@ -1046,7 +1046,7 @@ object ChatScreenScaffold {
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
             setOnClickListener { host.chooseWorkspace() }
         }
-        chipsRow.addView(workspaceBtn, LinearLayout.LayoutParams(-2, dp(24)).apply { marginEnd = dp(4) })
+        chipsRow.addView(workspaceBtn, LinearLayout.LayoutParams(-2, dp(24)).apply { marginEnd = dp(MarsTheme.SPACE_XS_DP) })
 
         // A14: расход/стоимость сессии. Отдельная пилюля от контекстного заполнения:
         // первый показывает кумулятивные токены и деньги (`GET api/session/usage`),
@@ -1054,7 +1054,7 @@ object ChatScreenScaffold {
         val usageIndicator = TextView(context).apply {
             textSize = MarsTheme.TEXT_CAPTION_SP
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(7), dp(2), dp(7), dp(2))
+            setPadding(dp(7), dp(2), dp(7), dp(2)) // оптическая компенсация
             setTextColor(MarsTheme.TEXT_MUTED)
             visibility = View.GONE
             setOnClickListener { host.showSessionUsageDetails() }
@@ -1070,7 +1070,7 @@ object ChatScreenScaffold {
             textSize = MarsTheme.TEXT_CAPTION_SP
             contentDescription = host.toolsetsChipDescription()
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(8), 0, dp(8), 0)
+            setPadding(dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
             minimumHeight = 0
             minHeight = 0
             setTextColor(MarsTheme.TEXT_MUTED)
@@ -1079,19 +1079,19 @@ object ChatScreenScaffold {
             visibility = View.GONE
             setOnClickListener { host.showToolsetsDialog() }
         }
-        chipsRow.addView(toolsetsChip, LinearLayout.LayoutParams(-2, dp(24)).apply { marginStart = dp(4) })
+        chipsRow.addView(toolsetsChip, LinearLayout.LayoutParams(-2, dp(24)).apply { marginStart = dp(MarsTheme.SPACE_XS_DP) })
 
         // A10: чип квоты провайдера. Провайдер без квоты показывает это словами, а не пустотой:
         // состояние берётся из полей ответа (supported/status), а не из HTTP-кода.
         val quotaChip = TextView(context).apply {
             textSize = MarsTheme.TEXT_CAPTION_SP
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(7), dp(2), dp(7), dp(2))
+            setPadding(dp(7), dp(2), dp(7), dp(2)) // оптическая компенсация
             setTextColor(MarsTheme.TEXT_MUTED)
             visibility = View.GONE
             setOnClickListener { host.showQuotaDetails() }
         }
-        chipsRow.addView(quotaChip, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) })
+        chipsRow.addView(quotaChip, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_XS_DP) })
 
         chipsScroll.addView(chipsRow)
 
@@ -1106,9 +1106,9 @@ object ChatScreenScaffold {
         }
         legacyControlsStrip.addView(
             usageIndicator,
-            LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(4) },
+            LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(MarsTheme.SPACE_XS_DP) },
         )
-        legacyControlsStrip.addView(chipsScroll, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
+        legacyControlsStrip.addView(chipsScroll, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(MarsTheme.SPACE_XS_DP) })
         composerBottomBar.addView(legacyControlsStrip, LinearLayout.LayoutParams(0, -2))
 
         // Слева — единственная кнопка-капсула «Контекст»: кольцо заполнения + краткая
@@ -1117,7 +1117,7 @@ object ChatScreenScaffold {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(8), dp(3), dp(10), dp(3))
+            setPadding(dp(MarsTheme.SPACE_SM_DP), dp(3), dp(MarsTheme.SPACE_MD_DP), dp(3)) // оптическая компенсация
             isClickable = true
             isFocusable = true
             contentDescription = "Окно контекста и параметры диалога"
@@ -1126,7 +1126,7 @@ object ChatScreenScaffold {
         contextCapsule.addView(contextRing, LinearLayout.LayoutParams(dp(24), dp(24)))
         contextCapsule.addView(
             contextCaption,
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) },
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) },
         )
         composerBottomBar.addView(contextCapsule, LinearLayout.LayoutParams(-2, -2))
 
@@ -1172,7 +1172,7 @@ object ChatScreenScaffold {
         actionsRow.addView(
             attachBtn,
             LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                marginStart = dp(6)
+                marginStart = dp(MarsTheme.SPACE_SM_DP)
                 gravity = Gravity.CENTER_VERTICAL
             },
         )
@@ -1202,7 +1202,7 @@ object ChatScreenScaffold {
         actionsRow.addView(
             voiceButton,
             LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                marginStart = dp(6)
+                marginStart = dp(MarsTheme.SPACE_SM_DP)
                 gravity = Gravity.CENTER_VERTICAL
             },
         )
@@ -1258,7 +1258,7 @@ object ChatScreenScaffold {
         actionsRow.addView(
             sendButton,
             LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                marginStart = dp(6)
+                marginStart = dp(MarsTheme.SPACE_SM_DP)
                 gravity = Gravity.CENTER_VERTICAL
             },
         )
@@ -1266,7 +1266,7 @@ object ChatScreenScaffold {
         composerBottomBar.addView(actionsRow, LinearLayout.LayoutParams(-2, -2))
         composer.addView(composerBottomBar, LinearLayout.LayoutParams(-1, -2))
 
-        root.addView(composer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        root.addView(composer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         return Scaffold(
             root = root,

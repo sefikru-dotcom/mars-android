@@ -100,11 +100,11 @@ internal class VoiceModeOverlay(activity: Activity) {
         textSize = MarsTheme.TEXT_BODY_SP
         gravity = Gravity.CENTER
         setTextColor(MarsTheme.TEXT_EM)
-        setLineSpacing(dp(2).toFloat(), 1.05f)
+        setLineSpacing(dp(2).toFloat(), 1.05f) // оптическая компенсация
         // Стеклянная капсула, а не «текст в пустоте»: поверх космоса и звёзд строка без
         // подложки терялась, и распознанную речь приходилось читать на ощупь.
         background = capsule()
-        setPadding(dp(16), dp(12), dp(16), dp(12))
+        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
         // Капсула, а не лента: три строки — предел, дальше многоточие. Иначе длинная реплика
         // выдавила бы орб вверх и кнопка уехала бы из-под большого пальца.
         maxLines = LINE_MAX
@@ -117,11 +117,11 @@ internal class VoiceModeOverlay(activity: Activity) {
         textSize = MarsTheme.TEXT_BODY_SP
         gravity = Gravity.CENTER
         setTextColor(MarsTheme.TEXT_MUTED)
-        setLineSpacing(dp(2).toFloat(), 1.05f)
+        setLineSpacing(dp(2).toFloat(), 1.05f) // оптическая компенсация
         // Та же капсула, что у реплики человека: две строки диалога читаются как пара
         // «вопрос — ответ», а не как два случайных абзаца на фоне планеты.
         background = capsule()
-        setPadding(dp(16), dp(12), dp(16), dp(12))
+        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
         maxLines = LINE_MAX
         ellipsize = TextUtils.TruncateAt.END
         visibility = View.GONE
@@ -161,7 +161,7 @@ internal class VoiceModeOverlay(activity: Activity) {
         isClickable = true
         isFocusable = true
         contentDescription = CLOSE_DESCRIPTION
-        setPadding(dp(12), dp(12), dp(12), dp(12))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
         setOnClickListener { close() }
     }
 
@@ -176,7 +176,7 @@ internal class VoiceModeOverlay(activity: Activity) {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         background = capsule()
-        setPadding(dp(6), dp(4), dp(6), dp(4))
+        setPadding(dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_XS_DP))
     }
 
     /**
@@ -197,7 +197,7 @@ internal class VoiceModeOverlay(activity: Activity) {
         minimumWidth = 0
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
-        setPadding(dp(10), dp(8), dp(10), dp(8))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
         setOnClickListener { callbacks?.onPickDirection() }
     }
 
@@ -268,19 +268,19 @@ internal class VoiceModeOverlay(activity: Activity) {
             LinearLayout.LayoutParams(dp(ORB_DP), dp(ORB_DP)),
         )
         column.addView(phaseLabel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            topMargin = dp(18)
+            topMargin = dp(MarsTheme.SPACE_LG_DP)
         })
         column.addView(hintLabel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            topMargin = dp(6)
+            topMargin = dp(MarsTheme.SPACE_SM_DP)
         })
 
         buttons.addView(
             primaryButton,
-            LinearLayout.LayoutParams(MATCH_PARENT, dp(PRIMARY_HEIGHT_DP)).apply { topMargin = dp(24) },
+            LinearLayout.LayoutParams(MATCH_PARENT, dp(PRIMARY_HEIGHT_DP)).apply { topMargin = dp(MarsTheme.SPACE_XL_DP) },
         )
         buttons.addView(
             retryButton,
-            LinearLayout.LayoutParams(MATCH_PARENT, dp(SECONDARY_HEIGHT_DP)).apply { topMargin = dp(10) },
+            LinearLayout.LayoutParams(MATCH_PARENT, dp(SECONDARY_HEIGHT_DP)).apply { topMargin = dp(MarsTheme.SPACE_MD_DP) },
         )
         buttons.visibility = View.GONE
 
@@ -298,10 +298,10 @@ internal class VoiceModeOverlay(activity: Activity) {
             gravity = Gravity.CENTER_HORIZONTAL
         }
         bottomBlock.addView(userLine, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            topMargin = dp(12)
+            topMargin = dp(MarsTheme.SPACE_MD_DP)
         })
         bottomBlock.addView(assistantLine, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            topMargin = dp(8)
+            topMargin = dp(MarsTheme.SPACE_SM_DP)
         })
         bottomBlock.addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
@@ -309,12 +309,12 @@ internal class VoiceModeOverlay(activity: Activity) {
         root.addView(spaceBg, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
             gravity = Gravity.CENTER
-            leftMargin = dp(24)
-            rightMargin = dp(24)
+            leftMargin = dp(MarsTheme.SPACE_XL_DP)
+            rightMargin = dp(MarsTheme.SPACE_XL_DP)
         })
         root.addView(bottomBlock, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM
-            bottomMargin = dp(24)
+            bottomMargin = dp(MarsTheme.SPACE_XL_DP)
             leftMargin = dp(20)
             rightMargin = dp(20)
         })
@@ -326,9 +326,9 @@ internal class VoiceModeOverlay(activity: Activity) {
         topPanel.addView(closeButton, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         root.addView(topPanel, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
             gravity = Gravity.TOP
-            topMargin = dp(12)
-            leftMargin = dp(12)
-            rightMargin = dp(12)
+            topMargin = dp(MarsTheme.SPACE_MD_DP)
+            leftMargin = dp(MarsTheme.SPACE_MD_DP)
+            rightMargin = dp(MarsTheme.SPACE_MD_DP)
         })
     }
 

@@ -56,7 +56,7 @@ internal fun MusicActivity.albumCard(album: MusicAlbumSummary, onClick: () -> Un
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         background = MarsTheme.card(this@albumCard, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP)
-        setPadding(dp(10), dp(8), dp(10), dp(8))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
         isClickable = true
         isFocusable = true
         // TalkBack читает ДЕЙСТВИЕ тапа — как у строк треков («Играть: …»).
@@ -73,7 +73,7 @@ internal fun MusicActivity.albumCard(album: MusicAlbumSummary, onClick: () -> Un
 
     val info = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(10), 0, 0, 0)
+        setPadding(dp(MarsTheme.SPACE_MD_DP), 0, 0, 0)
     }
     info.addView(TextView(this).apply {
         text = album.title
@@ -136,20 +136,20 @@ internal fun MusicActivity.openAlbumDialog(rawBrowseId: String) {
     val artistView = TextView(this).apply {
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(0, dp(2), 0, 0)
+        setPadding(0, dp(2), 0, 0) // оптическая компенсация: half-step между строками подписи
         visibility = View.GONE
     }
     val metaView = TextView(this).apply {
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(0, dp(2), 0, 0)
+        setPadding(0, dp(2), 0, 0) // оптическая компенсация: half-step между строками подписи
         visibility = View.GONE
     }
     val statusView = TextView(this).apply {
         text = MusicAlbumPolicy.LOADING_ALBUM
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(0, dp(12), 0, dp(10))
+        setPadding(0, dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_MD_DP))
     }
     val tracksBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     val retryBtn = MarsDialog.quietButton(this, MusicAlbumPolicy.RETRY) {}
@@ -203,7 +203,7 @@ internal fun MusicActivity.openAlbumDialog(rawBrowseId: String) {
                 // песни, кнопка добавляет одну в очередь.
                 tracksBox.addView(
                     artistSongRow(track, index, album.tracks, ::feedback),
-                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) },
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }, // оптическая компенсация: плотные строки диалога
                 )
             }
         }
@@ -233,12 +233,12 @@ internal fun MusicActivity.openAlbumDialog(rawBrowseId: String) {
         val identity = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(12), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_MD_DP), 0, 0)
         }
         identity.addView(cover, LinearLayout.LayoutParams(dp(96), dp(96)))
         val names = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
+            setPadding(dp(MarsTheme.SPACE_MD_DP), 0, 0, 0)
         }
         names.addView(titleView)
         names.addView(artistView)

@@ -65,8 +65,8 @@ object ChatMarkdownRenderer {
                         setTextColor(if (user) MarsTheme.TEXT_STRONG else MarsTheme.TEXT)
                         textSize = MarsTheme.TEXT_BODY_SP
                         // Воздух между абзацами: раньше строки склеивались в сплошное полотно.
-                        setPadding(0, dp(3), 0, dp(3))
-                        setLineSpacing(dp(3).toFloat(), 1.08f)
+                        setPadding(0, dp(3), 0, dp(3)) // оптическая компенсация
+                        setLineSpacing(dp(3).toFloat(), 1.08f) // оптическая компенсация
                     }
                     val ssb = SpannableStringBuilder()
                     // Флаги построения: цитата добавляется обёрткой (бар + текст),
@@ -123,7 +123,7 @@ object ChatMarkdownRenderer {
                             }
                             tv.setTypeface(null, Typeface.ITALIC)
                             tv.setTextColor(MarsTheme.TEXT_EM)
-                            tv.setPadding(dp(10), dp(3), dp(8), dp(3))
+                            tv.setPadding(dp(MarsTheme.SPACE_MD_DP), dp(3), dp(MarsTheme.SPACE_SM_DP), dp(3)) // оптическая компенсация
                             quoteLine = true
                         }
                         is RichLine.TaskItem -> {
@@ -156,10 +156,10 @@ object ChatMarkdownRenderer {
                                 View(context).apply { setBackgroundColor(MarsTheme.DIVIDER) },
                                 LinearLayout.LayoutParams(
                                     LinearLayout.LayoutParams.MATCH_PARENT,
-                                    dp(1)
+                                    dp(1) // оптическая компенсация
                                 ).apply {
-                                    topMargin = dp(8)
-                                    bottomMargin = dp(8)
+                                    topMargin = dp(MarsTheme.SPACE_SM_DP)
+                                    bottomMargin = dp(MarsTheme.SPACE_SM_DP)
                                 }
                             )
                         }
@@ -183,7 +183,7 @@ object ChatMarkdownRenderer {
                     val view = CodeBlockPresenter.present(block, expanded)
                     val box = LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
-                        setPadding(dp(10), dp(6), dp(6), dp(6))
+                        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP))
                         background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.CODE_BORDER)
                     }
                     // Block header: language title on the left, copy action on the right.
@@ -193,7 +193,7 @@ object ChatMarkdownRenderer {
                         textSize = MarsTheme.TEXT_CAPTION_SP
                         setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
                         setTextColor(MarsTheme.ACCENT_TEXT)
-                        setPadding(dp(2), 0, dp(8), 0)
+                        setPadding(dp(2), 0, dp(MarsTheme.SPACE_SM_DP), 0) // оптическая компенсация
                     }, LinearLayout.LayoutParams(0, -2, 1f))
                     val copyCodeBtn = MarsTheme.circleIconButton(
                         context,
@@ -218,7 +218,7 @@ object ChatMarkdownRenderer {
                         setTextColor(MarsTheme.TEXT)
                         typeface = Typeface.MONOSPACE
                         textSize = MarsTheme.TEXT_LABEL_SP
-                        setPadding(0, dp(4), dp(16), dp(8))
+                        setPadding(0, dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP))
                         enableSelection(hasLinks = false)
                     }
                     box.addView(HorizontalScrollView(context).apply {
@@ -244,7 +244,7 @@ object ChatMarkdownRenderer {
                             }
                         }, LinearLayout.LayoutParams(-1, dp(26)))
                     }
-                    parent.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+                    parent.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) })
                 }
                 is MarkdownUnit.Table -> {
                     val block = unit.block
@@ -253,13 +253,13 @@ object ChatMarkdownRenderer {
                     val card = LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
                         background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
-                        setPadding(dp(2), dp(2), dp(2), dp(2))
+                        setPadding(dp(2), dp(2), dp(2), dp(2)) // оптическая компенсация
                     }
                     val table = TableLayout(context).apply {
                         // Thin themed divider between rows instead of hardcoded paints.
                         dividerDrawable = GradientDrawable().apply {
                             setColor(MarsTheme.BORDER)
-                            setSize(dp(1), dp(1))
+                            setSize(dp(1), dp(1)) // оптическая компенсация
                         }
                         showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
                     }
@@ -272,8 +272,8 @@ object ChatMarkdownRenderer {
                                 val cell = TextView(context).apply {
                                     text = cellText
                                     textSize = MarsTheme.TEXT_LABEL_SP
-                                    setLineSpacing(dp(2).toFloat(), 1.08f)
-                                    setPadding(dp(12), dp(8), dp(12), dp(8))
+                                    setLineSpacing(dp(2).toFloat(), 1.08f) // оптическая компенсация
+                                    setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
                                     if (header) {
                                         setTextColor(MarsTheme.TEXT_STRONG)
                                         setTypeface(null, Typeface.BOLD)
@@ -292,7 +292,7 @@ object ChatMarkdownRenderer {
                     table.addView(buildTableRow(block.headers, header = true))
                     block.rows.forEach { row -> table.addView(buildTableRow(row, header = false)) }
                     card.addView(HorizontalScrollView(context).apply { addView(table) })
-                    parent.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+                    parent.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) })
                 }
             }
         }
@@ -335,7 +335,7 @@ object ChatMarkdownRenderer {
             addView(
                 View(context).apply { setBackgroundColor(MarsTheme.QUOTE_BAR) },
                 LinearLayout.LayoutParams(
-                    MarsTheme.dp(context, 3),
+                    MarsTheme.dp(context, 3), // оптическая компенсация
                     LinearLayout.LayoutParams.MATCH_PARENT
                 )
             )
@@ -413,5 +413,5 @@ object ChatMarkdownRenderer {
 private fun Button.chevronStart(context: Context, drawableRes: Int, tint: Int) {
     setCompoundDrawablesRelativeWithIntrinsicBounds(ContextCompat.getDrawable(context, drawableRes), null, null, null)
     compoundDrawableTintList = android.content.res.ColorStateList.valueOf(tint)
-    compoundDrawablePadding = MarsTheme.dp(context, 6)
+    compoundDrawablePadding = MarsTheme.dp(context, 6) // оптическая компенсация
 }

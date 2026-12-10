@@ -98,7 +98,7 @@ class SettingsActivity : ComponentActivity() {
         // Header
         val header = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(12))
+            setPadding(0, 0, 0, dp(MarsTheme.SPACE_MD_DP))
         }
 
         val backBtn = MarsTheme.circleIconButton(
@@ -121,7 +121,7 @@ class SettingsActivity : ComponentActivity() {
             textSize = MarsTheme.TEXT_HEADLINE_SP
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(MarsTheme.TEXT_STRONG)
-            setPadding(dp(12), 0, 0, 0)
+            setPadding(dp(MarsTheme.SPACE_MD_DP), 0, 0, 0)
         }
         header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(header)
@@ -130,7 +130,7 @@ class SettingsActivity : ComponentActivity() {
         val scroll = ScrollView(this).apply { isFillViewport = true }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(4), 0, dp(16))
+            setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_LG_DP))
         }
 
         // SECTION: Сервер и подключение
@@ -149,12 +149,12 @@ class SettingsActivity : ComponentActivity() {
                 text = ConnectionStatusPolicy.PROBING
                 textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
-                setPadding(dp(8), dp(8), dp(12), dp(10))
+                setPadding(dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
             }
             pingStatusDot = MarsTheme.statusDot(this@SettingsActivity, MarsTheme.TEXT_MUTED)
             val pingRow = LinearLayout(this@SettingsActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), 0, 0, 0)
+                setPadding(dp(MarsTheme.SPACE_MD_DP), 0, 0, 0)
                 addView(pingStatusDot, LinearLayout.LayoutParams(dp(8), dp(8)))
                 addView(pingStatusText, LinearLayout.LayoutParams(0, -2, 1f))
             }
@@ -167,18 +167,18 @@ class SettingsActivity : ComponentActivity() {
                 textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER)
-                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
                 setOnClickListener { checkConnection() }
             }
             addView(recheckBtn, LinearLayout.LayoutParams(-1, dp(MarsTheme.TOUCH_TARGET_DP)).apply {
-                setMargins(dp(12), dp(8), dp(12), dp(12))
+                setMargins(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
             })
 
             // Профили сервера — единственный вход в read-only экран профилей
             // (паритет с панелью профилей WebUI; переключение профиля не выполняется).
             addView(buildNavRow(getString(R.string.settings_profiles_open), getString(R.string.settings_profiles_hint)) {
                 startActivity(Intent(this@SettingsActivity, ProfilesActivity::class.java))
-            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
         }
         content.addView(serverCard)
 
@@ -225,7 +225,7 @@ class SettingsActivity : ComponentActivity() {
             val cacheRow = LinearLayout(this@SettingsActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
             }
             val cacheLabel = TextView(this@SettingsActivity).apply {
                 text = "Офлайн-кэш и временные файлы"
@@ -248,11 +248,11 @@ class SettingsActivity : ComponentActivity() {
                 textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_STRONG)
                 background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER)
-                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
                 setOnClickListener { clearCache() }
             }
             addView(clearCacheBtn, LinearLayout.LayoutParams(-1, dp(MarsTheme.TOUCH_TARGET_DP)).apply {
-                setMargins(dp(12), dp(4), dp(12), dp(12))
+                setMargins(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
             })
         }
         content.addView(cacheCard)
@@ -284,7 +284,7 @@ class SettingsActivity : ComponentActivity() {
             background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = logoutRed)
             setOnClickListener { confirmLogout() }
         }
-        content.addView(logoutBtn, LinearLayout.LayoutParams(-1, dp(MarsTheme.TOUCH_TARGET_DP)).apply { topMargin = dp(24) })
+        content.addView(logoutBtn, LinearLayout.LayoutParams(-1, dp(MarsTheme.TOUCH_TARGET_DP)).apply { topMargin = dp(MarsTheme.SPACE_XL_DP) })
 
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -369,7 +369,7 @@ class SettingsActivity : ComponentActivity() {
             setImageDrawable(ContextCompat.getDrawable(this@SettingsActivity, R.drawable.ic_arrow_forward))
             imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
             setPadding(dp(MarsTheme.SPACE_SM_DP), 0, 0, 0)
-        }, LinearLayout.LayoutParams(dp(16), dp(16)).apply { gravity = Gravity.CENTER_VERTICAL })
+        }, LinearLayout.LayoutParams(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_LG_DP)).apply { gravity = Gravity.CENTER_VERTICAL })
     }
 
     /**
@@ -396,7 +396,12 @@ class SettingsActivity : ComponentActivity() {
     ): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(10), dp(12), dp(10))
+        setPadding(
+            dp(MarsTheme.SPACE_MD_DP),
+            dp(MarsTheme.SPACE_MD_DP),
+            dp(MarsTheme.SPACE_MD_DP),
+            dp(MarsTheme.SPACE_MD_DP),
+        )
         isClickable = true
         // Строка целиком нажимается — 27 dp по высоте были ниже порога 48.
         minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)

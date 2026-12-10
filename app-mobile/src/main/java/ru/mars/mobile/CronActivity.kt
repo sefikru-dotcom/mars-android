@@ -133,7 +133,7 @@ class CronActivity : ComponentActivity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = MarsTheme.card(this@CronActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
-                setPadding(dp(14), dp(12), dp(14), dp(8))
+                setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP))
             }
 
             // Row 1: Name and status badge
@@ -146,7 +146,7 @@ class CronActivity : ComponentActivity() {
                 this,
                 if (job.enabled) MarsTheme.STATUS_ONLINE else MarsTheme.TEXT_MUTED
             )
-            topRow.addView(dot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) })
+            topRow.addView(dot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
 
             val nameView = TextView(this).apply {
                 text = job.name
@@ -162,7 +162,7 @@ class CronActivity : ComponentActivity() {
                 text = if (job.enabled) "Активна" else "На паузе"
                 textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(if (job.enabled) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
-                setPadding(dp(8), dp(2), dp(8), dp(2))
+                setPadding(dp(MarsTheme.SPACE_SM_DP), dp(2), dp(MarsTheme.SPACE_SM_DP), dp(2)) // dp(2) — оптическая компенсация
                 background = MarsTheme.pill(this@CronActivity, MarsTheme.SURFACE_0, strokeColor = MarsTheme.BORDER_SUBTLE)
             }
             topRow.addView(statusBadge)
@@ -177,7 +177,7 @@ class CronActivity : ComponentActivity() {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(MarsTheme.TEXT_MUTED)
-                setPadding(0, dp(4), 0, 0)
+                setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
             }
             card.addView(subView)
 
@@ -190,7 +190,7 @@ class CronActivity : ComponentActivity() {
                     text = timingText
                     textSize = MarsTheme.TEXT_CAPTION_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
-                    setPadding(0, dp(2), 0, 0)
+                    setPadding(0, dp(2), 0, 0) // оптическая компенсация
                 }
                 card.addView(timingView)
             }
@@ -198,7 +198,7 @@ class CronActivity : ComponentActivity() {
             // Row 4: компактные тихие действия (run/pause/history/edit/delete)
             card.addView(buildActionRow(job))
 
-            jobList.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+            jobList.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
         }
     }
 
@@ -207,7 +207,7 @@ class CronActivity : ComponentActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
-            setPadding(0, dp(4), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
         }
         row.addView(cardAction("Запустить") { runJobNow(job) })
         row.addView(
@@ -228,7 +228,7 @@ class CronActivity : ComponentActivity() {
         MarsDialog.quietButton(this, label, onClick = onClick).apply {
             textSize = MarsTheme.TEXT_LABEL_SP
             minimumHeight = MarsTheme.dp(context, 48)
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(6), dp(MarsTheme.SPACE_MD_DP), dp(6)) // dp(6) — оптическая компенсация
         }
 
     // ── Запуск / пауза ─────────────────────────────────────────────────────────
@@ -360,7 +360,7 @@ class CronActivity : ComponentActivity() {
                 border = if (isSelected) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER_MUTED,
             ) { onSelect(if (isSelected) null else option.value) }
             box.addView(pill, LinearLayout.LayoutParams(-1, -2).apply {
-                if (index > 0) topMargin = dp(6)
+                if (index > 0) topMargin = dp(6) // оптическая компенсация
             })
         }
     }

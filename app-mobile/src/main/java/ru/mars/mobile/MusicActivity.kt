@@ -232,7 +232,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
                 resetList()
                 results.addView(
                     buildLibrarySectionRow(),
-                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) },
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }, // оптическая компенсация: зазор к содержимому медиатеки
                 )
                 loadLibrarySection(librarySection)
             }
@@ -265,7 +265,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
                 resetList()
                 results.addView(
                     buildLibrarySectionRow(),
-                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) },
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }, // оптическая компенсация: зазор к содержимому медиатеки
                 )
                 loadLibrarySection(librarySection)
             }
@@ -388,7 +388,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
             text = "Загружаем чарт…"
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER
-            setPadding(0, dp(32), 0, dp(32))
+            setPadding(0, dp(32), 0, dp(32)) // визуальный ритм пустого состояния, не сетка
         })
     }
 
@@ -404,7 +404,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(32), 0, dp(32))
+            setPadding(0, dp(32), 0, dp(32)) // визуальный ритм пустого состояния, не сетка
         }
         box.addView(TextView(this).apply {
             text = message
@@ -421,7 +421,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         ).apply {
             setOnClickListener { onRetry() }
         }
-        box.addView(retryBtn, LinearLayout.LayoutParams(dp(48), dp(48)).apply { topMargin = dp(12) })
+        box.addView(retryBtn, LinearLayout.LayoutParams(dp(48), dp(48)).apply { topMargin = dp(MarsTheme.SPACE_MD_DP) })
         results.addView(box, LinearLayout.LayoutParams(-1, -2))
     }
 
@@ -467,7 +467,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         this.text = text
         setTextColor(MarsTheme.TEXT_MUTED)
         gravity = Gravity.CENTER
-        setPadding(0, dp(32), 0, dp(32))
+        setPadding(0, dp(32), 0, dp(32)) // визуальный ритм пустого состояния, не сетка
     }
 
     /**
@@ -478,7 +478,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         if (action == null && title.isBlank()) return null
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(10), dp(8), dp(10))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(10), dp(MarsTheme.SPACE_SM_DP), dp(10)) // 10dp — оптическая компенсация: вертикаль карточки заголовка
             background = MarsTheme.card(this@MusicActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         }
         row.addView(TextView(this).apply {
@@ -496,14 +496,14 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
-                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setPadding(dp(14), dp(MarsTheme.SPACE_SM_DP), dp(14), dp(MarsTheme.SPACE_SM_DP)) // 14dp — оптическая компенсация: горизонталь action-пилюли
                 background = MarsTheme.button(this@MusicActivity, MarsTheme.ACCENT_BG, 10, MarsTheme.ACCENT)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { onAction() }
             }, LinearLayout.LayoutParams(-2, -2))
         }
-        return row.also { it.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
+        return row.also { it.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } } // оптическая компенсация: зазор под карточкой заголовка
     }
 
     // ------------------------------------------------------------- исполнитель

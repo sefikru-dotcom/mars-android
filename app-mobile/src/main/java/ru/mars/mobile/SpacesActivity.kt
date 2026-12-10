@@ -113,7 +113,7 @@ class SpacesActivity : ComponentActivity() {
         state.rows.forEach { row ->
             body.addView(
                 spaceCard(row),
-                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) },
+                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) },
             )
         }
         if (state.rows.isEmpty()) {
@@ -156,7 +156,7 @@ class SpacesActivity : ComponentActivity() {
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) }
     }
 
     /**
@@ -167,7 +167,7 @@ class SpacesActivity : ComponentActivity() {
     private fun spaceCard(row: SpaceRow): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             background = MarsTheme.button(
                 context,
                 if (row.isActive) MarsTheme.ACCENT_BG else if (row.isAuto) MarsTheme.SURFACE_SUBTLE else MarsTheme.SURFACE_CARD,
@@ -214,7 +214,7 @@ class SpacesActivity : ComponentActivity() {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) },
         )
         return card
     }
@@ -224,20 +224,20 @@ class SpacesActivity : ComponentActivity() {
         textSize = MarsTheme.TEXT_CAPTION_SP
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(if (accent) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
-        setPadding(dp(8), dp(3), dp(8), dp(3))
+        setPadding(dp(MarsTheme.SPACE_SM_DP), dp(3), dp(MarsTheme.SPACE_SM_DP), dp(3)) // dp(3) — оптическая компенсация
         background = MarsTheme.pill(
             context,
             if (accent) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_SUBTLE,
             strokeColor = if (accent) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER_SUBTLE,
         )
-    }.also { view -> view.layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) } }
+    }.also { view -> view.layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) } } // dp(6) — оптическая компенсация
 
     /** Появление каталога: короткий fade+slide, при «уменьшить движение» — без анимации. */
     private fun reveal(view: View) {
         revealed = true
         if (isReducedMotion()) return
         view.alpha = 0f
-        view.translationY = dp(6).toFloat()
+        view.translationY = dp(6).toFloat() // dp(6) — оптический сдвиг тени, не ритм
         view.animate()
             .alpha(1f)
             .translationY(0f)

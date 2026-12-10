@@ -155,7 +155,7 @@ internal fun ChatActivity.chooseModel() {
                     this@chooseModel,
                     MarsDialog.quietButton(this@chooseModel, "Отмена") { dialog?.dismiss() },
                 ),
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) },
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) },
             )
             emptyList()
         }
@@ -463,7 +463,7 @@ internal fun ChatActivity.showContextUsageDetails() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.card(activity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(14), dp(11), dp(12), dp(11))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
             isClickable = true
             isFocusable = true
             contentDescription = "$title: $value"
@@ -483,11 +483,11 @@ internal fun ChatActivity.showContextUsageDetails() {
                 gravity = Gravity.END
                 maxWidth = dp(168)
                 includeFontPadding = false
-            }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) })
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) })
             addView(ImageView(activity).apply {
                 setImageDrawable(ContextCompat.getDrawable(activity, R.drawable.ic_arrow_forward))
                 imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
-            }, LinearLayout.LayoutParams(dp(14), dp(14)).apply { marginStart = dp(8) })
+            }, LinearLayout.LayoutParams(dp(14), dp(14)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
         }
 
     /** Строка «подпись слева — значение справа» внутри карточки раздела. */
@@ -508,7 +508,7 @@ internal fun ChatActivity.showContextUsageDetails() {
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 gravity = Gravity.END
                 includeFontPadding = false
-            }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) })
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) })
         }
 
     /** Стеклянная карточка раздела с произвольной внутренней раскладкой. */
@@ -516,7 +516,7 @@ internal fun ChatActivity.showContextUsageDetails() {
         LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             background = MarsTheme.glassSurface(activity, radiusDp = MarsTheme.RADIUS_CARD_DP)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             build()
         }
 
@@ -529,7 +529,7 @@ internal fun ChatActivity.showContextUsageDetails() {
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             letterSpacing = 0.08f
             includeFontPadding = false
-            setPadding(0, dp(16), 0, dp(8))
+            setPadding(0, dp(MarsTheme.SPACE_LG_DP), 0, dp(MarsTheme.SPACE_SM_DP))
         }
 
     // --- Раздел 1: окно контекста и расход ------------------------------------------------
@@ -553,7 +553,7 @@ internal fun ChatActivity.showContextUsageDetails() {
         setTextColor(MarsTheme.TEXT_EM)
         isChecked = config.enabled
         buttonTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
-        setPadding(0, dp(4), 0, dp(4))
+        setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_XS_DP))
         setOnCheckedChangeListener { _, checked ->
             autoCompressionStorage.save(autoCompressionStorage.load().copy(enabled = checked))
         }
@@ -564,24 +564,24 @@ internal fun ChatActivity.showContextUsageDetails() {
     }
     val contextCard = glassCard {
         addView(statRow("Заполнение контекста", percent?.let { "$it%" } ?: "не измерено"))
-        addView(fillBar, LinearLayout.LayoutParams(-1, dp(6)).apply { topMargin = dp(8) })
+        addView(fillBar, LinearLayout.LayoutParams(-1, dp(6)).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) })
         addView(TextView(activity).apply {
             text = ContextBudgetPolicy.detailsText(usage)
             textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_EM)
-            setLineSpacing(dp(2).toFloat(), 1f)
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+            setLineSpacing(dp(2).toFloat(), 1f) // оптическая компенсация
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_MD_DP) })
         addView(View(activity).apply { setBackgroundColor(MarsTheme.BORDER_MUTED) },
-            LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(10) })
+            LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(MarsTheme.SPACE_MD_DP); bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
         addView(statRow("Расход и стоимость", usageView.text ?: SessionUsagePolicy.UNAVAILABLE_DETAILS))
         addView(TextView(activity).apply {
             text = SessionUsagePolicy.detailsText(sessionUsage)
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
-            setLineSpacing(dp(1).toFloat(), 1f)
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
-        addView(focusInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-        addView(autoBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            setLineSpacing(dp(1).toFloat(), 1f) // оптическая компенсация
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) })
+        addView(focusInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_MD_DP) })
+        addView(autoBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) })
     }
 
     // --- Раздел 2: параметры сессии и модели ---------------------------------------------
@@ -625,7 +625,7 @@ internal fun ChatActivity.showContextUsageDetails() {
         setTextColor(MarsTheme.TEXT_EM)
         isChecked = isVoiceOutputReady() && voiceOutput.autoSpeakEnabled
         buttonTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
-        setPadding(0, dp(4), 0, dp(4))
+        setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_XS_DP))
         setOnCheckedChangeListener { _, checked ->
             // Переключение — явное действие пользователя (режим persisted); лишний
             // toggle при программной установке isChecked гасим сравнением состояний.
@@ -654,22 +654,22 @@ internal fun ChatActivity.showContextUsageDetails() {
                 compressBtn,
                 MarsDialog.quietButton(activity, "Закрыть") { closeWindow() },
             ),
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_MD_DP) },
         )
 
         root.addView(sectionTitle("ПАРАМЕТРЫ СЕССИИ И МОДЕЛИ"))
         listOf(modelRow, reasoningRow, workspaceRow, toolsetsRow, quotaRow).forEachIndexed { index, row ->
-            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = dp(8) })
+            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = dp(MarsTheme.SPACE_SM_DP) })
         }
 
         root.addView(sectionTitle("РЕЖИМ ЧАТА, ПОИСК И ОЗВУЧКА"))
         listOf(activityModeRow, searchRow, speakRow).forEachIndexed { index, row ->
-            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = dp(8) })
+            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { if (index > 0) topMargin = dp(MarsTheme.SPACE_SM_DP) })
         }
-        root.addView(autoSpeakBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        root.addView(autoSpeakBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) })
         root.addView(
             MarsDialog.quietButton(activity, "Закрыть окно") { closeWindow() },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_MD_DP) },
         )
         emptyList()
     }

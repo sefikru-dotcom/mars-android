@@ -561,17 +561,17 @@ class ChatSessionsActivity : ComponentActivity() {
                     offline = networkPolicy.state == NetworkState.OFFLINE,
                 )
                 setTextColor(MarsTheme.TEXT_MUTED)
-                setPadding(0, dp(14), 0, dp(14))
+                setPadding(0, dp(MarsTheme.SPACE_LG_DP), 0, dp(MarsTheme.SPACE_LG_DP))
                 gravity = Gravity.CENTER
             })
             return
         }
         // dp() и текущее время — ОДИН раз на рендер, а не на каждую строку:
         // density-пересчёт и часы в цикле строк это чистая потеря на длинном списке.
-        val dp4 = dp(4)
-        val dp2 = dp(2)
-        val dp6 = dp(6)
-        val dp8 = dp(8)
+        val dp4 = dp(MarsTheme.SPACE_XS_DP)
+        val dp2 = dp(2) // оптическая компенсация
+        val dp6 = dp(MarsTheme.SPACE_SM_DP)
+        val dp8 = dp(MarsTheme.SPACE_SM_DP)
         val dp32 = dp(32)
         val dp40 = dp(40)
         val nowMillis = System.currentTimeMillis()
@@ -588,7 +588,7 @@ class ChatSessionsActivity : ComponentActivity() {
                 } else {
                     MarsTheme.card(this@ChatSessionsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
                 }
-                setPadding(dp(12 + node.depth * 16), dp8, dp8, dp8)
+                setPadding(dp(MarsTheme.SPACE_MD_DP + node.depth * 16), dp8, dp8, dp8)
                 isClickable = true
                 isFocusable = true
             }
@@ -772,7 +772,7 @@ class ChatSessionsActivity : ComponentActivity() {
                 text = SessionSearchPolicy.sectionLabel(serverOnly.size)
                 textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
-                setPadding(dp(4), dp(10), dp(4), dp(4))
+                setPadding(dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_XS_DP))
             })
             serverOnly.forEach { session -> sessionList.addView(remoteCard(session)) }
         }
@@ -793,7 +793,7 @@ class ChatSessionsActivity : ComponentActivity() {
                 radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = MarsTheme.BORDER_SUBTLE
             )
-            setPadding(dp(12), dp(8), dp(8), dp(8))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP))
             isClickable = true
             isFocusable = true
             setOnClickListener { openSession(session.id) }
@@ -811,7 +811,7 @@ class ChatSessionsActivity : ComponentActivity() {
                 textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 isSingleLine = true
-                setPadding(dp(4), 0, dp(40), 0)
+                setPadding(dp(MarsTheme.SPACE_XS_DP), 0, dp(40), 0)
             })
         }
         val meta = SessionMetaPolicy.metaLine(
@@ -825,7 +825,7 @@ class ChatSessionsActivity : ComponentActivity() {
                 textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 isSingleLine = true
-                setPadding(dp(4), 0, dp(40), dp(2))
+                setPadding(dp(MarsTheme.SPACE_XS_DP), 0, dp(40), dp(2)) // dp(2) — оптическая компенсация
             })
         }
         return card
@@ -1140,11 +1140,11 @@ class ChatSessionsActivity : ComponentActivity() {
             root.addView(MarsDialog.header(this, "Публичная ссылка", null))
             root.addView(
                 MarsDialog.paragraph(this, url),
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) },
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_MD_DP) },
             )
             root.addView(
                 MarsDialog.paragraph(this, SessionSharePolicy.dialogMessage(link)),
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) },
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) },
             )
             root.addView(MarsDialog.buttonRow(this, MarsDialog.primaryButton(this, "Скопировать") {
                 copyToClipboard(url)
@@ -1159,7 +1159,7 @@ class ChatSessionsActivity : ComponentActivity() {
                     },
                     MarsDialog.quietButton(this, "Закрыть") { menuDialog?.dismiss() },
                 ),
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) },
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) },
             )
             emptyList()
         }.also { menuDialog = it }
@@ -1272,7 +1272,7 @@ class ChatSessionsActivity : ComponentActivity() {
         MarsDialog.show(this) { root ->
             root.addView(MarsDialog.header(this, "Переименовать диалог", null))
             val nameInput = MarsDialog.textField(this, initial = session.title.orEmpty())
-            root.addView(nameInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+            root.addView(nameInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_MD_DP) })
             root.addView(MarsDialog.buttonRow(this, MarsDialog.primaryButton(this, "Сохранить") {
                 val title = nameInput.text.toString().trim()
                 if (title.isNotBlank()) {
@@ -1294,7 +1294,7 @@ class ChatSessionsActivity : ComponentActivity() {
                     this,
                     MarsDialog.quietButton(this, "Отмена") { menuDialog?.dismiss() },
                 ),
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) },
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) },
             )
             emptyList()
         }.also { menuDialog = it }
@@ -1346,7 +1346,7 @@ class ChatSessionsActivity : ComponentActivity() {
 
         val header = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(2), 0, dp(8))
+            setPadding(0, dp(2), 0, dp(MarsTheme.SPACE_SM_DP)) // dp(2) — оптическая компенсация
         }
         val menuBtn = MarsTheme.circleIconButton(
             this,
@@ -1367,7 +1367,7 @@ class ChatSessionsActivity : ComponentActivity() {
             textSize = MarsTheme.TEXT_TITLE_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) })
         // Импорт диалога из JSON (O5): системный пикер файла, дальше — /api/session/import.
         val importBtn = MarsTheme.circleIconButton(
             this,
@@ -1382,7 +1382,8 @@ class ChatSessionsActivity : ComponentActivity() {
             }
         }
         header.addView(importBtn, LinearLayout.LayoutParams(
-            dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)).apply { marginEnd = dp(2) })
+            dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)
+        ).apply { marginEnd = dp(2) }) // dp(2) — оптическая компенсация
         val newChatBtn = MarsTheme.circleIconButton(
             this,
             R.drawable.ic_edit,
@@ -1402,12 +1403,12 @@ class ChatSessionsActivity : ComponentActivity() {
         offlineBanner = TextView(this).apply {
             textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT)
-            setPadding(dp(12), dp(7), dp(12), dp(7))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
             visibility = View.GONE
             // Доступность: смену сетевого статуса TalkBack озвучивает сам (polite).
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        root.addView(offlineBanner, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        root.addView(offlineBanner, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) })
 
         // Полоса музыки: то же состояние, что в чате и на хабе (один расчёт — MiniPlayerPresenter).
         miniBar = MusicMiniBarView(
@@ -1437,14 +1438,14 @@ class ChatSessionsActivity : ComponentActivity() {
             },
             onListenHere = { MusicSession.requestTransferHere() },
         )
-        root.addView(miniBar.root, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        root.addView(miniBar.root, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) })
 
         // Поиск по диалогам (title/preview — семантика фильтра прежней шторки).
         val searchBox = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.card(this@ChatSessionsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
-            setPadding(dp(10), 0, dp(10), 0)
+            setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_MD_DP), 0)
             // Поле поиска — интерактивная цель: измеренная высота была 38.5 dp.
             minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
         }
@@ -1458,7 +1459,7 @@ class ChatSessionsActivity : ComponentActivity() {
             setHintTextColor(MarsTheme.TEXT_MUTED)
             textSize = MarsTheme.TEXT_BODY_SP
             background = null
-            setPadding(dp(8), dp(10), dp(8), dp(10))
+            setPadding(dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP))
             isSingleLine = true
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -1475,7 +1476,7 @@ class ChatSessionsActivity : ComponentActivity() {
             })
         }
         searchBox.addView(filterInput, LinearLayout.LayoutParams(0, dp(MarsTheme.TOUCH_TARGET_DP), 1f))
-        root.addView(searchBox, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        root.addView(searchBox, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) })
 
         sessionList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val listScroll = ScrollView(this).apply {

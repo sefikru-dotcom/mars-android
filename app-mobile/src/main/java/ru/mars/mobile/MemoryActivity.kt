@@ -82,12 +82,12 @@ class MemoryActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         copyBtn = MarsTheme.circleIconButton(this, R.drawable.ic_copy, "Копировать секцию", bg = MarsTheme.SURFACE, iconTint = MarsTheme.TEXT)
             .apply { setOnClickListener { copyCurrentSection() } }
-        controlsRow.addView(copyBtn, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(8) })
+        controlsRow.addView(copyBtn, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
         // Правка секции — та же скромная круглая иконка, что copy: минимализм без крупных кнопок.
         editBtn = MarsTheme.circleIconButton(this, R.drawable.ic_edit, "Править секцию", bg = MarsTheme.SURFACE, iconTint = MarsTheme.TEXT)
             .apply { setOnClickListener { openEditor() } }
-        controlsRow.addView(editBtn, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(8) })
-        scaffold.content.addView(controlsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        controlsRow.addView(editBtn, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
+        scaffold.content.addView(controlsRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
 
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scaffold.content.addView(
@@ -121,7 +121,7 @@ class MemoryActivity : ComponentActivity() {
                 }
             }
             chipsRow.addView(chip, LinearLayout.LayoutParams(-2, -2).apply {
-                if (index > 0) marginStart = dp(8)
+                if (index > 0) marginStart = dp(MarsTheme.SPACE_SM_DP)
             })
         }
     }
@@ -249,8 +249,8 @@ class MemoryActivity : ComponentActivity() {
                         movementMethod = LinkMovementMethod.getInstance()
                         setTextColor(MarsTheme.TEXT)
                         textSize = MarsTheme.TEXT_BODY_SP
-                        setPadding(0, dp(2), 0, dp(2))
-                        setLineSpacing(dp(2).toFloat(), 1f)
+                        setPadding(0, dp(2), 0, dp(2)) // dp(2) — оптическая компенсация
+                        setLineSpacing(dp(2).toFloat(), 1f) // dp(2) — оптическая компенсация
                     }
                     val ssb = SpannableStringBuilder()
                     // См. ChatMarkdownRenderer: цитата кладётся обёрткой (бар + текст),
@@ -266,7 +266,7 @@ class MemoryActivity : ComponentActivity() {
                             }
                             tv.setTypeface(null, Typeface.BOLD)
                             tv.setTextColor(MarsTheme.TEXT_STRONG)
-                            tv.setPadding(0, dp(10), 0, dp(4))
+                            tv.setPadding(0, dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_XS_DP))
                             appendInlineSpans(ssb, line.spans)
                         }
                         is RichLine.Bullet -> {
@@ -274,7 +274,7 @@ class MemoryActivity : ComponentActivity() {
                             val bulletStart = ssb.length
                             appendInlineSpans(ssb, line.spans)
                             ssb.setSpan(
-                                BulletSpan(dp(10), MarsTheme.TEXT_MUTED),
+                                BulletSpan(dp(MarsTheme.SPACE_MD_DP), MarsTheme.TEXT_MUTED),
                                 bulletStart,
                                 ssb.length,
                                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -300,7 +300,7 @@ class MemoryActivity : ComponentActivity() {
                             }
                             tv.setTypeface(null, Typeface.ITALIC)
                             tv.setTextColor(MarsTheme.TEXT_EM)
-                            tv.setPadding(dp(10), dp(3), dp(8), dp(3))
+                            tv.setPadding(dp(MarsTheme.SPACE_MD_DP), dp(3), dp(MarsTheme.SPACE_SM_DP), dp(3)) // dp(3) — оптическая компенсация
                             quoteLine = true
                         }
                         is RichLine.TaskItem -> {
@@ -329,10 +329,10 @@ class MemoryActivity : ComponentActivity() {
                                 View(this@MemoryActivity).apply { setBackgroundColor(MarsTheme.DIVIDER) },
                                 LinearLayout.LayoutParams(
                                     LinearLayout.LayoutParams.MATCH_PARENT,
-                                    dp(1)
+                                    dp(1) // толщина разделителя-линии, не ритм
                                 ).apply {
-                                    topMargin = dp(8)
-                                    bottomMargin = dp(8)
+                                    topMargin = dp(MarsTheme.SPACE_SM_DP)
+                                    bottomMargin = dp(MarsTheme.SPACE_SM_DP)
                                 }
                             )
                         }
@@ -344,7 +344,7 @@ class MemoryActivity : ComponentActivity() {
                             orientation = LinearLayout.HORIZONTAL
                             addView(
                                 View(this@MemoryActivity).apply { setBackgroundColor(MarsTheme.QUOTE_BAR) },
-                                LinearLayout.LayoutParams(dp(3), LinearLayout.LayoutParams.MATCH_PARENT)
+                                LinearLayout.LayoutParams(dp(3), LinearLayout.LayoutParams.MATCH_PARENT) // dp(3) — ширина quote-bar, sizeDp
                             )
                             addView(tv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                         }
@@ -356,7 +356,7 @@ class MemoryActivity : ComponentActivity() {
                 is ContentBlock.Code -> {
                     val box = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
-                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
                         background = MarsTheme.card(this@MemoryActivity, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.CODE_BORDER)
                     }
                     if (block.language.isNotBlank()) {
@@ -365,7 +365,7 @@ class MemoryActivity : ComponentActivity() {
                             textSize = MarsTheme.TEXT_CAPTION_SP
                             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
                             setTextColor(MarsTheme.ACCENT_TEXT)
-                            setPadding(0, 0, 0, dp(4))
+                            setPadding(0, 0, 0, dp(MarsTheme.SPACE_XS_DP))
                         })
                     }
                     box.addView(HorizontalScrollView(this).apply {
@@ -379,15 +379,15 @@ class MemoryActivity : ComponentActivity() {
                         })
                     })
                     parent.addView(box, LinearLayout.LayoutParams(-1, -2).apply {
-                        topMargin = dp(6)
-                        bottomMargin = dp(6)
+                        topMargin = dp(6) // оптическая компенсация
+                        bottomMargin = dp(6) // оптическая компенсация
                     })
                 }
                 is ContentBlock.Table -> {
                     val card = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         background = MarsTheme.card(this@MemoryActivity, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP)
-                        setPadding(dp(2), dp(2), dp(2), dp(2))
+                        setPadding(dp(2), dp(2), dp(2), dp(2)) // dp(2) — оптическая компенсация
                     }
                     val table = TableLayout(this)
                     fun buildRow(cells: List<List<InlineSpan>>, headerRow: Boolean) = TableRow(this).apply {
@@ -396,8 +396,8 @@ class MemoryActivity : ComponentActivity() {
                             addView(TextView(this@MemoryActivity).apply {
                                 movementMethod = LinkMovementMethod.getInstance()
                                 textSize = MarsTheme.TEXT_LABEL_SP
-                                setLineSpacing(dp(2).toFloat(), 1f)
-                                setPadding(dp(12), dp(8), dp(12), dp(8))
+                                setLineSpacing(dp(2).toFloat(), 1f) // dp(2) — оптическая компенсация
+                                setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
                                 if (headerRow) {
                                     setTextColor(MarsTheme.TEXT_STRONG)
                                     setTypeface(null, Typeface.BOLD)
@@ -414,8 +414,8 @@ class MemoryActivity : ComponentActivity() {
                     block.rows.forEach { row -> table.addView(buildRow(row, headerRow = false)) }
                     card.addView(HorizontalScrollView(this).apply { addView(table) })
                     parent.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
-                        topMargin = dp(6)
-                        bottomMargin = dp(6)
+                        topMargin = dp(6) // оптическая компенсация
+                        bottomMargin = dp(6) // оптическая компенсация
                     })
                 }
             }

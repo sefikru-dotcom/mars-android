@@ -167,7 +167,7 @@ internal class LocalChatComposerBar(
             isFocusable = true
             // Тап-цель не меньше 32dp: сама полоса 4dp, палец на телефоне крупнее.
             minimumHeight = dp(32)
-            setPadding(0, 0, 0, dp(4))
+            setPadding(0, 0, 0, dp(MarsTheme.SPACE_XS_DP))
             // Тап по всей строке, а не только по полосе: она слишком тонкая для пальца.
             setOnClickListener { openContext() }
         }
@@ -176,8 +176,8 @@ internal class LocalChatComposerBar(
         contextRow.addView(
             bar,
             LinearLayout.LayoutParams(0, dp(ContextFillBarView.BAR_HEIGHT_DP), 1f).apply {
-                marginStart = dp(8)
-                marginEnd = dp(8)
+                marginStart = dp(MarsTheme.SPACE_SM_DP)
+                marginEnd = dp(MarsTheme.SPACE_SM_DP)
             },
         )
         contextRow.addView(percentLabel, LinearLayout.LayoutParams(-2, -2))
@@ -239,7 +239,7 @@ internal class LocalChatComposerBar(
             // Подложки нет: поле лежит прямо в стеклянной капсуле, а симметричные отступы
             // 10/8 держат символы и курсор дальше внутреннего контура скругления капсулы.
             background = null
-            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
             // Текст прижат к верхнему левому углу: капсула растёт вниз, а не «центрирует»
             // первую строку по мере набора.
             gravity = Gravity.TOP or Gravity.START
@@ -275,7 +275,7 @@ internal class LocalChatComposerBar(
             background = MarsTheme.composerCapsule(context)
             // Отступы капсулы 14/10/14/8: скругление — полный овал, поэтому и поле, и
             // нижняя панель стоят внутри ровной зоны, не наезжая на борта.
-            setPadding(dp(14), dp(10), dp(14), dp(8))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP))
         }
         capsule.addView(input, LinearLayout.LayoutParams(-1, -2))
 
@@ -319,7 +319,7 @@ internal class LocalChatComposerBar(
                 MarsTheme.GLASS_CHIP,
                 strokeColor = MarsTheme.BORDER_SUBTLE,
             )
-            setPadding(dp(8), dp(4), dp(10), dp(4))
+            setPadding(dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP))
             minimumHeight = dp(28)
             isClickable = true
             isFocusable = true
@@ -507,7 +507,7 @@ internal class LocalChatComposerBar(
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), 0, dp(12), 0)
+            setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_MD_DP), 0)
             background = MarsTheme.pill(
                 context,
                 MarsTheme.GLASS_CHIP,
@@ -545,7 +545,7 @@ internal class LocalChatComposerBar(
             ellipsize = TextUtils.TruncateAt.END
             // Длинное имя файла не должно съедать всю ширину: 60% экрана — предел чипа.
             maxWidth = (context.resources.displayMetrics.widthPixels * 0.6f).toInt()
-            setPadding(dp(10), 0, dp(8), 0)
+            setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.pill(
                 context,

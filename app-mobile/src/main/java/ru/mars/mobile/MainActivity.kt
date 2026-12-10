@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
         setContentView(buildView())
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(ROOT_ID)) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            view.setPadding(dp(24), bars.top + dp(32), dp(24), bars.bottom + dp(24))
+            view.setPadding(dp(MarsTheme.SPACE_XL_DP), bars.top + dp(32), dp(MarsTheme.SPACE_XL_DP), bars.bottom + dp(MarsTheme.SPACE_XL_DP))
             insets
         }
         // Forced re-authentication from ChatActivity (server rejected the stored credential):
@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
             // Поля ставим сразу: insets-листенер ниже может не сработать, и тогда
             // экран входа остаётся вовсе без отступов (то же было в HomeActivity
             // и SectionScaffold).
-            setPadding(dp(MarsTheme.GUTTER_DP), dp(32), dp(MarsTheme.GUTTER_DP), dp(24))
+            setPadding(dp(MarsTheme.GUTTER_DP), dp(32), dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_XL_DP))
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
 
         val logoIcon = ImageView(this).apply {
             setImageDrawable(ContextCompat.getDrawable(this@MainActivity, R.drawable.mars_planet))
-            setPadding(0, dp(48), 0, dp(16))
+            setPadding(0, dp(48), 0, dp(MarsTheme.SPACE_LG_DP))
         }
         content.addView(logoIcon, LinearLayout.LayoutParams(dp(72), dp(136)))
 
@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             letterSpacing = 0.15f
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(6))
+            setPadding(0, 0, 0, dp(MarsTheme.SPACE_SM_DP))
         }
         content.addView(logoText)
 
@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
         val inputContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = MarsTheme.card(this@MainActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
-            setPadding(dp(16), dp(6), dp(16), dp(6))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP))
         }
 
         passwordInput = EditText(this).apply {
@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
             textSize = MarsTheme.TEXT_TITLE_SP
             gravity = Gravity.CENTER
             background = null
-            setPadding(dp(8), dp(14), dp(8), dp(14))
+            setPadding(dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_LG_DP))
             imeOptions = EditorInfo.IME_ACTION_GO
             setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
             textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER
-            setPadding(0, dp(24), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_XL_DP), 0, 0)
         }
         content.addView(statusText)
 

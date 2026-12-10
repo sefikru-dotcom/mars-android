@@ -29,7 +29,7 @@ internal fun MusicActivity.renderQueue() {
             text = "Очередь воспроизведения пуста"
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER
-            setPadding(0, dp(32), 0, dp(32))
+            setPadding(0, dp(32), 0, dp(32)) // визуальный ритм пустого состояния, не сетка
         })
         return
     }
@@ -37,7 +37,7 @@ internal fun MusicActivity.renderQueue() {
     // Header: queue size + clear action
     val headerRow = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(4), 0, dp(4), dp(10))
+        setPadding(dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP))
     }
     headerRow.addView(TextView(this).apply {
         text = "В очереди: ${queue.size}"
@@ -50,7 +50,7 @@ internal fun MusicActivity.renderQueue() {
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(14), dp(8), dp(14), dp(8))
+        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP))
         background = MarsTheme.button(this@renderQueue, MarsTheme.ACCENT_BG, 10, MarsTheme.ACCENT)
         isClickable = true
         isFocusable = true
@@ -67,7 +67,7 @@ internal fun MusicActivity.renderQueue() {
         val active = i == activeIndex
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(8), dp(8), dp(8))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP))
             background = MarsTheme.card(
                 this@renderQueue,
                 if (active) MarsTheme.ACCENT_BG else MarsTheme.SURFACE,
@@ -88,7 +88,7 @@ internal fun MusicActivity.renderQueue() {
 
         val trackInfo = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, dp(8), 0)
+            setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
         }
         trackInfo.addView(TextView(this).apply {
             text = t.title
@@ -135,8 +135,8 @@ internal fun MusicActivity.renderQueue() {
                 renderQueue()
             }
         }
-        row.addView(removeBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+        row.addView(removeBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) }) // оптическая компенсация: плотный ряд иконок очереди
 
-        results.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+        results.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }) // оптическая компенсация: плотные строки очереди
     }
 }
