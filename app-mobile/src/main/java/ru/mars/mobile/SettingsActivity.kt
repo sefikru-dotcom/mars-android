@@ -342,6 +342,8 @@ class SettingsActivity : ComponentActivity() {
             dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
         isClickable = true
         isFocusable = true
+        // Строка нажимается целиком: 43.8 dp по высоте были ниже порога 48.
+        minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
         // Отклик обязателен: строка нажимается, и без волны она читается
         // как «ключ-значение» — пользователь не понимает, что это переход.
         background = MarsTheme.button(this@SettingsActivity, Color.TRANSPARENT,
@@ -396,6 +398,8 @@ class SettingsActivity : ComponentActivity() {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(12), dp(10), dp(12), dp(10))
         isClickable = true
+        // Строка целиком нажимается — 27 dp по высоте были ниже порога 48.
+        minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
         isFocusable = true
         contentDescription = "$label. $hint"
 
@@ -417,6 +421,10 @@ class SettingsActivity : ComponentActivity() {
 
         val toggle = Switch(this@SettingsActivity).apply {
             isChecked = checked
+            // Платформенный Switch рисует дорожку 27 dp и сам по себе кликабелен:
+            // отдельная цель меньше порога. Поднимаем высоту вида до 48 dp —
+            // и зона нажатия, и видимая рамка совпадают с остальными строками.
+            minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
             // Подписи на дорожке не показываем, но задаём явно: null в textOn/textOff —
             // ровно тот вход, на котором onMeasure платформенного Switch пытался бы
             // построить StaticLayout от null. Пустые строки + showText = false закрывают путь.
