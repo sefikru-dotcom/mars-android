@@ -39,7 +39,7 @@ internal fun MusicActivity.buildRemoteChip(onListenHere: () -> Unit): View {
     }
     chip.addView(TextView(this).apply {
         text = label
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.DEFAULT_BOLD
         isSingleLine = true
@@ -47,7 +47,7 @@ internal fun MusicActivity.buildRemoteChip(onListenHere: () -> Unit): View {
     }, LinearLayout.LayoutParams(0, -2, 1f))
     chip.addView(TextView(this).apply {
         text = "Слушать здесь"
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER

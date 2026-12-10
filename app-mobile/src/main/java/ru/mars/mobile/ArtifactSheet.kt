@@ -140,7 +140,7 @@ internal object ArtifactSheet {
         return TextView(context).apply {
             this.text = ArtifactPolicy.linesLabel(lines) + suffix
             setTextColor(MarsTheme.TEXT_MUTED)
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             maxLines = 1
         }
     }

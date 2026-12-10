@@ -41,12 +41,12 @@ internal fun MusicActivity.renderQueue() {
     }
     headerRow.addView(TextView(this).apply {
         text = "В очереди: ${queue.size}"
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
     }, LinearLayout.LayoutParams(0, -2, 1f))
     val clearQueueBtn = TextView(this).apply {
         text = "Очистить очередь"
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
@@ -92,7 +92,7 @@ internal fun MusicActivity.renderQueue() {
         }
         trackInfo.addView(TextView(this).apply {
             text = t.title
-            textSize = 15f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(if (active) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_STRONG)
             typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             isSingleLine = true
@@ -100,7 +100,7 @@ internal fun MusicActivity.renderQueue() {
         })
         trackInfo.addView(TextView(this).apply {
             text = if (active && MarsMusicPlayer.isPlaying) "Сейчас играет · ${t.artist}" else "${t.artist} · ${t.duration}"
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END

@@ -483,7 +483,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         }
         row.addView(TextView(this).apply {
             text = title
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true
@@ -492,7 +492,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         if (action != null && onAction != null) {
             row.addView(TextView(this).apply {
                 text = action
-                textSize = 13f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER

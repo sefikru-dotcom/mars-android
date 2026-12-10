@@ -77,7 +77,7 @@ internal fun MusicActivity.albumCard(album: MusicAlbumSummary, onClick: () -> Un
     }
     info.addView(TextView(this).apply {
         text = album.title
-        textSize = 14f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -86,7 +86,7 @@ internal fun MusicActivity.albumCard(album: MusicAlbumSummary, onClick: () -> Un
     if (subtitle.isNotEmpty()) {
         info.addView(TextView(this).apply {
             text = subtitle
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -127,27 +127,27 @@ internal fun MusicActivity.openAlbumDialog(rawBrowseId: String) {
         visibility = View.GONE
     }
     val titleView = TextView(this).apply {
-        textSize = 17f
+        textSize = MarsTheme.TEXT_TITLE_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         maxLines = 2
         ellipsize = android.text.TextUtils.TruncateAt.END
     }
     val artistView = TextView(this).apply {
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(0, dp(2), 0, 0)
         visibility = View.GONE
     }
     val metaView = TextView(this).apply {
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(0, dp(2), 0, 0)
         visibility = View.GONE
     }
     val statusView = TextView(this).apply {
         text = MusicAlbumPolicy.LOADING_ALBUM
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(0, dp(12), 0, dp(10))
     }

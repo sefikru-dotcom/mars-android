@@ -47,7 +47,7 @@ internal fun MusicActivity.buildView(): View {
     // without moving focus to the line — parity with SectionStateViews and the
     // TV section status views.
     statusText = TextView(this).apply {
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(dp(4), 0, dp(4), dp(8))
         isSingleLine = true
@@ -147,7 +147,7 @@ internal fun MusicActivity.buildHeader(): View {
 
 internal fun MusicActivity.tabButton(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
     text = label
-    textSize = 13f
+    textSize = MarsTheme.TEXT_LABEL_SP
     setTextColor(MarsTheme.TEXT_MUTED)
     typeface = Typeface.DEFAULT_BOLD
     gravity = Gravity.CENTER

@@ -476,7 +476,7 @@ internal fun ChatActivity.showContextUsageDetails() {
             }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(TextView(activity).apply {
                 text = value
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
@@ -524,7 +524,7 @@ internal fun ChatActivity.showContextUsageDetails() {
     fun sectionTitle(title: String): View =
         TextView(activity).apply {
             text = title
-            textSize = 10f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             letterSpacing = 0.08f
@@ -567,7 +567,7 @@ internal fun ChatActivity.showContextUsageDetails() {
         addView(fillBar, LinearLayout.LayoutParams(-1, dp(6)).apply { topMargin = dp(8) })
         addView(TextView(activity).apply {
             text = ContextBudgetPolicy.detailsText(usage)
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_EM)
             setLineSpacing(dp(2).toFloat(), 1f)
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })

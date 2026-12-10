@@ -134,7 +134,7 @@ object ChatMessageCardRenderer {
         val label = TextView(context).apply {
             text = if (isUser) "Вы" else "Марс"
             setTextColor(if (isUser) MarsTheme.TEXT_MUTED else MarsTheme.TEXT_STRONG)
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             typeface = Typeface.DEFAULT_BOLD
         }
         labelRow.addView(label)
@@ -193,7 +193,7 @@ object ChatMessageCardRenderer {
             labelRow.addView(
                 TextView(context).apply {
                     text = clock
-                    textSize = 11f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setTextColor(MarsTheme.TEXT_EM)
                     isSingleLine = true
                     maxLines = 1
@@ -218,7 +218,7 @@ object ChatMessageCardRenderer {
             card.addView(TextView(context).apply {
                 text = message.attachments.joinToString("\n") { "[Файл: $it]" }
                 setTextColor(MarsTheme.TEXT_MUTED)
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setPadding(0, dp(4), 0, 0)
             })
         }
@@ -240,7 +240,7 @@ object ChatMessageCardRenderer {
             }
             val copyBtn = Button(context).apply {
                 text = "Копировать"
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 background = null
                 setPadding(0, 0, 0, 0)
@@ -257,7 +257,7 @@ object ChatMessageCardRenderer {
             // одним тапом: раньше о ней знал только тот, кто открывал шторку.
             val replyBtn = Button(context).apply {
                 text = "Ответить"
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 background = null
                 isAllCaps = false
@@ -338,7 +338,7 @@ object ChatMessageCardRenderer {
 
                 val chipTitle = TextView(context).apply {
                     text = thinkingView.chipLabel
-                    textSize = 12f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(thinkingView.chipColor)
                 }
@@ -369,7 +369,7 @@ object ChatMessageCardRenderer {
 
                     val copyBtn = Button(context).apply {
                         text = thinkingView.copyLabel
-                        textSize = 11f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         setTextColor(MarsTheme.TEXT_MUTED)
                         background = null
                         isAllCaps = false
@@ -488,7 +488,7 @@ object ChatMessageCardRenderer {
             if (!toolView.expanded && toolView.detailLabel != null) {
                 toolBox.addView(TextView(context).apply {
                     text = toolView.detailLabel
-                    textSize = 11f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     typeface = Typeface.MONOSPACE
                     setTextColor(MarsTheme.TEXT_MUTED)
                     isSingleLine = true
@@ -509,7 +509,7 @@ object ChatMessageCardRenderer {
                     val argsScroll = HorizontalScrollView(context).apply {
                         addView(TextView(context).apply {
                             text = section.visibleText
-                            textSize = 11f
+                            textSize = MarsTheme.TEXT_CAPTION_SP
                             typeface = Typeface.MONOSPACE
                             setTextColor(MarsTheme.TEXT)
                             setTextIsSelectable(true)
@@ -531,7 +531,7 @@ object ChatMessageCardRenderer {
                     val resScroll = HorizontalScrollView(context).apply {
                         addView(TextView(context).apply {
                             text = section.visibleText
-                            textSize = 11f
+                            textSize = MarsTheme.TEXT_CAPTION_SP
                             typeface = Typeface.MONOSPACE
                             setTextColor(MarsTheme.TEXT)
                             setTextIsSelectable(true)
@@ -603,7 +603,7 @@ object ChatMessageCardRenderer {
                     if (details.isNotEmpty()) {
                         rowLine.addView(TextView(context).apply {
                             text = details.joinToString(" · ")
-                            textSize = 10f
+                            textSize = MarsTheme.TEXT_CAPTION_SP
                             setTextColor(if (row.failureReason != null) MarsGradients.Status.ERROR.badge.text else MarsTheme.TEXT_MUTED)
                             setPadding(0, dp(1), 0, 0)
                         })

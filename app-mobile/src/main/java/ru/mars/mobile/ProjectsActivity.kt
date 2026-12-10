@@ -176,14 +176,14 @@ class ProjectsActivity : ComponentActivity() {
                 gravity = Gravity.CENTER
                 addView(TextView(this@ProjectsActivity).apply {
                     text = tab.label
-                    textSize = 14f
+                    textSize = MarsTheme.TEXT_BODY_SP
                     typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                     setTextColor(if (selected) MarsTheme.TEXT_STRONG else MarsTheme.TEXT_MUTED)
                 })
                 if (badge > 0) {
                     addView(TextView(this@ProjectsActivity).apply {
                         text = badge.toString()
-                        textSize = 11f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         typeface = Typeface.DEFAULT_BOLD
                         gravity = Gravity.CENTER
                         setTextColor(MarsTheme.STATUS_ERROR)

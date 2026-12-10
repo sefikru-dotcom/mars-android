@@ -70,13 +70,13 @@ private fun MusicActivity.flowHeader(items: List<MusicTrack>): View {
     }
     card.addView(TextView(this).apply {
         text = "Волна"
-        textSize = 17f
+        textSize = MarsTheme.TEXT_TITLE_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
     })
     card.addView(TextView(this).apply {
         text = "Персональный поток Марса · ${items.size} треков"
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(0, dp(2), 0, dp(12))
     })
@@ -100,7 +100,7 @@ private fun MusicActivity.flowHeader(items: List<MusicTrack>): View {
     }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) })
     playFlowBtn.addView(TextView(this).apply {
         text = "Включить поток"
-        textSize = 14f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
     })

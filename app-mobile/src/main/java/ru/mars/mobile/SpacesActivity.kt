@@ -151,7 +151,7 @@ class SpacesActivity : ComponentActivity() {
      */
     private fun summaryLine(text: String): TextView = TextView(this).apply {
         this.text = text
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
@@ -194,7 +194,7 @@ class SpacesActivity : ComponentActivity() {
         header.addView(
             TextView(this).apply {
                 text = row.title
-                textSize = 15f
+                textSize = MarsTheme.TEXT_BODY_SP
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(if (row.isActive) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_STRONG)
                 maxLines = 1
@@ -209,7 +209,7 @@ class SpacesActivity : ComponentActivity() {
         card.addView(
             TextView(this).apply {
                 text = row.subtitle
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -221,7 +221,7 @@ class SpacesActivity : ComponentActivity() {
 
     private fun badge(label: String, accent: Boolean): TextView = TextView(this).apply {
         text = label
-        textSize = 10f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(if (accent) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
         setPadding(dp(8), dp(3), dp(8), dp(3))

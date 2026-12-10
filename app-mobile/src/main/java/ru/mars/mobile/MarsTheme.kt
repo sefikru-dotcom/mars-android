@@ -213,6 +213,8 @@ object MarsTheme {
     const val TEXT_TITLE_SP = 17f
     const val TEXT_HEADLINE_SP = 22f
     const val TEXT_DISPLAY_SP = 28f
+    /** Единственный дисплейный акцент крупнее заголовка: счётчик-герой. */
+    const val TEXT_HERO_SP = 34f
 
     /** Радиусы: чип, карточка, крупная панель, «пилюля». */
     const val RADIUS_CHIP_DP = 8
@@ -428,7 +430,7 @@ object MarsTheme {
     }
 
     /** Rounded card with subtle border */
-    fun card(context: Context, bg: Int, radiusDp: Int = 14, strokeColor: Int = BORDER, strokeWidthDp: Int = 1): GradientDrawable {
+    fun card(context: Context, bg: Int, radiusDp: Int = RADIUS_CARD_DP, strokeColor: Int = BORDER, strokeWidthDp: Int = 1): GradientDrawable {
         val key = densityKey(context, KIND_CARD).copy(a = bg, b = radiusDp, c = strokeColor, d = strokeWidthDp)
         return cachedGradient(key) {
             GradientDrawable().apply {

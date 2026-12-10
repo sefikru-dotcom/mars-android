@@ -28,14 +28,14 @@ internal fun MusicActivity.onLyricsClicked() {
     if (lyricsJob?.isActive == true) return
 
     val metaView = TextView(this).apply {
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         visibility = View.GONE
         setPadding(0, 0, 0, dp(10))
     }
     val bodyView = TextView(this).apply {
         text = "Загружаем текст…"
-        textSize = 14f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setLineSpacing(dp(4).toFloat(), 1f)
         setTextIsSelectable(true)
@@ -61,7 +61,7 @@ internal fun MusicActivity.onLyricsClicked() {
         root.addView(MarsDialog.header(this, "Текст песни", null))
         root.addView(TextView(this).apply {
             text = "${track.title} — ${track.artist}"
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true

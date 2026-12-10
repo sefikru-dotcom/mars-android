@@ -577,7 +577,7 @@ internal fun ChatActivity.wakeWordIndicatorView(): TextView? {
     wakeWordIndicator?.let { return it }
     val parent = statusView.parent as? ViewGroup ?: return null
     val indicator = TextView(this).apply {
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(dp(4), 0, dp(4), dp(4))
         maxLines = 1

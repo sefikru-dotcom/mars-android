@@ -73,21 +73,21 @@ internal fun MusicActivity.historyCard(entry: HistoryEntry, nowMillis: Long): Vi
     }
     info.addView(TextView(this).apply {
         text = entry.title
-        textSize = 15f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
     })
     info.addView(TextView(this).apply {
         text = "${entry.artist} · ${entry.duration}"
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
     })
     info.addView(TextView(this).apply {
         text = MusicLibraryPolicy.playedAtLabel(entry.playedAt, nowMillis)
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END

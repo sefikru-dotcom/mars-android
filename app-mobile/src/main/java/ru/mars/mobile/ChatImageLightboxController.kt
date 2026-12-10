@@ -72,7 +72,7 @@ class ChatImageLightboxController(
         val progress = TextView(context).apply {
             text = LOADING_LABEL
             setTextColor(MarsTheme.TEXT_MUTED)
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             gravity = Gravity.CENTER
         }
         root.addView(

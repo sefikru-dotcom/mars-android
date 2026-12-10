@@ -89,7 +89,7 @@ object SectionScaffold {
             setTextColor(MarsTheme.TEXT_STRONG)
             if (compact) {
                 // Особая шапка монитора: компактный заголовок без эллипсиса.
-                textSize = 17f
+                textSize = MarsTheme.TEXT_TITLE_SP
                 setTypeface(typeface, Typeface.BOLD)
             } else {
                 textSize = MarsTheme.TEXT_HEADLINE_SP
@@ -130,7 +130,7 @@ object SectionScaffold {
 
         val statusLine = TextView(activity).apply {
             visibility = View.GONE
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setPadding(dp(12), dp(8), dp(12), dp(8))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE

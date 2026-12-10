@@ -182,7 +182,7 @@ internal object LocalChatSettingsSheet {
     /** Заголовок полочки: маленькие капс-буквы акцентом, как в шторках серверного чата. */
     private fun sectionTitle(context: Context, title: String): TextView = TextView(context).apply {
         text = title
-        textSize = 10f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         letterSpacing = 0.08f
@@ -222,7 +222,7 @@ internal object LocalChatSettingsSheet {
             addView(
                 TextView(activity).apply {
                     text = LocalContextPolicy.detailsText(content.usage, content.windowTokens)
-                    textSize = 12f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_EM)
                     setLineSpacing(dp(activity, 2).toFloat(), 1f)
                 },
@@ -303,7 +303,7 @@ internal object LocalChatSettingsSheet {
             addView(
                 TextView(context).apply {
                     text = row.value
-                    textSize = 12f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(if (row.enabled) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
@@ -316,7 +316,7 @@ internal object LocalChatSettingsSheet {
                 addView(
                     TextView(context).apply {
                         text = hint
-                        textSize = 11f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         setTextColor(MarsTheme.TEXT_MUTED)
                         maxLines = 2
                         ellipsize = TextUtils.TruncateAt.END

@@ -112,7 +112,7 @@ class TodosActivity : ComponentActivity() {
 
         // Ненавязчивый баннер кэша: бейдж возраста + отметка о сбое обновления.
         cacheBanner = TextView(this).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.STATUS_WARNING)
             background = MarsTheme.pill(this@TodosActivity, MarsTheme.SURFACE_0, strokeColor = MarsTheme.BORDER)
             setPadding(dp(10), dp(4), dp(10), dp(4))
@@ -131,7 +131,7 @@ class TodosActivity : ComponentActivity() {
         TodoFilterPolicy.CHIPS.forEach { filter ->
             val chip = Button(this).apply {
                 text = filter.label
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 isAllCaps = false
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 // Тап-цель фильтра: раньше ряд жёстко задавал 34dp высоты, и по
@@ -331,7 +331,7 @@ class TodosActivity : ComponentActivity() {
             card.addView(iconDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(10) })
 
             val textView = TextView(this).apply {
-                textSize = 14f
+                textSize = MarsTheme.TEXT_BODY_SP
                 maxLines = 3
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setLineSpacing(dp(2).toFloat(), 1f)
@@ -355,7 +355,7 @@ class TodosActivity : ComponentActivity() {
                     item.status == TodoFilterPolicy.STATUS_CANCELLED -> "Отменено"
                     else -> "Ожидает"
                 }
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(if (inProgress) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)

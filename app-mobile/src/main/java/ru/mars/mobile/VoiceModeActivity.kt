@@ -240,7 +240,7 @@ class VoiceModeActivity : Activity() {
         })
 
         hintLabel = TextView(this).apply {
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER
             maxLines = 3
@@ -251,7 +251,7 @@ class VoiceModeActivity : Activity() {
         })
 
         userLine = TextView(this).apply {
-            textSize = 16f
+            textSize = MarsTheme.TEXT_TITLE_SP
             setTextColor(MarsTheme.TEXT)
             gravity = Gravity.CENTER
             maxLines = 4
@@ -262,7 +262,7 @@ class VoiceModeActivity : Activity() {
         })
 
         assistantLine = TextView(this).apply {
-            textSize = 15f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_EM)
             gravity = Gravity.CENTER
             maxLines = 4
@@ -278,7 +278,7 @@ class VoiceModeActivity : Activity() {
 
         retryButton = pill(SECONDARY_HEIGHT_DP).apply {
             text = VoiceModePresenter.RETRY_LABEL
-            textSize = 15f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT)
             background = MarsTheme.button(this@VoiceModeActivity, MarsTheme.SURFACE_SUBTLE, 999, MarsTheme.BORDER)
             visibility = View.GONE
@@ -289,7 +289,7 @@ class VoiceModeActivity : Activity() {
         })
 
         primaryButton = pill(PRIMARY_HEIGHT_DP).apply {
-            textSize = 16f
+            textSize = MarsTheme.TEXT_TITLE_SP
             setTypeface(typeface, Typeface.BOLD)
             setOnClickListener { dispatchPrimary() }
         }
@@ -374,7 +374,7 @@ class VoiceModeActivity : Activity() {
             primaryButton.background = MarsTheme.button(this, MarsTheme.ACCENT, 999)
             primaryButton.setTextColor(MarsTheme.TEXT_STRONG)
         } else {
-            primaryButton.background = MarsTheme.card(this, MarsTheme.SURFACE_SUBTLE, 999, MarsTheme.BORDER, 1)
+            primaryButton.background = MarsTheme.card(this, MarsTheme.SURFACE_SUBTLE, MarsTheme.RADIUS_PILL_DP, MarsTheme.BORDER, 1)
             primaryButton.setTextColor(MarsTheme.TEXT_MUTED)
         }
     }

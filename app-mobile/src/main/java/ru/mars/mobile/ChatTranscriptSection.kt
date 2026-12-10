@@ -292,7 +292,7 @@ internal fun ChatActivity.cardLayoutParams(snapshot: CardSnapshot): LinearLayout
 /** Карточка-якорь «старые сообщения подрезаны» ([TranscriptCapPolicy]). */
 internal fun ChatActivity.buildTrimAnchorCard(message: ChatMessage): View = TextView(this).apply {
     text = TranscriptCapPolicy.anchorLabel(message.trimmedCount)
-    textSize = 11f
+    textSize = MarsTheme.TEXT_CAPTION_SP
     setTextColor(MarsTheme.TEXT_MUTED)
     gravity = Gravity.CENTER
     setPadding(dp(12), dp(6), dp(12), dp(6))

@@ -248,7 +248,7 @@ class MemoryActivity : ComponentActivity() {
                     val tv = TextView(this).apply {
                         movementMethod = LinkMovementMethod.getInstance()
                         setTextColor(MarsTheme.TEXT)
-                        textSize = 15f
+                        textSize = MarsTheme.TEXT_BODY_SP
                         setPadding(0, dp(2), 0, dp(2))
                         setLineSpacing(dp(2).toFloat(), 1f)
                     }
@@ -362,7 +362,7 @@ class MemoryActivity : ComponentActivity() {
                     if (block.language.isNotBlank()) {
                         box.addView(TextView(this).apply {
                             text = block.language
-                            textSize = 11f
+                            textSize = MarsTheme.TEXT_CAPTION_SP
                             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
                             setTextColor(MarsTheme.ACCENT_TEXT)
                             setPadding(0, 0, 0, dp(4))
@@ -374,7 +374,7 @@ class MemoryActivity : ComponentActivity() {
                             text = block.code
                             setTextColor(MarsTheme.TEXT)
                             typeface = Typeface.MONOSPACE
-                            textSize = 13f
+                            textSize = MarsTheme.TEXT_LABEL_SP
                             setTextIsSelectable(true)
                         })
                     })
@@ -395,7 +395,7 @@ class MemoryActivity : ComponentActivity() {
                         cells.forEach { spans ->
                             addView(TextView(this@MemoryActivity).apply {
                                 movementMethod = LinkMovementMethod.getInstance()
-                                textSize = 13f
+                                textSize = MarsTheme.TEXT_LABEL_SP
                                 setLineSpacing(dp(2).toFloat(), 1f)
                                 setPadding(dp(12), dp(8), dp(12), dp(8))
                                 if (headerRow) {

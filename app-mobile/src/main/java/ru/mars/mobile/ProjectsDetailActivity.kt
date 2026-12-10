@@ -65,7 +65,7 @@ class ProjectsDetailActivity : ComponentActivity() {
             addView(
                 TextView(this@ProjectsDetailActivity).apply {
                     text = project.title
-                    textSize = 19f
+                    textSize = MarsTheme.TEXT_TITLE_SP
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(MarsTheme.TEXT_STRONG)
                 },
@@ -81,7 +81,7 @@ class ProjectsDetailActivity : ComponentActivity() {
             hero.addView(
                 TextView(this).apply {
                     text = project.description
-                    textSize = 13f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                     setPadding(0, MarsTheme.dp(this@ProjectsDetailActivity, 10), 0, 0)
                 },

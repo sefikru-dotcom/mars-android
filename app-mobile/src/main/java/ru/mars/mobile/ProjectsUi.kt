@@ -57,7 +57,7 @@ object ProjectsUi {
         addView(
             TextView(context).apply {
                 text = title
-                textSize = 16f
+                textSize = MarsTheme.TEXT_TITLE_SP
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(MarsTheme.TEXT_STRONG)
             },
@@ -77,7 +77,7 @@ object ProjectsUi {
         addView(
             TextView(context).apply {
                 text = label
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(color)
                 maxLines = 1
@@ -111,7 +111,7 @@ object ProjectsUi {
         onClick: () -> Unit,
     ): View = TextView(context).apply {
         text = label
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         gravity = Gravity.CENTER
         setTextColor(if (selected) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT)
@@ -162,7 +162,7 @@ object ProjectsUi {
         this.hint = hint
         setText(initial)
         setSelection(text.length)
-        textSize = 14f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         setHintTextColor(MarsTheme.TEXT_MUTED)
         inputType = InputType.TYPE_CLASS_TEXT
@@ -214,7 +214,7 @@ object ProjectsUi {
         onClick: () -> Unit,
     ): Button = Button(context).apply {
         text = label
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         isAllCaps = false
         setTextColor(if (primary) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_STRONG)
         background = MarsTheme.button(
@@ -236,7 +236,7 @@ object ProjectsUi {
             addView(
                 TextView(context).apply {
                     text = label
-                    textSize = 13f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                 },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
@@ -244,7 +244,7 @@ object ProjectsUi {
             addView(
                 TextView(context).apply {
                     text = value
-                    textSize = 13f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(valueColor)
                     gravity = Gravity.END
@@ -265,7 +265,7 @@ object ProjectsUi {
     /** Подпись-пояснение под заголовком (13sp, приглушённая). */
     fun caption(context: Context, value: String, maxLines: Int = 2): TextView = TextView(context).apply {
         text = value
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setLineSpacing(dp(context, 2).toFloat(), 1f)
         this.maxLines = maxLines

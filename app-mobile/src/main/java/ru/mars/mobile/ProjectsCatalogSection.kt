@@ -50,7 +50,7 @@ internal fun ProjectsActivity.buildCatalogTab(): View {
             } else {
                 "Показано: ${visible.size} из ${projects.size}"
             }
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setPadding(0, MarsTheme.dp(host, 10), 0, MarsTheme.dp(host, 8))
         },
@@ -94,7 +94,7 @@ private fun ProjectsActivity.projectCard(host: ProjectsActivity, project: Dashbo
         addView(
             TextView(host).apply {
                 text = project.title
-                textSize = 15f
+                textSize = MarsTheme.TEXT_BODY_SP
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(MarsTheme.TEXT_STRONG)
                 maxLines = 1

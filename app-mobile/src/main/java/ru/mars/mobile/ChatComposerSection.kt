@@ -156,7 +156,7 @@ internal fun ChatActivity.renderAttachmentChips() {
         val previewable = a.isImage == true || a.mime.startsWith("image/")
         attachmentChips.addView(Button(this).apply {
             text = a.name
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             contentDescription = if (previewable) {
                 "Убрать вложение ${a.name}, долгое нажатие — просмотр"

@@ -617,7 +617,7 @@ class ChatSessionsActivity : ComponentActivity() {
             }
             row.addView(android.widget.Button(this).apply {
                 text = session.title ?: "Новый диалог"
-                textSize = 14f
+                textSize = MarsTheme.TEXT_BODY_SP
                 setTextColor(MarsTheme.TEXT_STRONG)
                 background = null
                 isSingleLine = true
@@ -686,7 +686,7 @@ class ChatSessionsActivity : ComponentActivity() {
             if (metaLine != null) {
                 card.addView(TextView(this).apply {
                     text = metaLine
-                    textSize = 11f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                     isSingleLine = true
                     ellipsize = android.text.TextUtils.TruncateAt.END
@@ -697,7 +697,7 @@ class ChatSessionsActivity : ComponentActivity() {
             if (!session.preview.isNullOrBlank()) {
                 card.addView(TextView(this).apply {
                     text = session.preview
-                    textSize = 12f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                     isSingleLine = true
                     ellipsize = android.text.TextUtils.TruncateAt.END
@@ -716,7 +716,7 @@ class ChatSessionsActivity : ComponentActivity() {
                 )
                 card.addView(TextView(this).apply {
                     text = work.text
-                    textSize = 11f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setTextColor(subagentWorkColor(work.tone))
                     isSingleLine = true
                     ellipsize = android.text.TextUtils.TruncateAt.END
@@ -733,7 +733,7 @@ class ChatSessionsActivity : ComponentActivity() {
                         if (session.pinned && session.archived) append(" · ")
                         if (session.archived) append(SessionManagementPolicy.archivedNote(session))
                     }
-                    textSize = 11f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setTextColor(if (session.pinned) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED)
                     isSingleLine = true
                     ellipsize = android.text.TextUtils.TruncateAt.END
@@ -754,7 +754,7 @@ class ChatSessionsActivity : ComponentActivity() {
             if (badge != null) {
                 card.addView(TextView(this).apply {
                     text = badge.first
-                    textSize = 11f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setTextColor(badge.second)
                     isSingleLine = true
                     ellipsize = android.text.TextUtils.TruncateAt.END
@@ -770,7 +770,7 @@ class ChatSessionsActivity : ComponentActivity() {
         if (serverOnly.isNotEmpty()) {
             sessionList.addView(TextView(this).apply {
                 text = SessionSearchPolicy.sectionLabel(serverOnly.size)
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setPadding(dp(4), dp(10), dp(4), dp(4))
             })
@@ -800,7 +800,7 @@ class ChatSessionsActivity : ComponentActivity() {
         }
         card.addView(TextView(this).apply {
             text = session.title ?: "Новый диалог"
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -808,7 +808,7 @@ class ChatSessionsActivity : ComponentActivity() {
         if (note != null) {
             card.addView(TextView(this).apply {
                 text = note
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 isSingleLine = true
                 setPadding(dp(4), 0, dp(40), 0)
@@ -822,7 +822,7 @@ class ChatSessionsActivity : ComponentActivity() {
         if (meta != null) {
             card.addView(TextView(this).apply {
                 text = meta
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 isSingleLine = true
                 setPadding(dp(4), 0, dp(40), dp(2))
@@ -1359,10 +1359,12 @@ class ChatSessionsActivity : ComponentActivity() {
             // Волна 28: вместо шторки разделов — переход на «живой хаб».
             setOnClickListener { startActivity(Intent(this@ChatSessionsActivity, HomeActivity::class.java)) }
         }
-        header.addView(menuBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+        // Визуал кнопки — 40 dp, зона нажатия — 48: как в шапке SectionScaffold.
+        header.addView(menuBtn, LinearLayout.LayoutParams(
+            dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)))
         header.addView(TextView(this).apply {
             text = "Диалоги"
-            textSize = 17f
+            textSize = MarsTheme.TEXT_TITLE_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
@@ -1379,7 +1381,8 @@ class ChatSessionsActivity : ComponentActivity() {
                 importDocument.launch(arrayOf("application/json", "text/plain", "*/*"))
             }
         }
-        header.addView(importBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(6) })
+        header.addView(importBtn, LinearLayout.LayoutParams(
+            dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)).apply { marginEnd = dp(2) })
         val newChatBtn = MarsTheme.circleIconButton(
             this,
             R.drawable.ic_edit,
@@ -1390,13 +1393,14 @@ class ChatSessionsActivity : ComponentActivity() {
         ).apply {
             setOnClickListener { startNewChat() }
         }
-        header.addView(newChatBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+        header.addView(newChatBtn, LinearLayout.LayoutParams(
+            dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)))
         root.addView(header)
 
         // Индикатор офлайна: видимая, но не блокирующая полоса над списком. Список из
         // кэша читается и открывается как обычно — без сети экран остаётся рабочим.
         offlineBanner = TextView(this).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT)
             setPadding(dp(12), dp(7), dp(12), dp(7))
             visibility = View.GONE
@@ -1452,7 +1456,7 @@ class ChatSessionsActivity : ComponentActivity() {
             hint = "Поиск диалогов…"
             setTextColor(MarsTheme.TEXT_STRONG)
             setHintTextColor(MarsTheme.TEXT_MUTED)
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             background = null
             setPadding(dp(8), dp(10), dp(8), dp(10))
             isSingleLine = true

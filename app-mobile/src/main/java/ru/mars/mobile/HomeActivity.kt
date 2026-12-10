@@ -165,7 +165,9 @@ class HomeActivity : ComponentActivity() {
         // Шапка: бренд + статус-строка (live-region для доступности).
         val header = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(10))
+            // Ритм шапки — как у STANDARD в SectionScaffold (SPACE_MD), иначе
+            // заголовок раздела стоит на разной высоте в зависимости от экрана.
+            setPadding(0, 0, 0, dp(MarsTheme.SPACE_MD_DP))
         }
         header.addView(TextView(this).apply {
             text = "МАРС"

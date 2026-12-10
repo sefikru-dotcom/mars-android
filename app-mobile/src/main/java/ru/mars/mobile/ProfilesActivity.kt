@@ -103,7 +103,7 @@ class ProfilesActivity : ComponentActivity() {
             TextView(this).apply {
                 text = state.activeName?.let { getString(R.string.profiles_active_line, it) }
                     ?: getString(R.string.profiles_active_unknown)
-                textSize = 14f
+                textSize = MarsTheme.TEXT_BODY_SP
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(if (state.activeName != null) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -116,7 +116,7 @@ class ProfilesActivity : ComponentActivity() {
                 // Интерфейс read-only не по забывчивости: переключение профиля меняет
                 // состояние живого процесса WebUI и выполняется только владельцем.
                 text = getString(R.string.profiles_readonly_note)
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
             },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(8) },
@@ -128,7 +128,7 @@ class ProfilesActivity : ComponentActivity() {
         text = getString(
             if (state.singleProfileMode) R.string.profiles_notice_single_mode else R.string.profiles_notice_concept
         )
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(dp(14), dp(12), dp(14), dp(12))
         background = MarsTheme.card(this@ProfilesActivity, MarsTheme.SURFACE_SUBTLE, strokeColor = MarsTheme.BORDER_SUBTLE)
@@ -159,7 +159,7 @@ class ProfilesActivity : ComponentActivity() {
         header.addView(
             TextView(this).apply {
                 text = row.title
-                textSize = 15f
+                textSize = MarsTheme.TEXT_BODY_SP
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(if (accent) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_STRONG)
                 maxLines = 1
@@ -183,7 +183,7 @@ class ProfilesActivity : ComponentActivity() {
                 } else {
                     metaPieces.joinToString(getString(R.string.profiles_meta_separator))
                 }
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
@@ -195,7 +195,7 @@ class ProfilesActivity : ComponentActivity() {
 
     private fun badge(label: String, accent: Boolean): TextView = TextView(this).apply {
         text = label
-        textSize = 10f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(if (accent) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
         setPadding(dp(8), dp(3), dp(8), dp(3))

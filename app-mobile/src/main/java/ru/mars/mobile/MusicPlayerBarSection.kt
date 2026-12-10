@@ -48,7 +48,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
     }
     title = TextView(this).apply {
         text = "Ничего не играет"
-        textSize = 15f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         isSingleLine = true
@@ -58,7 +58,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
 
     artistView = TextView(this).apply {
         text = "Mars Audio"
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.ACCENT_TEXT)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -130,7 +130,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
     }
     time = TextView(this).apply {
         text = "00:00 / 00:00"
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
     }
     timeRow.addView(time, LinearLayout.LayoutParams(0, -2, 1f))

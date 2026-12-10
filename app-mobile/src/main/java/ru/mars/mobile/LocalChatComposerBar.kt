@@ -138,7 +138,7 @@ internal class LocalChatComposerBar(
         // Строка скрыта с экрана (её показания дублирует пилюля контекста в капсуле), но
         // живёт в дереве: на неё смотрят update*-методы Activity.
         tokensLabel = TextView(context).apply {
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -235,7 +235,7 @@ internal class LocalChatComposerBar(
             hint = "Сообщение"
             setHintTextColor(MarsTheme.TEXT_MUTED)
             setTextColor(MarsTheme.TEXT)
-            textSize = 15f
+            textSize = MarsTheme.TEXT_BODY_SP
             // Подложки нет: поле лежит прямо в стеклянной капсуле, а симметричные отступы
             // 10/8 держат символы и курсор дальше внутреннего контура скругления капсулы.
             background = null
@@ -290,7 +290,7 @@ internal class LocalChatComposerBar(
         // компактный индикатор порога. Тап открывает единое окно контекста и настроек.
         contextSummaryLabel = TextView(context).apply {
             text = CONTEXT_FALLBACK_LABEL
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END

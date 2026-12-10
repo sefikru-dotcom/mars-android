@@ -81,7 +81,7 @@ internal class VoiceModeOverlay(activity: Activity) {
     private val orb = VoiceModeOrbView(context)
 
     private val phaseLabel = TextView(context).apply {
-        textSize = 17f
+        textSize = MarsTheme.TEXT_TITLE_SP
         gravity = Gravity.CENTER
         setTextColor(MarsTheme.TEXT)
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -89,7 +89,7 @@ internal class VoiceModeOverlay(activity: Activity) {
 
     /** Строка подсказки: причина отказа или «можно повторить». Пустая — не рисуется. */
     private val hintLabel = TextView(context).apply {
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         gravity = Gravity.CENTER
         setTextColor(MarsTheme.TEXT_MUTED)
         visibility = View.GONE
@@ -97,7 +97,7 @@ internal class VoiceModeOverlay(activity: Activity) {
 
     /** Услышанная реплика. Показывается, чтобы человек видел, что его поняли. */
     private val userLine = TextView(context).apply {
-        textSize = 15f
+        textSize = MarsTheme.TEXT_BODY_SP
         gravity = Gravity.CENTER
         setTextColor(MarsTheme.TEXT_EM)
         setLineSpacing(dp(2).toFloat(), 1.05f)
@@ -114,7 +114,7 @@ internal class VoiceModeOverlay(activity: Activity) {
 
     /** Начало ответа: целиком он читается на слух, экран не должен стать лентой. */
     private val assistantLine = TextView(context).apply {
-        textSize = 15f
+        textSize = MarsTheme.TEXT_BODY_SP
         gravity = Gravity.CENTER
         setTextColor(MarsTheme.TEXT_MUTED)
         setLineSpacing(dp(2).toFloat(), 1.05f)
@@ -155,7 +155,7 @@ internal class VoiceModeOverlay(activity: Activity) {
     /** Крестик: свернуть. Текстовая кнопка, а не иконка: иконки в проекте — свои drawable. */
     private val closeButton = TextView(context).apply {
         text = CLOSE_LABEL
-        textSize = 15f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         gravity = Gravity.CENTER
         isClickable = true
@@ -188,7 +188,7 @@ internal class VoiceModeOverlay(activity: Activity) {
      * перевод, а не только пару языков.
      */
     private val directionLabel = TextView(context).apply {
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         gravity = Gravity.CENTER
         isClickable = true
@@ -532,7 +532,7 @@ internal class VoiceModeOverlay(activity: Activity) {
 
     private fun pill(heightDp: Int = PRIMARY_HEIGHT_DP): TextView = TextView(context).apply {
         gravity = Gravity.CENTER
-        textSize = 16f
+        textSize = MarsTheme.TEXT_TITLE_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         isClickable = true
         isFocusable = true

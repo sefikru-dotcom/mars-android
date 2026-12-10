@@ -328,7 +328,7 @@ object ChatScreenScaffold {
         titleBox.addView(logoDot, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(6) })
         titleBox.addView(TextView(context).apply {
             text = "МАРС"
-            textSize = 17f
+            textSize = MarsTheme.TEXT_TITLE_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             letterSpacing = 0.08f
@@ -340,7 +340,7 @@ object ChatScreenScaffold {
         // 11sp TEXT_MUTED. Шапка не растёт и не спорит с «МАРС» — при пустом
         // заголовке строки просто нет.
         val sessionTitle = TextView(context).apply {
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -374,7 +374,7 @@ object ChatScreenScaffold {
         // Подпись контекста — краткая метка рядом с кольцом в той же капсуле:
         // «25% · 50.0k/200.0k · сжатие при 160.0k · 80%» (текст решает ContextBudgetPolicy).
         val contextCaption = TextView(context).apply {
-            textSize = 10f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED_ON_GLASS)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -398,7 +398,7 @@ object ChatScreenScaffold {
         // Баннер сетевого статуса: видимость/текст/тон решает чистая NetworkBannerPolicy,
         // хост лишь мапит тон на токены MarsTheme (полоса под хедером, над мини-плеером).
         val networkBanner = TextView(context).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT)
             setPadding(dp(12), dp(7), dp(12), dp(7))
             visibility = View.GONE
@@ -435,7 +435,7 @@ object ChatScreenScaffold {
         // Колонка названия: трек и (при чужом воспроизведении) строка «Играет на X».
         val miniTitleColumn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val miniPlayerTitle = TextView(context).apply {
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -443,7 +443,7 @@ object ChatScreenScaffold {
         miniTitleColumn.addView(miniPlayerTitle, LinearLayout.LayoutParams(-1, -2))
 
         val miniPlayerRemote = TextView(context).apply {
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -496,7 +496,7 @@ object ChatScreenScaffold {
         }
         val miniListenBtn = TextView(context).apply {
             text = "Слушать здесь"
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(3), dp(10), dp(3))
@@ -540,7 +540,7 @@ object ChatScreenScaffold {
 
         // Статусная строка
         val statusView = TextView(context).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setPadding(dp(4), dp(4), 0, dp(4))
             // Доступность: статусная строка озвучивается при смене текста (polite).
@@ -567,7 +567,7 @@ object ChatScreenScaffold {
             hint = "Искать в диалоге…"
             setTextColor(MarsTheme.TEXT_STRONG)
             setHintTextColor(MarsTheme.TEXT_MUTED)
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             isSingleLine = true
             background = null
             contentDescription = "Поиск по диалогу"
@@ -684,7 +684,7 @@ object ChatScreenScaffold {
         quickPrompts.forEach { (title, action) ->
             quickBox.addView(Button(context).apply {
                 text = title
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT)
                 background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER)
                 setPadding(dp(12), dp(4), dp(12), dp(4))
@@ -754,13 +754,13 @@ object ChatScreenScaffold {
         goalPlate.addView(goalDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) })
         val goalText = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val goalTitle = TextView(context).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             setTypeface(null, Typeface.BOLD)
         }
         goalText.addView(goalTitle, LinearLayout.LayoutParams(-1, -2))
         val goalDetail = TextView(context).apply {
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             visibility = View.GONE
         }
@@ -830,13 +830,13 @@ object ChatScreenScaffold {
         val liveRunDot = MarsTheme.glowingStatusDot(context, MarsTheme.STATUS_RUNNING)
         liveRunPlate.addView(liveRunDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) })
         val liveRunLabel = TextView(context).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             setTypeface(null, Typeface.BOLD)
         }
         liveRunPlate.addView(liveRunLabel)
         val liveRunDetail = TextView(context).apply {
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setTypeface(Typeface.MONOSPACE)
             setPadding(dp(8), 0, 0, 0)
@@ -872,13 +872,13 @@ object ChatScreenScaffold {
             orientation = LinearLayout.VERTICAL
         }
         val composerQuoteTitle = TextView(context).apply {
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             setTypeface(null, Typeface.BOLD)
         }
         quoteTextBox.addView(composerQuoteTitle)
         val composerQuoteExcerpt = TextView(context).apply {
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -910,7 +910,7 @@ object ChatScreenScaffold {
             hint = ComposerLayoutPresenter.HINT
             setTextColor(MarsTheme.TEXT_STRONG)
             setHintTextColor(MarsTheme.TEXT_MUTED)
-            textSize = 15f
+            textSize = MarsTheme.TEXT_BODY_SP
             background = null
             setPadding(dp(10), dp(8), dp(10), dp(8))
             // Текст прижат к верхнему левому углу: капсула растёт вниз, а не «центрирует»

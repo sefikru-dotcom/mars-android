@@ -312,7 +312,7 @@ class KanbanActivity : ComponentActivity() {
         readOnlyBadge = TextView(this).apply {
             visibility = View.GONE
             text = KanbanPolicy.NOTICE_READ_ONLY
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             background = MarsTheme.pill(this@KanbanActivity, MarsTheme.SURFACE_SUBTLE, MarsTheme.BORDER_SUBTLE)
             setPadding(dp(10), dp(4), dp(10), dp(4))
@@ -322,7 +322,7 @@ class KanbanActivity : ComponentActivity() {
         liveBadge = TextView(this).apply {
             visibility = View.GONE
             text = KanbanPolicy.LIVE_BADGE
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             background = MarsTheme.pill(this@KanbanActivity, MarsTheme.ACCENT_BG, MarsTheme.ACCENT_BORDER)
             setPadding(dp(10), dp(4), dp(10), dp(4))
@@ -351,7 +351,7 @@ class KanbanActivity : ComponentActivity() {
         // Панель массовых действий: только в режиме выбора — иначе она занимала бы
         // место на экране, где ничего не выбрано.
         selectionLabel = TextView(this).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_EM)
             setPadding(dp(2), 0, 0, dp(6))
         }
@@ -405,7 +405,7 @@ class KanbanActivity : ComponentActivity() {
         // Статистика: summary + горизонтальная лента чипов by_status/by_assignee.
         summaryView = TextView(this).apply {
             visibility = View.GONE
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_EM)
             maxLines = 2
         }
@@ -500,7 +500,7 @@ class KanbanActivity : ComponentActivity() {
             // сообщения нет — «Повторить» отдельным чипом под доской.
             statusBox.addView(TextView(this).apply {
                 text = KanbanPolicy.RETRY_LABEL
-                textSize = 14f
+                textSize = MarsTheme.TEXT_BODY_SP
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 gravity = Gravity.CENTER
                 background = MarsTheme.button(this@KanbanActivity, MarsTheme.ACCENT_BG, radiusDp = MarsTheme.RADIUS_PILL_DP, strokeColor = MarsTheme.ACCENT_BORDER)
@@ -532,7 +532,7 @@ class KanbanActivity : ComponentActivity() {
     private fun sectionLabel(text: String): TextView = TextView(this).apply {
         visibility = View.GONE
         this.text = text
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setPadding(dp(2), 0, 0, dp(4))
     }
@@ -590,7 +590,7 @@ class KanbanActivity : ComponentActivity() {
         onClick: () -> Unit,
     ): View = TextView(this).apply {
         text = if (count != null) "$label · $count" else label
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         maxLines = 1
         setTextColor(if (selected) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_EM)
         background = if (selected) {
@@ -624,7 +624,7 @@ class KanbanActivity : ComponentActivity() {
                 LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(6) })
             addView(TextView(this@KanbanActivity).apply {
                 text = "${chip.value} · ${chip.label}"
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_EM)
                 maxLines = 1
             })
@@ -643,7 +643,7 @@ class KanbanActivity : ComponentActivity() {
         }
         head.addView(TextView(this).apply {
             text = column.name
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 1
@@ -651,7 +651,7 @@ class KanbanActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(TextView(this).apply {
             text = column.count.toString()
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             background = MarsTheme.pill(this@KanbanActivity, MarsTheme.SURFACE_SUBTLE, MarsTheme.BORDER_MUTED)
             setPadding(dp(8), dp(2), dp(8), dp(2))
@@ -662,7 +662,7 @@ class KanbanActivity : ComponentActivity() {
         if (column.cards.isEmpty()) {
             cards.addView(TextView(this).apply {
                 text = KanbanPolicy.COLUMN_EMPTY_HINT
-                textSize = 12f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setPadding(dp(6), dp(4), dp(6), dp(4))
             })
@@ -728,7 +728,7 @@ class KanbanActivity : ComponentActivity() {
         }
         view.addView(TextView(this).apply {
             text = card.title
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT)
             maxLines = 3
             ellipsize = TextUtils.TruncateAt.END
@@ -744,14 +744,14 @@ class KanbanActivity : ComponentActivity() {
             LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(6) })
         statusLine.addView(TextView(this).apply {
             text = card.status.ifBlank { KanbanPolicy.STATUS_UNKNOWN_LABEL }
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             maxLines = 1
         }, LinearLayout.LayoutParams(0, -2, 1f))
         card.ageLabel?.let { age ->
             statusLine.addView(TextView(this).apply {
                 text = age
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 maxLines = 1
             })
@@ -766,7 +766,7 @@ class KanbanActivity : ComponentActivity() {
         }
         footer.addView(TextView(this).apply {
             text = card.assigneeLabel
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(if (card.assigneeLabel == KanbanPolicy.UNASSIGNED_LABEL) MarsTheme.TEXT_MUTED else MarsTheme.TEXT_EM)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -795,7 +795,7 @@ class KanbanActivity : ComponentActivity() {
     /** Мелкий бейдж футера карточки (приоритет/goal/блокировка/счётчики). */
     private fun cardBadge(label: String, color: Int): TextView = TextView(this).apply {
         text = label
-        textSize = 10f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(color)
         background = MarsTheme.pill(this@KanbanActivity, MarsTheme.SURFACE, MarsTheme.BORDER_MUTED)
         setPadding(dp(7), dp(2), dp(7), dp(2))
@@ -1184,7 +1184,7 @@ class KanbanActivity : ComponentActivity() {
      */
     private fun actionChip(label: String, iconRes: Int?, onClick: () -> Unit): TextView = TextView(this).apply {
         text = label
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.ACCENT_TEXT)
         background = MarsTheme.button(
             this@KanbanActivity,
@@ -1212,7 +1212,7 @@ class KanbanActivity : ComponentActivity() {
 
     private fun detailValue(value: String): TextView = TextView(this).apply {
         text = value
-        textSize = 14f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT)
         setPadding(0, 0, 0, dp(8))
     }
@@ -1227,14 +1227,14 @@ class KanbanActivity : ComponentActivity() {
                     append(comment.author)
                     comment.whenLabel?.let { append(" · ").append(it) }
                 }
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             })
             addView(TextView(this@KanbanActivity).apply {
                 text = comment.body
-                textSize = 13f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_EM)
             })
         }.let { MarsDialog.block(this, it, bottomDp = 6) }

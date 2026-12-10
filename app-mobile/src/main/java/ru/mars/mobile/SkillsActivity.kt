@@ -77,7 +77,7 @@ class SkillsActivity : ComponentActivity() {
             hint = "Поиск скилла…"
             setHintTextColor(MarsTheme.TEXT_MUTED)
             setTextColor(MarsTheme.TEXT)
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             background = null
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_TEXT
@@ -196,7 +196,7 @@ class SkillsActivity : ComponentActivity() {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         row.addView(TextView(this).apply {
             text = skill.name
-            textSize = 16f
+            textSize = MarsTheme.TEXT_TITLE_SP
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(MarsTheme.TEXT_STRONG)
         }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -210,7 +210,7 @@ class SkillsActivity : ComponentActivity() {
                     fg = MarsTheme.TEXT_MUTED,
                     border = MarsTheme.BORDER_MUTED,
                 ).apply {
-                    textSize = 11f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setPadding(dp(10), dp(4), dp(10), dp(4))
                 },
                 LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
@@ -225,7 +225,7 @@ class SkillsActivity : ComponentActivity() {
                     fg = MarsTheme.ACCENT_TEXT,
                     border = MarsTheme.ACCENT_BORDER,
                 ).apply {
-                    textSize = 11f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setPadding(dp(10), dp(4), dp(10), dp(4))
                 },
                 LinearLayout.LayoutParams(-2, -2)
@@ -235,7 +235,7 @@ class SkillsActivity : ComponentActivity() {
         if (skill.description.isNotBlank()) {
             card.addView(TextView(this).apply {
                 text = skill.description
-                textSize = 13f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setLineSpacing(dp(2).toFloat(), 1f)
                 maxLines = 3
@@ -261,7 +261,7 @@ class SkillsActivity : ComponentActivity() {
                         this.text = text
                         setTextColor(MarsTheme.TEXT_EM)
                         typeface = Typeface.MONOSPACE
-                        textSize = 12f
+                        textSize = MarsTheme.TEXT_LABEL_SP
                         setTextIsSelectable(true)
                         setLineSpacing(dp(2).toFloat(), 1f)
                     })

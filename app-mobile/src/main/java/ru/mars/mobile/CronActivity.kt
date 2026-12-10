@@ -150,7 +150,7 @@ class CronActivity : ComponentActivity() {
 
             val nameView = TextView(this).apply {
                 text = job.name
-                textSize = 16f
+                textSize = MarsTheme.TEXT_TITLE_SP
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 typeface = Typeface.DEFAULT_BOLD
@@ -160,7 +160,7 @@ class CronActivity : ComponentActivity() {
 
             val statusBadge = TextView(this).apply {
                 text = if (job.enabled) "Активна" else "На паузе"
-                textSize = 11f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(if (job.enabled) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
                 setPadding(dp(8), dp(2), dp(8), dp(2))
                 background = MarsTheme.pill(this@CronActivity, MarsTheme.SURFACE_0, strokeColor = MarsTheme.BORDER_SUBTLE)
@@ -226,7 +226,7 @@ class CronActivity : ComponentActivity() {
 
     private fun cardAction(label: String, onClick: () -> Unit): Button =
         MarsDialog.quietButton(this, label, onClick = onClick).apply {
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             minimumHeight = MarsTheme.dp(context, 48)
             setPadding(dp(10), dp(6), dp(10), dp(6))
         }

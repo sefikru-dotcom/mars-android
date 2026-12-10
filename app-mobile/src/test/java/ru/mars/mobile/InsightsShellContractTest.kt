@@ -97,8 +97,8 @@ class InsightsShellContractTest {
                 scaffold.contains("View.INVISIBLE")
         )
         assertTrue(
-            "COMPACT-заголовок обязан остаться компактным (17sp)",
-            scaffold.contains("textSize = 17f")
+            "COMPACT-заголовок обязан остаться компактным (ступень TITLE шкалы)",
+            scaffold.contains("textSize = MarsTheme.TEXT_TITLE_SP")
         )
         assertTrue(
             "COMPACT-кнопки обязаны остаться без фона/обводки",

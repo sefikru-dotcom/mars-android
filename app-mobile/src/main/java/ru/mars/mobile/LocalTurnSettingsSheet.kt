@@ -412,7 +412,7 @@ internal object LocalTurnSettingsSheet {
     private fun stopChip(context: Context, sequence: String, onRemove: () -> Unit): TextView =
         TextView(context).apply {
             text = sequence
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             typeface = Typeface.MONOSPACE
             setTextColor(MarsTheme.TEXT_EM)
             maxLines = 1

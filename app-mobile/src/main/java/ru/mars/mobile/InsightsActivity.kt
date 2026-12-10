@@ -207,7 +207,7 @@ class InsightsActivity : ComponentActivity() {
                 ))
                 addView(TextView(context).apply {
                     text = spec.second
-                    textSize = 13f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                     tag = "label"
                 }, LinearLayout.LayoutParams(
@@ -498,7 +498,7 @@ class InsightsActivity : ComponentActivity() {
     /** «Повторить» отдельным чипом: offline-safe stale-данные без центрального сообщения. */
     private fun retryChip(label: String, onRetry: () -> Unit): TextView = TextView(this).apply {
         text = label
-        textSize = 13f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT)
         gravity = Gravity.CENTER
         background = MarsTheme.button(this@InsightsActivity, MarsTheme.SURFACE, strokeColor = MarsTheme.BORDER)
@@ -605,7 +605,7 @@ class InsightsActivity : ComponentActivity() {
         val pad = MarsTheme.dp(this, 2)
         return TextView(this).apply {
             text = line
-            textSize = 11f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             typeface = Typeface.MONOSPACE
             setTextColor(MarsTheme.TEXT_EM)
             setTextIsSelectable(true)
@@ -621,7 +621,7 @@ class InsightsActivity : ComponentActivity() {
     private fun buildInsightsRow(row: InsightsRow): View = when (row) {
         is InsightsRow.Section -> TextView(this).apply {
             text = row.title
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setTypeface(typeface, Typeface.BOLD)
             val pad = MarsTheme.dp(this@InsightsActivity, 16)
@@ -639,7 +639,7 @@ class InsightsActivity : ComponentActivity() {
             addView(label(row.label), weightCell())
             addView(TextView(context).apply {
                 text = row.value
-                textSize = 14f
+                textSize = MarsTheme.TEXT_BODY_SP
                 setTextColor(statColor(row.tone))
                 setTypeface(typeface, Typeface.BOLD)
             })
@@ -735,7 +735,7 @@ class InsightsActivity : ComponentActivity() {
 
     private fun label(text: String): TextView = TextView(this).apply {
         this.text = text
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END

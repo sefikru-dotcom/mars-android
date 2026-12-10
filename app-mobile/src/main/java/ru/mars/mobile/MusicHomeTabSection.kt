@@ -106,7 +106,7 @@ private fun MusicActivity.homeSectionCard(
     }
     card.addView(TextView(this).apply {
         text = title
-        textSize = 16f
+        textSize = MarsTheme.TEXT_TITLE_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         setPadding(dp(4), dp(2), dp(4), dp(8))
@@ -126,7 +126,7 @@ private fun indexOfTrackInQueue(queue: List<MusicTrack>, track: MusicTrack, star
 /** Заголовок секции вне карточки (используется вне блоков главной). */
 private fun MusicActivity.sectionTitle(title: String): View = TextView(this).apply {
     text = title
-    textSize = 16f
+    textSize = MarsTheme.TEXT_TITLE_SP
     setTextColor(MarsTheme.TEXT_STRONG)
     typeface = Typeface.DEFAULT_BOLD
     setPadding(dp(4), dp(4), dp(4), dp(8))
@@ -216,7 +216,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
     if (folder.tag.isNotBlank()) {
         card.addView(TextView(this).apply {
             text = folder.tag
-            textSize = 10f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true
@@ -225,7 +225,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
     }
     card.addView(TextView(this).apply {
         text = folder.title
-        textSize = 14f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         isSingleLine = true
@@ -234,7 +234,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
     })
     card.addView(TextView(this).apply {
         text = if (folder.items.isNotEmpty()) "${folder.items.size} треков" else folder.desc
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -247,7 +247,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
     }
     val playBtn = TextView(this).apply {
         text = "Играть"
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
@@ -261,7 +261,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
     actions.addView(playBtn, LinearLayout.LayoutParams(-2, -2))
     val openBtn = TextView(this).apply {
         text = "Открыть"
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
@@ -335,14 +335,14 @@ private fun MusicActivity.heroCard(hero: MusicTrack): View {
     }
     info.addView(TextView(this).apply {
         text = "Продолжить"
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.DEFAULT_BOLD
         isSingleLine = true
     })
     info.addView(TextView(this).apply {
         text = hero.title
-        textSize = 15f
+        textSize = MarsTheme.TEXT_BODY_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         isSingleLine = true
@@ -350,7 +350,7 @@ private fun MusicActivity.heroCard(hero: MusicTrack): View {
     })
     info.addView(TextView(this).apply {
         text = hero.artist
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -358,7 +358,7 @@ private fun MusicActivity.heroCard(hero: MusicTrack): View {
     card.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
     card.addView(TextView(this).apply {
         text = "Играть"
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
@@ -386,7 +386,7 @@ private fun MusicActivity.artistChipsRow(artists: List<MusicArtistChip>): View {
     artists.forEachIndexed { i, chip ->
         row.addView(TextView(this).apply {
             text = chip.name
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER

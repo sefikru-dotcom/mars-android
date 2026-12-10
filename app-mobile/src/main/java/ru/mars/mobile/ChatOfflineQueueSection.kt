@@ -73,7 +73,7 @@ internal fun ChatActivity.updateOfflineQueuePanel() {
 internal fun ChatActivity.queueActionButton(label: String, color: Int, action: () -> Unit): Button =
     Button(this).apply {
         text = label
-        textSize = 11f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         setTextColor(color)
         background = null
         setPadding(dp(6), 0, dp(6), 0)

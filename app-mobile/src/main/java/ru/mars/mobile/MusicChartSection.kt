@@ -71,7 +71,7 @@ private fun MusicActivity.showCachedCharts() {
 internal fun MusicActivity.offlineNotice(label: String): View {
     val pill = TextView(this).apply {
         text = label
-        textSize = 12f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.STATUS_WARNING)
         background = MarsTheme.pill(this@offlineNotice, MarsTheme.SURFACE_0, strokeColor = MarsTheme.BORDER)
         setPadding(dp(10), dp(4), dp(10), dp(4))

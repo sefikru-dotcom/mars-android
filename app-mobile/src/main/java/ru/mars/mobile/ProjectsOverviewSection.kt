@@ -37,7 +37,7 @@ internal fun ProjectsActivity.buildOverviewTab(): View {
             addView(
                 TextView(host).apply {
                     text = attention.size.toString()
-                    textSize = 34f
+                    textSize = MarsTheme.TEXT_HERO_SP
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(ProjectsUi.toneFor(summary))
                 },
@@ -45,7 +45,7 @@ internal fun ProjectsActivity.buildOverviewTab(): View {
             addView(
                 TextView(host).apply {
                     text = "требуют внимания"
-                    textSize = 13f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                 },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -57,7 +57,7 @@ internal fun ProjectsActivity.buildOverviewTab(): View {
     hero.addView(
         TextView(host).apply {
             text = summary.statusText()
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setPadding(0, MarsTheme.dp(host, 6), 0, 0)
         },
@@ -86,7 +86,7 @@ internal fun ProjectsActivity.buildOverviewTab(): View {
                     addView(
                         TextView(host).apply {
                             text = item.title
-                            textSize = 14f
+                            textSize = MarsTheme.TEXT_BODY_SP
                             typeface = Typeface.DEFAULT_BOLD
                             setTextColor(MarsTheme.TEXT_STRONG)
                         },
@@ -142,7 +142,7 @@ private fun ProjectsActivity.pinnedRow(host: ProjectsActivity, project: Dashboar
             addView(
                 TextView(host).apply {
                     text = project.title
-                    textSize = 14f
+                    textSize = MarsTheme.TEXT_BODY_SP
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(MarsTheme.TEXT_STRONG)
                 },
