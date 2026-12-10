@@ -88,6 +88,7 @@ class ChatAccessibilityContractTest {
     private val dialog by lazy { source("src/main/java/ru/mars/mobile/MarsDialog.kt") }
     private val interactive by lazy { source("src/main/java/ru/mars/mobile/MarsInteractiveView.kt") }
 
+    /** Проверка live-региона регуляркой с окном фиксированной длины (для функций-фабрик). */
     private fun liveRegionIn(blockRegex: Regex, src: String, what: String) {
         assertTrue(
             "$what обязан быть polite live region (TalkBack озвучивает смену текста)",
@@ -95,33 +96,45 @@ class ChatAccessibilityContractTest {
         )
     }
 
+    /**
+     * Проверка live-региона по ГРАНИЦЕ БЛОКА поля, а не по фиксированному окну
+     * символов.
+     *
+     * Почему: окно `{0,300}` было рассчитано на короткие строки внутри `apply`.
+     * После перевода отступов на токены шкалы (`dp(MarsTheme.SPACE_MD_DP)`)
+     * объявление стало длиннее, атрибут доступности вышел за 300 символов —
+     * и контракт покраснел на исправном коде. Увеличивать окно нельзя: тогда
+     * проверка начнёт засчитывать live region СОСЕДНЕГО view и перестанет
+     * ловить реальную потерю атрибута. Граница — до `addView(<поле>`, это
+     * ровно блок создания этого view.
+     */
+    private fun liveRegionInField(src: String, field: String, what: String) {
+        val start = src.indexOf("$field = TextView(")
+        assertTrue("$what: не найдено создание view `$field = TextView(...)`", start >= 0)
+        val addView = src.indexOf("addView($field", start)
+        val end = if (addView < 0) src.length else addView
+        val block = src.substring(start, end)
+        assertTrue(
+            "$what обязан быть polite live region (TalkBack озвучивает смену текста)",
+            block.contains("accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE"),
+        )
+    }
+
     // --- Live-регионы статусных строк -------------------------------------------------------
 
     @Test
     fun `statusView is a polite live region`() {
-        liveRegionIn(
-            Regex("statusView = TextView\\((?:this|context)\\)\\.apply \\{[\\s\\S]{0,300}?accessibilityLiveRegion = View\\.ACCESSIBILITY_LIVE_REGION_POLITE"),
-            chatUi,
-            "statusView"
-        )
+        liveRegionInField(chatUi, "statusView", "statusView")
     }
 
     @Test
     fun `networkBanner is a polite live region`() {
-        liveRegionIn(
-            Regex("networkBanner = TextView\\((?:this|context)\\)\\.apply \\{[\\s\\S]{0,300}?accessibilityLiveRegion = View\\.ACCESSIBILITY_LIVE_REGION_POLITE"),
-            chatUi,
-            "networkBanner"
-        )
+        liveRegionInField(chatUi, "networkBanner", "networkBanner")
     }
 
     @Test
     fun `searchCounter is a polite live region`() {
-        liveRegionIn(
-            Regex("searchCounter = TextView\\((?:this|context)\\)\\.apply \\{[\\s\\S]{0,300}?accessibilityLiveRegion = View\\.ACCESSIBILITY_LIVE_REGION_POLITE"),
-            chatUi,
-            "searchCounter"
-        )
+        liveRegionInField(chatUi, "searchCounter", "searchCounter")
     }
 
     // --- Кнопка композера: подпись соответствует действию ------------------------------------
