@@ -158,8 +158,14 @@ jobs:
             # /usr/bin/sh раннера — это dash, где нет `set -o pipefail`. Поэтому
             # сборка запускается явным bash: иначе прогон падает не на тестах, а
             # на строке `set`, выдавая ложный «красный» о коде приложения.
-            bash -c 'set -o pipefail; ./gradlew --no-daemon --stacktrace --max-workers=2 :app-mobile:connectedUiTestAndroidTest 2>&1 | tee instrumented.log'
-            TESTS_EXIT=$?
+            #
+            # Код возврата gradle перехватывается через `||`, а НЕ через `$?`
+            # строкой ниже: android-emulator-runner исполняет script под `set -e`,
+            # поэтому первый же ненулевой код обрывает ВЕСЬ скрипт — и выгрузка
+            # кадров не выполнялась вовсе (прогоны 48546092441 и 48547949940
+            # упали на тестах, артефакт пришёл без единого PNG).
+            TESTS_EXIT=0
+            bash -c 'set -o pipefail; ./gradlew --no-daemon --stacktrace --max-workers=2 :app-mobile:connectedUiTestAndroidTest 2>&1 | tee instrumented.log' || TESTS_EXIT=$?
 
             # Кадры снимает ScreenTourScreenshots и кладёт их shell-командой
             # screencap в /sdcard/screens (свой каталог нужен потому, что на API
@@ -172,7 +178,7 @@ jobs:
             # оставил бы без артефакта те кадры, которые всё же успели сняться,
             # и разбирать сбой было бы нечем.
             mkdir -p app-mobile/build/reports/screens
-            adb pull /sdcard/screens/. app-mobile/build/reports/screens \
+            adb pull /sdcard/screens app-mobile/build/reports/screens \
               || echo "WARN: кадры не выгружены"
             ls -la app-mobile/build/reports/screens || true
 
