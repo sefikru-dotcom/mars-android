@@ -1441,6 +1441,8 @@ class ChatSessionsActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.card(this@ChatSessionsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
             setPadding(dp(10), 0, dp(10), 0)
+            // Поле поиска — интерактивная цель: измеренная высота была 38.5 dp.
+            minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
         }
         searchBox.addView(ImageView(this).apply {
             setImageDrawable(ContextCompat.getDrawable(this@ChatSessionsActivity, R.drawable.ic_search))
@@ -1468,7 +1470,7 @@ class ChatSessionsActivity : ComponentActivity() {
                 override fun afterTextChanged(s: Editable?) = Unit
             })
         }
-        searchBox.addView(filterInput, LinearLayout.LayoutParams(0, -2, 1f))
+        searchBox.addView(filterInput, LinearLayout.LayoutParams(0, dp(MarsTheme.TOUCH_TARGET_DP), 1f))
         root.addView(searchBox, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         sessionList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

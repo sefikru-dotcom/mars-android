@@ -541,6 +541,9 @@ internal fun ChatActivity.buildRibbonChip(label: String, iconRes: Int, message: 
     stateListAnimator = null
     contentDescription = label
     setOnClickListener { quickSend(message) }
+    // Компактный вид сохранён, но зона нажатия доведена до 48 dp:
+    // измеренная высота чипа была 33.9 dp.
+    MarsTheme.expandTouchTarget(this)
 }
 
 internal fun ChatActivity.starterIcon(id: SmartSuggestionId): Int = when (id) {

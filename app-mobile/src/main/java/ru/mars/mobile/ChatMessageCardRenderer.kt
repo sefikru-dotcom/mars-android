@@ -248,6 +248,9 @@ object ChatMessageCardRenderer {
                 minHeight = 0
                 gravity = Gravity.START
                 setOnClickListener { host.copyMessage(host.messageAt(index)?.text ?: message.text) }
+                // Вид остаётся текстовым, но зона нажатия доводится до 48 dp:
+                // измеренная высота кнопки была 14.9 dp.
+                MarsTheme.expandTouchTarget(this)
             }
             actionsRow.addView(copyBtn)
             // «Ответить» — та же цитата, что в шторке «⋮» (MessageActionKind.QUOTE), но
@@ -263,6 +266,7 @@ object ChatMessageCardRenderer {
                 minHeight = 0
                 gravity = Gravity.START
                 setOnClickListener { host.replyToMessage(host.messageAt(index) ?: message) }
+                MarsTheme.expandTouchTarget(this)
             }
             actionsRow.addView(replyBtn, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
             // «⋮» button: full message-actions sheet (copy/quote/share), WebUI parity.
