@@ -183,19 +183,19 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             visibility = View.GONE
             // Результат проверки озвучивается TalkBack при смене текста.
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            setPadding(dp(2), dp(10), dp(2), dp(2))
+            setPadding(dp(2), dp(MarsTheme.SPACE_MD_DP), dp(2), dp(2))
         }
         column.addView(status, LinearLayout.LayoutParams(-1, -2))
 
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(10), 0, dp(6))
+            setPadding(0, dp(MarsTheme.SPACE_MD_DP), 0, dp(6))
         }
         actions.addView(actionPill("Проверить", accent = false) { verify() })
         actions.addView(
             actionPill("Сохранить", accent = true) { save() },
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) },
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) },
         )
         column.addView(actions, LinearLayout.LayoutParams(-1, -2))
 
@@ -249,11 +249,11 @@ class LocalProviderSettingsActivity : ComponentActivity() {
                 radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = MarsTheme.BORDER_MUTED,
             )
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             maxLines = 1
             isClickable = true
             isFocusable = true
-            compoundDrawablePadding = dp(8)
+            compoundDrawablePadding = dp(MarsTheme.SPACE_SM_DP)
             setOnClickListener { chooseImageModel() }
         }
         updateImageModelUi()
@@ -264,19 +264,19 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             setTextColor(MarsTheme.TEXT_MUTED)
             visibility = View.GONE
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            setPadding(dp(2), dp(8), dp(2), dp(2))
+            setPadding(dp(2), dp(MarsTheme.SPACE_SM_DP), dp(2), dp(2))
         }
         block.addView(imageKeyStatus, LinearLayout.LayoutParams(-1, -2))
 
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, dp(4))
+            setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_XS_DP))
         }
         actions.addView(actionPill("Сохранить ключ", accent = true) { saveImageKey() })
         actions.addView(
             actionPill("Забыть ключ", accent = false) { forgetImageKey() },
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) },
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) },
         )
         block.addView(actions, LinearLayout.LayoutParams(-1, -2))
         return block
@@ -422,7 +422,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(10), dp(8), dp(10))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP))
             background = MarsTheme.button(
                 this@LocalProviderSettingsActivity,
                 if (selected) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_CARD,
@@ -471,7 +471,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
                 textSize = MarsTheme.TEXT_CAPTION_SP
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(MarsTheme.ACCENT_TEXT)
-                setPadding(dp(8), dp(3), dp(8), dp(3))
+                setPadding(dp(MarsTheme.SPACE_SM_DP), dp(3), dp(MarsTheme.SPACE_SM_DP), dp(3))
                 background = MarsTheme.pill(this@LocalProviderSettingsActivity, MarsTheme.ACCENT_BG, MarsTheme.ACCENT_BORDER)
             }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
         } else {
@@ -482,7 +482,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
                 textSize = MarsTheme.TEXT_CAPTION_SP
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(MarsTheme.TEXT_MUTED)
-                setPadding(dp(8), dp(6), dp(8), dp(6))
+                setPadding(dp(MarsTheme.SPACE_SM_DP), dp(6), dp(MarsTheme.SPACE_SM_DP), dp(6))
                 background = MarsTheme.pill(this@LocalProviderSettingsActivity, MarsTheme.SURFACE_SUBTLE, MarsTheme.BORDER)
                 isClickable = true
                 isFocusable = true
@@ -582,7 +582,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             text = "Модель"
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
-            setPadding(0, dp(8), 0, dp(4))
+            setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_XS_DP))
         })
         modelButton = TextView(this).apply {
             textSize = MarsTheme.TEXT_BODY_SP
@@ -593,19 +593,19 @@ class LocalProviderSettingsActivity : ComponentActivity() {
                 radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = MarsTheme.BORDER_MUTED,
             )
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             isClickable = true
             isFocusable = true
-            compoundDrawablePadding = dp(8)
+            compoundDrawablePadding = dp(MarsTheme.SPACE_SM_DP)
             setOnClickListener { chooseModel() }
         }
         block.addView(modelButton, LinearLayout.LayoutParams(-1, -2))
         modelHint = TextView(this).apply {
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
-            setPadding(dp(2), dp(4), dp(2), 0)
+            setPadding(dp(2), dp(MarsTheme.SPACE_XS_DP), dp(2), 0)
         }
         block.addView(modelHint, LinearLayout.LayoutParams(-1, -2))
         return block
@@ -621,7 +621,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             text = "Reasoning"
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
-            setPadding(0, dp(10), 0, dp(4))
+            setPadding(0, dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_XS_DP))
         })
         reasoningButton = TextView(this).apply {
             textSize = MarsTheme.TEXT_LABEL_SP
@@ -633,7 +633,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
                 radiusDp = MarsTheme.RADIUS_PILL_DP,
                 strokeColor = MarsTheme.ACCENT_BORDER,
             )
-            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             isClickable = true
             isFocusable = true
             setOnClickListener { chooseReasoning() }
@@ -722,7 +722,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             val search = pickerSearchField()
             root.addView(
                 search,
-                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) },
+                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) },
             )
             val listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             root.addView(
@@ -797,7 +797,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         setTextColor(MarsTheme.TEXT_STRONG)
         textSize = MarsTheme.TEXT_BODY_SP
         background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
-        setPadding(dp(14), dp(10), dp(14), dp(10))
+        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
         isSingleLine = true
         inputType = InputType.TYPE_CLASS_TEXT
     }
@@ -807,7 +807,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         val selected = info.id == selectedModel
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
             background = MarsTheme.button(
                 this@LocalProviderSettingsActivity,
                 if (selected) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_CARD,
@@ -869,7 +869,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         textSize = MarsTheme.TEXT_CAPTION_SP
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         setTextColor(if (accent) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
-        setPadding(dp(8), dp(3), dp(8), dp(3))
+        setPadding(dp(MarsTheme.SPACE_SM_DP), dp(3), dp(MarsTheme.SPACE_SM_DP), dp(3))
         background = MarsTheme.pill(
             this@LocalProviderSettingsActivity,
             if (accent) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_SUBTLE,
@@ -1166,7 +1166,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, dp(6))
+            setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, dp(6))
         }
         row.addView(
             TextView(this).apply {
@@ -1200,7 +1200,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             text = label
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
-            setPadding(0, dp(8), 0, dp(4))
+            setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_XS_DP))
         })
         block.addView(field, LinearLayout.LayoutParams(-1, -2))
         return block
@@ -1213,7 +1213,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             setTextColor(MarsTheme.TEXT)
             textSize = MarsTheme.TEXT_BODY_SP
             background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.CODE_BG, MarsTheme.RADIUS_CARD_DP, MarsTheme.BORDER_MUTED)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             maxLines = 1
             inputType = InputType.TYPE_CLASS_TEXT or variation
         }
@@ -1226,7 +1226,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             setTextColor(MarsTheme.TEXT)
             textSize = MarsTheme.TEXT_BODY_SP
             background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.CODE_BG, MarsTheme.RADIUS_CARD_DP, MarsTheme.BORDER_MUTED)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             maxLines = 1
             inputType = InputType.TYPE_CLASS_NUMBER or
                 (if (decimal) InputType.TYPE_NUMBER_FLAG_DECIMAL else 0)
@@ -1247,7 +1247,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
                 strokeColor = if (accent) 0 else MarsTheme.ACCENT_BORDER,
             )
             val padH = dp(18)
-            setPadding(padH, dp(12), padH, dp(12))
+            setPadding(padH, dp(MarsTheme.SPACE_MD_DP), padH, dp(MarsTheme.SPACE_MD_DP))
             minHeight = dp(48)
             minWidth = dp(48)
             isClickable = true
