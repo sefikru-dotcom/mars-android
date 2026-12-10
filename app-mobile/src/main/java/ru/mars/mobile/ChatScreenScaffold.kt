@@ -284,12 +284,17 @@ object ChatScreenScaffold {
             // Вторая копия здесь удваивала альфу (0.42 → 0.66) и гасила кадр планеты
             // до состояния «чёрный экран»; стеклянные карточки просвечивали пустотой.
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            setPadding(dp(12), dp(8), dp(12), dp(10))
+            setPadding(dp(MarsTheme.GUTTER_DP), dp(8), dp(MarsTheme.GUTTER_DP), dp(10))
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(dp(12), systemBars.top + dp(6), dp(12), systemBars.bottom + dp(6))
+            view.setPadding(
+                dp(MarsTheme.GUTTER_DP),
+                systemBars.top + dp(6),
+                dp(MarsTheme.GUTTER_DP),
+                systemBars.bottom + dp(6),
+            )
             insets
         }
 
