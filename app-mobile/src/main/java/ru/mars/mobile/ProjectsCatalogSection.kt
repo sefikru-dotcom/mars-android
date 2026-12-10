@@ -52,6 +52,10 @@ internal fun ProjectsActivity.buildCatalogTab(): View {
             }
             textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
+            // Волна 36-A: плашка «Проектов: N» — две строки с многоточием,
+            // а не падение на вторую строку «отдельным утверждением».
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(0, MarsTheme.dp(host, 10), 0, MarsTheme.dp(host, 8))
         },
     )
