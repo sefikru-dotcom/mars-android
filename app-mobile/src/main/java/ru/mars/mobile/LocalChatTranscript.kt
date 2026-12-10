@@ -154,7 +154,7 @@ internal class LocalChatTranscript(
             if (item.role == LocalRole.USER) {
                 column.addView(
                     userBubble(item),
-                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) },
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) },
                 )
             } else {
                 val card = AssistantCard(item)
@@ -164,7 +164,7 @@ internal class LocalChatTranscript(
                 card.bind(item, index, state.context?.windowTokens)
                 column.addView(
                     card.root,
-                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) },
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) },
                 )
             }
         }
@@ -199,7 +199,7 @@ internal class LocalChatTranscript(
         val bubble = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = MarsTheme.userBubble(context)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
         }
 
         val header = LinearLayout(context).apply {
@@ -214,7 +214,7 @@ internal class LocalChatTranscript(
         })
         // Распорка: час прижат к правому краю пузыря, как в серверном чате.
         header.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        header.addView(clockView(item.createdAt), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+        header.addView(clockView(item.createdAt), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
         bubble.addView(header, LinearLayout.LayoutParams(-1, -2))
 
         val text = TextView(context).apply {
@@ -233,7 +233,7 @@ internal class LocalChatTranscript(
             highlightColor = MarsTheme.ACCENT_BG
         }
         userBubbles[item.id] = text
-        bubble.addView(text, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) })
+        bubble.addView(text, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         val actions = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -244,7 +244,7 @@ internal class LocalChatTranscript(
         actions.addView(quickAction("Копировать") { onCopyText(text.text.toString()) })
         actions.addView(
             quickAction("Ответить") { onReply(item) },
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(14) },
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_LG_DP) },
         )
         actions.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         val more = MarsTheme.circleIconButton(
@@ -299,7 +299,7 @@ internal class LocalChatTranscript(
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         setLineSpacing(0f, 1.2f)
-        setPadding(dp(4), dp(12), dp(4), dp(12))
+        setPadding(dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP))
     }
 
     /**
@@ -331,7 +331,7 @@ internal class LocalChatTranscript(
         val root: LinearLayout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = MarsTheme.botMessageCard(context)
-            setPadding(dp(14), dp(10), dp(14), dp(12))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
         }
 
         private val placeholder: TextView = TextView(context).apply {
@@ -393,11 +393,11 @@ internal class LocalChatTranscript(
             // Распорка: час уходит к правому краю карточки.
             header.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
             clock = clockView(item.createdAt)
-            header.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+            header.addView(clock, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
 
             root.addView(header)
-            root.addView(placeholder, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
-            root.addView(body, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            root.addView(placeholder, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) })
+            root.addView(body, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) })
             // Футер — последним: он читается как подпись под ответом, а не как его часть.
             root.addView(footer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
 
@@ -411,7 +411,7 @@ internal class LocalChatTranscript(
             actionsRow.addView(quickAction("Копировать") { onCopyText(current.text) })
             actionsRow.addView(
                 quickAction("Ответить") { onReply(current) },
-                LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(14) },
+                LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_LG_DP) },
             )
             actionsRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
             val speak = MarsTheme.circleIconButton(
@@ -561,7 +561,7 @@ internal class LocalChatTranscript(
             root = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 background = MarsTheme.toolCallCard(context)
-                setPadding(dp(10), dp(6), dp(8), dp(6))
+                setPadding(dp(MarsTheme.SPACE_MD_DP), dp(6), dp(MarsTheme.SPACE_SM_DP), dp(6))
             }
 
             val header = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -607,7 +607,7 @@ internal class LocalChatTranscript(
                 setTextIsSelectable(true)
                 visibility = View.GONE
             }
-            root.addView(arguments, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            root.addView(arguments, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) })
 
             imageView = android.widget.ImageView(context).apply {
                 adjustViewBounds = true
@@ -629,7 +629,7 @@ internal class LocalChatTranscript(
                 gravity = Gravity.CENTER
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 background = MarsTheme.pill(context, MarsTheme.ACCENT_BG, MarsTheme.ACCENT_BORDER)
-                setPadding(dp(14), dp(9), dp(14), dp(9))
+                setPadding(dp(MarsTheme.SPACE_LG_DP), dp(9), dp(MarsTheme.SPACE_LG_DP), dp(9))
                 minHeight = dp(44)
                 isClickable = true
                 isFocusable = true
