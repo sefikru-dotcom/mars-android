@@ -108,9 +108,9 @@ class ProfilesActivity : ComponentActivity() {
                 setTextColor(if (state.activeName != null) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); bottomMargin = dp(12) },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP); bottomMargin = dp(MarsTheme.SPACE_MD_DP) },
         )
-        state.rows.forEach { row -> body.addView(profileCard(row), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }) }
+        state.rows.forEach { row -> body.addView(profileCard(row), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) }) }
         body.addView(
             TextView(this).apply {
                 // Интерфейс read-only не по забывчивости: переключение профиля меняет
@@ -119,7 +119,7 @@ class ProfilesActivity : ComponentActivity() {
                 textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
             },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(8) },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(MarsTheme.SPACE_SM_DP) }, // dp(6) — оптическая компенсация
         )
     }
 
@@ -130,17 +130,17 @@ class ProfilesActivity : ComponentActivity() {
         )
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(dp(14), dp(12), dp(14), dp(12))
+        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
         background = MarsTheme.card(this@ProfilesActivity, MarsTheme.SURFACE_SUBTLE, strokeColor = MarsTheme.BORDER_SUBTLE)
     }.also { card ->
-        card.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+        card.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) }
     }
 
     private fun profileCard(row: ProfilesRow): View {
         val accent = row.showActiveBadge
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
             background = MarsTheme.card(
                 context,
                 if (accent) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_CARD,
@@ -154,7 +154,7 @@ class ProfilesActivity : ComponentActivity() {
                     if (row.gatewayRunning) R.string.profiles_gateway_running else R.string.profiles_gateway_stopped
                 )
             },
-            LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) },
+            LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) },
         )
         header.addView(
             TextView(this).apply {
@@ -188,7 +188,7 @@ class ProfilesActivity : ComponentActivity() {
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
             },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) },
         )
         return card
     }
@@ -198,14 +198,14 @@ class ProfilesActivity : ComponentActivity() {
         textSize = MarsTheme.TEXT_CAPTION_SP
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(if (accent) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
-        setPadding(dp(8), dp(3), dp(8), dp(3))
+        setPadding(dp(MarsTheme.SPACE_SM_DP), dp(3), dp(MarsTheme.SPACE_SM_DP), dp(3)) // dp(3) — оптическая компенсация
         background = MarsTheme.pill(
             context,
             if (accent) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_SUBTLE,
             strokeColor = if (accent) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER_SUBTLE,
         )
     }.also { view ->
-        view.layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) }
+        view.layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) } // оптическая компенсация
     }
 
     private fun dp(value: Int): Int = MarsTheme.dp(this, value)

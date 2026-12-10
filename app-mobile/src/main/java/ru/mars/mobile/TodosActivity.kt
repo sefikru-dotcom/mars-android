@@ -115,15 +115,15 @@ class TodosActivity : ComponentActivity() {
             textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.STATUS_WARNING)
             background = MarsTheme.pill(this@TodosActivity, MarsTheme.SURFACE_0, strokeColor = MarsTheme.BORDER)
-            setPadding(dp(10), dp(4), dp(10), dp(4))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP))
             visibility = View.GONE
         }
-        scaffold.content.addView(cacheBanner, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(10) })
+        scaffold.content.addView(cacheBanner, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
 
         // Filter chips
         val filterScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            setPadding(0, 0, 0, dp(10))
+            setPadding(0, 0, 0, dp(MarsTheme.SPACE_MD_DP))
         }
         val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
 
@@ -133,7 +133,7 @@ class TodosActivity : ComponentActivity() {
                 text = filter.label
                 textSize = MarsTheme.TEXT_LABEL_SP
                 isAllCaps = false
-                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
                 // Тап-цель фильтра: раньше ряд жёстко задавал 34dp высоты, и по
                 // чипу нельзя было попасть пальцем. 48dp — минимум доступности.
                 minimumHeight = dp(48)
@@ -142,7 +142,7 @@ class TodosActivity : ComponentActivity() {
             }
             applyChipStyle(chip, selected = filter == currentFilter)
             filterChips[filter] = chip
-            filterRow.addView(chip, LinearLayout.LayoutParams(-2, dp(48)).apply { marginEnd = dp(6) })
+            filterRow.addView(chip, LinearLayout.LayoutParams(-2, dp(48)).apply { marginEnd = dp(6) }) // dp(6) — оптическая компенсация
         }
         filterScroll.addView(filterRow)
         scaffold.content.addView(filterScroll)
@@ -317,7 +317,7 @@ class TodosActivity : ComponentActivity() {
                     radiusDp = MarsTheme.RADIUS_CARD_DP,
                     strokeColor = if (inProgress) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER
                 )
-                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
             }
 
             val iconDot = MarsTheme.glowingStatusDot(
@@ -328,13 +328,13 @@ class TodosActivity : ComponentActivity() {
                     else -> MarsTheme.TEXT_MUTED
                 }
             )
-            card.addView(iconDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(10) })
+            card.addView(iconDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(MarsTheme.SPACE_MD_DP) })
 
             val textView = TextView(this).apply {
                 textSize = MarsTheme.TEXT_BODY_SP
                 maxLines = 3
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setLineSpacing(dp(2).toFloat(), 1f)
+                setLineSpacing(dp(2).toFloat(), 1f) // dp(2) — оптическая компенсация
                 if (isDone) {
                     val ssb = SpannableStringBuilder(item.content)
                     ssb.setSpan(StrikethroughSpan(), 0, ssb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -359,12 +359,12 @@ class TodosActivity : ComponentActivity() {
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(if (inProgress) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
-                setPadding(dp(6), dp(6), dp(6), dp(6))
+                setPadding(dp(6), dp(6), dp(6), dp(6)) // dp(6) — оптическая компенсация
                 background = MarsTheme.pill(this@TodosActivity, MarsTheme.SURFACE_0, strokeColor = 0)
             }
-            card.addView(badge, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+            card.addView(badge, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
 
-            todoList.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            todoList.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) })
         }
     }
 
