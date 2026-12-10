@@ -374,7 +374,7 @@ class VoiceModeActivity : Activity() {
             primaryButton.background = MarsTheme.button(this, MarsTheme.ACCENT, 999)
             primaryButton.setTextColor(MarsTheme.TEXT_STRONG)
         } else {
-            primaryButton.background = MarsTheme.card(this, MarsTheme.SURFACE_SUBTLE, 999, MarsTheme.BORDER, 1)
+            primaryButton.background = MarsTheme.card(this, MarsTheme.SURFACE_SUBTLE, MarsTheme.RADIUS_PILL_DP, MarsTheme.BORDER, 1)
             primaryButton.setTextColor(MarsTheme.TEXT_MUTED)
         }
     }

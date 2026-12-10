@@ -1212,7 +1212,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             setHintTextColor(MarsTheme.TEXT_MUTED)
             setTextColor(MarsTheme.TEXT)
             textSize = MarsTheme.TEXT_BODY_SP
-            background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.CODE_BG, 12, MarsTheme.BORDER_MUTED)
+            background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.CODE_BG, MarsTheme.RADIUS_CARD_DP, MarsTheme.BORDER_MUTED)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             maxLines = 1
             inputType = InputType.TYPE_CLASS_TEXT or variation
@@ -1225,7 +1225,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             setHintTextColor(MarsTheme.TEXT_MUTED)
             setTextColor(MarsTheme.TEXT)
             textSize = MarsTheme.TEXT_BODY_SP
-            background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.CODE_BG, 12, MarsTheme.BORDER_MUTED)
+            background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.CODE_BG, MarsTheme.RADIUS_CARD_DP, MarsTheme.BORDER_MUTED)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             maxLines = 1
             inputType = InputType.TYPE_CLASS_NUMBER or

@@ -430,7 +430,7 @@ object MarsTheme {
     }
 
     /** Rounded card with subtle border */
-    fun card(context: Context, bg: Int, radiusDp: Int = 14, strokeColor: Int = BORDER, strokeWidthDp: Int = 1): GradientDrawable {
+    fun card(context: Context, bg: Int, radiusDp: Int = RADIUS_CARD_DP, strokeColor: Int = BORDER, strokeWidthDp: Int = 1): GradientDrawable {
         val key = densityKey(context, KIND_CARD).copy(a = bg, b = radiusDp, c = strokeColor, d = strokeWidthDp)
         return cachedGradient(key) {
             GradientDrawable().apply {
