@@ -421,7 +421,11 @@ class HomeActivity : ComponentActivity() {
             .takeIf { it != 0 } ?: R.drawable.mars_planet
         val tile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            // TOP, а не CENTER: при центрировании плитка с подписью сдвигает
+            // иконку и заголовок вверх относительно соседки без подписи, и
+            // иконки в ряду оказываются на разной высоте (замер: «Чат» выше
+            // «Локально» на половину строки подписи).
+            gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
             background = MarsTheme.clickableCard(this@HomeActivity, MarsTheme.SURFACE,
                 radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP),
