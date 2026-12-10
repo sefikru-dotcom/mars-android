@@ -127,7 +127,7 @@ class ProjectsHubContractTest {
     }
 
     @Test
-    fun `touch targets are at least 44dp`() {
+    fun `touch targets are at least 48dp`() {
         // Порог ПОДНЯТ до 48 dp: 44 dp — ниже рекомендации платформы, и палец
         // по чипам фильтров промахивался. Требование стало строже, не слабее.
         assertEquals(
