@@ -67,12 +67,12 @@ class SkillsActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = MarsTheme.pill(this@SkillsActivity, MarsTheme.SURFACE, MarsTheme.BORDER)
-            setPadding(dp(14), 0, dp(14), 0)
+            setPadding(dp(MarsTheme.SPACE_LG_DP), 0, dp(MarsTheme.SPACE_LG_DP), 0)
         }
         searchBox.addView(ImageView(this).apply {
             setImageDrawable(ContextCompat.getDrawable(this@SkillsActivity, R.drawable.ic_search))
             imageTintList = android.content.res.ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
-        }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) })
+        }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
         searchInput = EditText(this).apply {
             hint = "Поиск скилла…"
             setHintTextColor(MarsTheme.TEXT_MUTED)
@@ -86,14 +86,14 @@ class SkillsActivity : ComponentActivity() {
         }
         // 44 dp были ниже порога: кликабелен сам EditText, контейнер следует за ним.
         searchBox.addView(searchInput, LinearLayout.LayoutParams(0, dp(MarsTheme.TOUCH_TARGET_DP), 1f))
-        content.addView(searchBox, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        content.addView(searchBox, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
 
         // Category chips (rebuilt when the catalog loads / category changes).
         chipsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         content.addView(HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             addView(chipsRow, ViewGroup.LayoutParams(-2, -2))
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) })
 
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(
@@ -159,7 +159,7 @@ class SkillsActivity : ComponentActivity() {
                 }
             }
             chipsRow.addView(chip, LinearLayout.LayoutParams(-2, -2).apply {
-                if (index > 0) marginStart = dp(8)
+                if (index > 0) marginStart = dp(MarsTheme.SPACE_SM_DP)
             })
         }
     }
@@ -187,7 +187,7 @@ class SkillsActivity : ComponentActivity() {
     private fun skillCard(skill: SkillItem): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_LG_DP))
             background = MarsTheme.card(this@SkillsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
             isClickable = true
             isFocusable = true
@@ -211,9 +211,9 @@ class SkillsActivity : ComponentActivity() {
                     border = MarsTheme.BORDER_MUTED,
                 ).apply {
                     textSize = MarsTheme.TEXT_CAPTION_SP
-                    setPadding(dp(10), dp(4), dp(10), dp(4))
+                    setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP))
                 },
-                LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
+                LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) } // оптическая компенсация
             )
         }
         if (skill.category.isNotBlank()) {
@@ -226,7 +226,7 @@ class SkillsActivity : ComponentActivity() {
                     border = MarsTheme.ACCENT_BORDER,
                 ).apply {
                     textSize = MarsTheme.TEXT_CAPTION_SP
-                    setPadding(dp(10), dp(4), dp(10), dp(4))
+                    setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP))
                 },
                 LinearLayout.LayoutParams(-2, -2)
             )
@@ -237,9 +237,9 @@ class SkillsActivity : ComponentActivity() {
                 text = skill.description
                 textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
-                setLineSpacing(dp(2).toFloat(), 1f)
+                setLineSpacing(dp(2).toFloat(), 1f) // dp(2) — оптическая компенсация
                 maxLines = 3
-                setPadding(0, dp(6), 0, 0)
+                setPadding(0, dp(6), 0, 0) // dp(6) — оптическая компенсация
             })
         }
         return card
@@ -263,7 +263,7 @@ class SkillsActivity : ComponentActivity() {
                         typeface = Typeface.MONOSPACE
                         textSize = MarsTheme.TEXT_LABEL_SP
                         setTextIsSelectable(true)
-                        setLineSpacing(dp(2).toFloat(), 1f)
+                        setLineSpacing(dp(2).toFloat(), 1f) // dp(2) — оптическая компенсация
                     })
                 }
                 root.addView(MarsDialog.quietButton(this@SkillsActivity, SkillsAdminPolicy.toggleLabel(!skill.disabled)) {
@@ -391,6 +391,6 @@ class SkillsActivity : ComponentActivity() {
         }
     }
 
-    private fun cardMargin() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+    private fun cardMargin() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) }
     private fun dp(v: Int) = MarsTheme.dp(this, v)
 }
