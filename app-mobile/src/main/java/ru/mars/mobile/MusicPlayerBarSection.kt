@@ -4,6 +4,7 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
@@ -169,6 +170,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
             if (isRemoteSessionActive()) MusicSession.sendRemoteCommand("prev") else MarsMusicPlayer.previous()
         }
     }
+    this.prevBtn = prevBtn
     controls.addView(prevBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
 
     playButton = MarsTheme.circleIconButton(
@@ -205,6 +207,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
             if (isRemoteSessionActive()) MusicSession.sendRemoteCommand("next") else MarsMusicPlayer.next()
         }
     }
+    this.nextBtn = nextBtn
     controls.addView(nextBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
 
     repeatBtn = MarsTheme.circleIconButton(
@@ -370,15 +373,46 @@ internal fun MusicActivity.updateVolumeSliders() {
     }
 }
 
-/** Radio/lyrics act on the current track only: dim and disable both without one. */
+/**
+ * 36-C: every track-dependent player control gets a VISIBLE disabled state while
+ * no track is loaded (isEnabled=false + alpha 0.4 + contentDescription marked
+ * unavailable). The rule itself is the pure [MusicPlayerStatePolicy]; this function
+ * is the thin view layer applying it to the mini bar and the full player alike.
+ */
 internal fun MusicActivity.updatePlayerActionStates() {
     if (!isPlayerActionBtnsReady()) return
     val hasTrack = MarsMusicPlayer.currentTrack != null
     val busy = radioJob?.isActive == true
-    radioBtn.isEnabled = hasTrack && !busy
-    radioBtn.alpha = if (hasTrack && !busy) 1f else 0.4f
-    lyricsBtn.isEnabled = hasTrack
-    lyricsBtn.alpha = if (hasTrack) 1f else 0.4f
+    fun apply(button: ImageButton, baseDescription: String, control: MusicPlayerStatePolicy.TrackControl) {
+        val enabled = MusicPlayerStatePolicy.isControlEnabled(control, hasTrack) &&
+            !(control == MusicPlayerStatePolicy.TrackControl.RADIO && busy)
+        button.isEnabled = enabled
+        button.alpha = if (enabled) MusicPlayerStatePolicy.ENABLED_ALPHA else MusicPlayerStatePolicy.DISABLED_ALPHA
+        button.contentDescription = MusicPlayerStatePolicy.contentDescription(baseDescription, enabled)
+    }
+    apply(radioBtn, "Радио по треку", MusicPlayerStatePolicy.TrackControl.RADIO)
+    apply(lyricsBtn, "Текст песни", MusicPlayerStatePolicy.TrackControl.LYRICS)
+    apply(playButton, MusicA11yPolicy.playPauseAction(MarsMusicPlayer.isPlaying), MusicPlayerStatePolicy.TrackControl.PLAY_PAUSE)
+    apply(prevBtn, "Предыдущий трек", MusicPlayerStatePolicy.TrackControl.PREV)
+    apply(nextBtn, "Следующий трек", MusicPlayerStatePolicy.TrackControl.NEXT)
+    apply(shuffleBtn, MusicA11yPolicy.shuffleAction(MarsMusicPlayer.isShuffled), MusicPlayerStatePolicy.TrackControl.SHUFFLE)
+    apply(repeatBtn, MusicA11yPolicy.repeatAction(MarsMusicPlayer.repeatMode), MusicPlayerStatePolicy.TrackControl.REPEAT)
+    // Seek sliders and the volume slider are track/session dependent too.
+    listOf(seek, volumeSeek, fullPlayer?.seek, fullPlayer?.volumeSeek).forEach { bar ->
+        bar?.let {
+            it.isEnabled = hasTrack
+            it.alpha = MusicPlayerStatePolicy.alpha(hasTrack)
+        }
+    }
+    // Full player transport buttons.
+    fullPlayer?.let { h ->
+        apply(h.shuffle, MusicA11yPolicy.shuffleAction(MarsMusicPlayer.isShuffled), MusicPlayerStatePolicy.TrackControl.SHUFFLE)
+        apply(h.prev, "Предыдущий трек", MusicPlayerStatePolicy.TrackControl.PREV)
+        apply(h.play, MusicA11yPolicy.playPauseAction(MarsMusicPlayer.isPlaying), MusicPlayerStatePolicy.TrackControl.PLAY_PAUSE)
+        apply(h.next, "Следующий трек", MusicPlayerStatePolicy.TrackControl.NEXT)
+        apply(h.loop, MusicA11yPolicy.repeatAction(MarsMusicPlayer.repeatMode), MusicPlayerStatePolicy.TrackControl.REPEAT)
+        h.heart.alpha = MusicPlayerStatePolicy.alpha(hasTrack)
+    }
 }
 
 internal fun MusicActivity.updateQueueIcons() {

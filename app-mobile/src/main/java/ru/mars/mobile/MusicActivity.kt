@@ -112,6 +112,10 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal lateinit var statusText: TextView
     internal lateinit var shuffleBtn: ImageButton
     internal lateinit var repeatBtn: ImageButton
+    /** «Предыдущий трек» in the player bar (assigned in MusicPlayerBarSection). */
+    internal lateinit var prevBtn: ImageButton
+    /** «Следующий трек» in the player bar (assigned in MusicPlayerBarSection). */
+    internal lateinit var nextBtn: ImageButton
     /** «Радио по треку» in the player bar: appends similar tracks to the queue. */
     internal lateinit var radioBtn: ImageButton
     /** «Текст песни» in the player bar: opens the lyrics dialog for the current track. */
