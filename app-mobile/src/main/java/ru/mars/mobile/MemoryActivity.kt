@@ -357,7 +357,7 @@ class MemoryActivity : ComponentActivity() {
                     val box = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         setPadding(dp(12), dp(10), dp(12), dp(10))
-                        background = MarsTheme.card(this@MemoryActivity, MarsTheme.CODE_BG, radiusDp = 10, strokeColor = MarsTheme.CODE_BORDER)
+                        background = MarsTheme.card(this@MemoryActivity, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.CODE_BORDER)
                     }
                     if (block.language.isNotBlank()) {
                         box.addView(TextView(this).apply {
@@ -386,7 +386,7 @@ class MemoryActivity : ComponentActivity() {
                 is ContentBlock.Table -> {
                     val card = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
-                        background = MarsTheme.card(this@MemoryActivity, MarsTheme.SURFACE_CARD, radiusDp = 12)
+                        background = MarsTheme.card(this@MemoryActivity, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP)
                         setPadding(dp(2), dp(2), dp(2), dp(2))
                     }
                     val table = TableLayout(this)

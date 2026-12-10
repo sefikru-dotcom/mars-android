@@ -55,7 +55,7 @@ internal fun MusicActivity.albumCard(album: MusicAlbumSummary, onClick: () -> Un
     val row = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = MarsTheme.card(this@albumCard, MarsTheme.SURFACE_SUBTLE, radiusDp = 12)
+        background = MarsTheme.card(this@albumCard, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         setPadding(dp(10), dp(8), dp(10), dp(8))
         isClickable = true
         isFocusable = true
@@ -65,7 +65,7 @@ internal fun MusicActivity.albumCard(album: MusicAlbumSummary, onClick: () -> Un
     }
     val cover = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@albumCard, MarsTheme.SURFACE, radiusDp = 6)
+        background = MarsTheme.card(this@albumCard, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CHIP_DP)
         clipToOutline = true
     }
     album.thumbnail?.takeIf { it.isNotBlank() }?.let { ImageLoader.load(it, cover) }
@@ -122,7 +122,7 @@ internal fun MusicActivity.openAlbumDialog(rawBrowseId: String) {
 
     val cover = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@openAlbumDialog, MarsTheme.SURFACE_SUBTLE, radiusDp = 8)
+        background = MarsTheme.card(this@openAlbumDialog, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP)
         clipToOutline = true
         visibility = View.GONE
     }

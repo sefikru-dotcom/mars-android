@@ -433,7 +433,7 @@ internal fun ChatActivity.updateNetworkBanner() {
     }
     networkBanner.text = banner.text
     networkBanner.setTextColor(tone)
-    networkBanner.background = MarsTheme.card(this, MarsTheme.SURFACE_CARD, radiusDp = 10, strokeColor = tone)
+    networkBanner.background = MarsTheme.card(this, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = tone)
 }
 
 /**

@@ -101,7 +101,7 @@ private fun MusicActivity.homeSectionCard(
 ): View {
     val card = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = MarsTheme.card(this@homeSectionCard, MarsTheme.SURFACE, radiusDp = 16, strokeColor = MarsTheme.BORDER)
+        background = MarsTheme.card(this@homeSectionCard, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER)
         setPadding(dp(12), dp(10), dp(12), dp(10))
     }
     card.addView(TextView(this).apply {
@@ -195,7 +195,7 @@ private fun MusicActivity.highlightActiveCard(row: LinearLayout, size: Int) {
 private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
     val card = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = MarsTheme.card(this@folderCard, MarsTheme.SURFACE, radiusDp = 16, strokeColor = MarsTheme.BORDER)
+        background = MarsTheme.card(this@folderCard, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER)
         setPadding(dp(10), dp(10), dp(10), dp(10))
         isClickable = true
         isFocusable = true
@@ -207,7 +207,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
     }
     val cover = android.widget.ImageView(this).apply {
         scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@folderCard, MarsTheme.SURFACE_SUBTLE, radiusDp = 10)
+        background = MarsTheme.card(this@folderCard, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         clipToOutline = true
     }
     folder.cover?.takeIf { it.isNotBlank() }?.let { ImageLoader.load(it, cover) }
@@ -315,7 +315,7 @@ private fun MusicActivity.heroCard(hero: MusicTrack): View {
     val card = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = MarsTheme.card(this@heroCard, MarsTheme.ACCENT_BG, radiusDp = 16, strokeColor = MarsTheme.ACCENT)
+        background = MarsTheme.card(this@heroCard, MarsTheme.ACCENT_BG, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.ACCENT)
         setPadding(dp(12), dp(12), dp(12), dp(12))
         isClickable = true
         isFocusable = true
@@ -324,7 +324,7 @@ private fun MusicActivity.heroCard(hero: MusicTrack): View {
     }
     val cover = android.widget.ImageView(this).apply {
         scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@heroCard, MarsTheme.SURFACE_SUBTLE, radiusDp = 10)
+        background = MarsTheme.card(this@heroCard, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         clipToOutline = true
     }
     hero.thumbnail?.takeIf { it.isNotBlank() }?.let { ImageLoader.load(it, cover) }
@@ -391,7 +391,7 @@ private fun MusicActivity.artistChipsRow(artists: List<MusicArtistChip>): View {
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(dp(14), dp(7), dp(14), dp(7))
-            background = MarsTheme.card(this@artistChipsRow, MarsTheme.SURFACE, radiusDp = 999, strokeColor = MarsTheme.BORDER)
+            background = MarsTheme.card(this@artistChipsRow, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_PILL_DP, strokeColor = MarsTheme.BORDER)
             isClickable = true
             isFocusable = true
             contentDescription = "Артист: ${chip.name}"

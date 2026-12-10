@@ -166,7 +166,7 @@ class SettingsActivity : ComponentActivity() {
                 text = "Проверить ещё раз"
                 textSize = 13f
                 setTextColor(MarsTheme.ACCENT_TEXT)
-                background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = 8, strokeColor = MarsTheme.BORDER)
+                background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener { checkConnection() }
             }
@@ -247,7 +247,7 @@ class SettingsActivity : ComponentActivity() {
                 text = "Очистить кэш"
                 textSize = 13f
                 setTextColor(MarsTheme.TEXT_STRONG)
-                background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = 8, strokeColor = MarsTheme.BORDER)
+                background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener { clearCache() }
             }
@@ -281,7 +281,7 @@ class SettingsActivity : ComponentActivity() {
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(logoutRed)
-            background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE, radiusDp = 10, strokeColor = logoutRed)
+            background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = logoutRed)
             setOnClickListener { confirmLogout() }
         }
         content.addView(logoutBtn, LinearLayout.LayoutParams(-1, dp(MarsTheme.TOUCH_TARGET_DP)).apply { topMargin = dp(24) })

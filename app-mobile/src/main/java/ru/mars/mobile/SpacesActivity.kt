@@ -171,7 +171,7 @@ class SpacesActivity : ComponentActivity() {
             background = MarsTheme.button(
                 context,
                 if (row.isActive) MarsTheme.ACCENT_BG else if (row.isAuto) MarsTheme.SURFACE_SUBTLE else MarsTheme.SURFACE_CARD,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = if (row.isActive) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER,
             )
             isClickable = true

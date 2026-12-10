@@ -184,7 +184,7 @@ object ChatMarkdownRenderer {
                     val box = LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
                         setPadding(dp(10), dp(6), dp(6), dp(6))
-                        background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = 10, strokeColor = MarsTheme.CODE_BORDER)
+                        background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.CODE_BORDER)
                     }
                     // Block header: language title on the left, copy action on the right.
                     val bar = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -252,7 +252,7 @@ object ChatMarkdownRenderer {
                     // scroll sideways smoothly instead of breaking the phone layout.
                     val card = LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
-                        background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = 12, strokeColor = MarsTheme.BORDER)
+                        background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
                         setPadding(dp(2), dp(2), dp(2), dp(2))
                     }
                     val table = TableLayout(context).apply {

@@ -385,7 +385,7 @@ object ChatScreenScaffold {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(3), dp(10), dp(3))
-            background = MarsTheme.glassSurface(context, radiusDp = 10)
+            background = MarsTheme.glassSurface(context, radiusDp = MarsTheme.RADIUS_CARD_DP)
             visibility = View.GONE
             setOnClickListener { host.showContextUsageDetails() }
         }
@@ -411,7 +411,7 @@ object ChatScreenScaffold {
         val miniPlayerBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(6), dp(8), dp(6))
-            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = 12, strokeColor = MarsTheme.BORDER)
+            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
             visibility = View.GONE
             setOnClickListener { host.openMusic() }
         }
@@ -551,7 +551,7 @@ object ChatScreenScaffold {
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
             setPadding(dp(10), dp(4), dp(6), dp(4))
-            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = 12, strokeColor = MarsTheme.BORDER)
+            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
         }
         val searchPlateIcon = ImageView(context).apply {
             setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_search))
@@ -703,7 +703,7 @@ object ChatScreenScaffold {
         val queuePlate = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
-            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = 10, strokeColor = MarsTheme.STATUS_WARNING)
+            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.STATUS_WARNING)
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         val queueTitle = TextView(context).apply {
@@ -737,7 +737,7 @@ object ChatScreenScaffold {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = 10, strokeColor = MarsTheme.ACCENT_BORDER)
+            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.ACCENT_BORDER)
             setPadding(dp(12), dp(8), dp(8), dp(8))
         }
         val goalDot = View(context).apply {
@@ -776,7 +776,7 @@ object ChatScreenScaffold {
         val todoWidgetPlate = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
-            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = 10, strokeColor = MarsTheme.ACCENT_BORDER)
+            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.ACCENT_BORDER)
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
 
@@ -820,7 +820,7 @@ object ChatScreenScaffold {
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
             setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = 10, strokeColor = MarsTheme.ACCENT_BORDER)
+            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.ACCENT_BORDER)
         }
         val liveRunDot = MarsTheme.glowingStatusDot(context, MarsTheme.STATUS_RUNNING)
         liveRunPlate.addView(liveRunDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) })
@@ -857,7 +857,7 @@ object ChatScreenScaffold {
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
             setPadding(dp(8), dp(4), dp(4), dp(4))
-            background = MarsTheme.card(context, MarsTheme.SURFACE_SUBTLE, radiusDp = 8, strokeColor = MarsTheme.ACCENT_BORDER)
+            background = MarsTheme.card(context, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.ACCENT_BORDER)
         }
         val quoteAccentBar = View(context).apply {
             setBackgroundColor(MarsTheme.ACCENT)

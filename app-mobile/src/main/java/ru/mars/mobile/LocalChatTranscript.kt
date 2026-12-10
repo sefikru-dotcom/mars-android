@@ -615,7 +615,7 @@ internal class LocalChatTranscript(
                 // Скругление — как у карточек темы, иначе JPEG с белым фоном «прилипает»
                 // прямоугольником к тёмному пузырю.
                 clipToOutline = true
-                background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = 12)
+                background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CARD_DP)
                 contentDescription = "Сгенерированная картинка"
                 visibility = View.GONE
             }

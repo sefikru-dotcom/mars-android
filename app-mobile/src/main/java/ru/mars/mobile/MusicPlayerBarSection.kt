@@ -23,7 +23,7 @@ import ru.mars.network.model.MusicTrack
 internal fun MusicActivity.buildPlayerBar(): View {
     val playerPanel = MusicBarGestureLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_CARD, radiusDp = 18, strokeColor = MarsTheme.BORDER)
+        background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER)
         setPadding(dp(14), dp(12), dp(14), dp(12))
     }
     // W3: remote-session chip («Играет на <устройство>» + «Слушать здесь») lives as the
@@ -37,7 +37,7 @@ internal fun MusicActivity.buildPlayerBar(): View {
 
     artwork = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_SUBTLE, radiusDp = 8)
+        background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP)
         clipToOutline = true
     }
     trackRow.addView(artwork, LinearLayout.LayoutParams(dp(52), dp(52)))

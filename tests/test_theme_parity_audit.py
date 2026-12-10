@@ -271,6 +271,19 @@ class DesignScaleGateTest(unittest.TestCase):
         code, out = self.run_gate()
         self.assertEqual(0, code, out)
 
+    def test_literal_radius_fails(self):
+        # Радиус литералом ломается при смене высоты: «22» перестаёт быть
+        # половиной после fontScale, и «пилюля» становится скруглённым углом.
+        self.write("Chip.kt", "background = MarsTheme.button(ctx, bg, radiusDp = 22)\n")
+        code, out = self.run_gate()
+        self.assertEqual(1, code, out)
+        self.assertIn("[радиус]", out)
+
+    def test_scale_radius_passes(self):
+        self.write("Chip.kt", "background = MarsTheme.button(ctx, bg, radiusDp = MarsTheme.RADIUS_PILL_DP)\n")
+        code, out = self.run_gate()
+        self.assertEqual(0, code, out)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

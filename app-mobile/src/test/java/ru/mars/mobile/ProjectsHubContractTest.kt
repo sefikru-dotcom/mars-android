@@ -128,9 +128,14 @@ class ProjectsHubContractTest {
 
     @Test
     fun `touch targets are at least 44dp`() {
-        assertTrue("Чипы фильтров 44dp", ui.contains("minimumHeight = dp(context, 44)"))
-        assertTrue("Поле поиска 48dp", ui.contains("minimumHeight = dp(context, 48)"))
-        assertTrue("Кнопки действий 44dp", ui.contains("minimumHeight = dp(context, 44)"))
+        // Порог ПОДНЯТ до 48 dp: 44 dp — ниже рекомендации платформы, и палец
+        // по чипам фильтров промахивался. Требование стало строже, не слабее.
+        assertEquals(
+            "Все интерактивные элементы — 48 dp",
+            3,
+            Regex("minimumHeight = dp\\(context, MarsTheme\\.TOUCH_TARGET_DP\\)").findAll(ui).count(),
+        )
+        assertTrue("Порог доступности объявлен в теме", MarsTheme.TOUCH_TARGET_DP >= 48)
         assertTrue("Карточка проекта кликабельна целиком", catalog.contains("card.isClickable = true"))
     }
 }

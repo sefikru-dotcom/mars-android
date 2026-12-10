@@ -132,7 +132,7 @@ class CronActivity : ComponentActivity() {
         jobs.forEach { job ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = MarsTheme.card(this@CronActivity, MarsTheme.SURFACE, radiusDp = 12, strokeColor = MarsTheme.BORDER)
+                background = MarsTheme.card(this@CronActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
                 setPadding(dp(14), dp(12), dp(14), dp(8))
             }
 

@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
 
         val logoText = TextView(this).apply {
             text = "МАРС"
-            textSize = 28f
+            textSize = MarsTheme.TEXT_DISPLAY_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             letterSpacing = 0.15f
@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
 
         val inputContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = MarsTheme.card(this@MainActivity, MarsTheme.SURFACE, radiusDp = 14, strokeColor = MarsTheme.BORDER)
+            background = MarsTheme.card(this@MainActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
             setPadding(dp(16), dp(6), dp(16), dp(6))
         }
 
@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
             textSize = 16f
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
-            background = MarsTheme.button(this@MainActivity, MarsTheme.ACCENT, radiusDp = 14)
+            background = MarsTheme.button(this@MainActivity, MarsTheme.ACCENT, radiusDp = MarsTheme.RADIUS_CARD_DP)
             setOnClickListener { performLogin() }
         }
         val btnParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)).apply {

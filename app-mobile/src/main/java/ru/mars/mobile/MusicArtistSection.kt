@@ -57,7 +57,7 @@ internal fun MusicActivity.onArtistClicked(rawName: String?) {
 internal fun MusicActivity.openArtistDialog(target: String) {
     val avatar = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@openArtistDialog, MarsTheme.SURFACE_SUBTLE, radiusDp = 28)
+        background = MarsTheme.card(this@openArtistDialog, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_PANEL_DP)
         clipToOutline = true
         visibility = View.GONE
     }
@@ -275,7 +275,7 @@ internal fun MusicActivity.artistSongRow(
     val row = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(10), dp(8), dp(8), dp(8))
-        background = MarsTheme.card(this@artistSongRow, MarsTheme.SURFACE_SUBTLE, radiusDp = 12)
+        background = MarsTheme.card(this@artistSongRow, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         isClickable = true
         isFocusable = true
         contentDescription = "Играть: ${track.title}"
@@ -286,7 +286,7 @@ internal fun MusicActivity.artistSongRow(
     }
     val cover = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@artistSongRow, MarsTheme.SURFACE_SUBTLE, radiusDp = 6)
+        background = MarsTheme.card(this@artistSongRow, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP)
         clipToOutline = true
     }
     track.thumbnail?.takeIf { it.isNotBlank() }?.let { ImageLoader.load(it, cover) }

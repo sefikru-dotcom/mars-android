@@ -66,7 +66,7 @@ internal fun MusicActivity.buildView(): View {
     }
     historyPanel = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = MarsTheme.card(this@buildView, MarsTheme.SURFACE_CARD, radiusDp = 14, strokeColor = MarsTheme.BORDER)
+        background = MarsTheme.card(this@buildView, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
         setPadding(dp(6), dp(10), dp(6), dp(10))
     }
     historyOverlay = ScrollView(this).apply {
@@ -110,7 +110,7 @@ internal fun MusicActivity.buildHeader(): View {
 
     val titleHeader = TextView(this).apply {
         text = "Музыка Марса"
-        textSize = 22f
+        textSize = MarsTheme.TEXT_HEADLINE_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         letterSpacing = 0.05f

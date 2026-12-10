@@ -503,7 +503,7 @@ class KanbanActivity : ComponentActivity() {
                 textSize = 14f
                 setTextColor(MarsTheme.ACCENT_TEXT)
                 gravity = Gravity.CENTER
-                background = MarsTheme.button(this@KanbanActivity, MarsTheme.ACCENT_BG, radiusDp = 999, strokeColor = MarsTheme.ACCENT_BORDER)
+                background = MarsTheme.button(this@KanbanActivity, MarsTheme.ACCENT_BG, radiusDp = MarsTheme.RADIUS_PILL_DP, strokeColor = MarsTheme.ACCENT_BORDER)
                 setPadding(dp(22), dp(10), dp(22), dp(10))
                 // Тап-цель «Повторить»: 14sp + 10dp давали ~41dp, ниже минимума 48dp.
                 minimumWidth = dp(48)
@@ -634,7 +634,7 @@ class KanbanActivity : ComponentActivity() {
     private fun columnView(column: KanbanColumnUi, reveal: Boolean): View {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = MarsTheme.card(this@KanbanActivity, MarsTheme.SURFACE, radiusDp = 14, strokeColor = MarsTheme.BORDER)
+            background = MarsTheme.card(this@KanbanActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
             setPadding(dp(10), dp(10), dp(10), dp(10))
         }
         val head = LinearLayout(this).apply {
@@ -696,7 +696,7 @@ class KanbanActivity : ComponentActivity() {
                 if (selected) MarsTheme.ACCENT_BG
                 else if (card.isBlocked) MarsTheme.BLOCKED_CARD_BG
                 else MarsTheme.SURFACE_CARD,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = when {
                     selected -> MarsTheme.ACCENT
                     card.isBlocked -> MarsTheme.ACCENT_BORDER
@@ -1189,7 +1189,7 @@ class KanbanActivity : ComponentActivity() {
         background = MarsTheme.button(
             this@KanbanActivity,
             MarsTheme.ACCENT_BG,
-            radiusDp = 999,
+            radiusDp = MarsTheme.RADIUS_PILL_DP,
             strokeColor = MarsTheme.ACCENT_BORDER,
         )
         setPadding(dp(16), dp(10), dp(16), dp(10))
@@ -1220,7 +1220,7 @@ class KanbanActivity : ComponentActivity() {
     private fun commentBlock(comment: KanbanDetailCommentUi): View =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = MarsTheme.card(this@KanbanActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = 10, strokeColor = MarsTheme.BORDER_SUBTLE)
+            background = MarsTheme.card(this@KanbanActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(12), dp(8), dp(12), dp(8))
             addView(TextView(this@KanbanActivity).apply {
                 text = buildString {

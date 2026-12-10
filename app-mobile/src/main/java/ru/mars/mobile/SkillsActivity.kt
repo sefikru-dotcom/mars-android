@@ -187,7 +187,7 @@ class SkillsActivity : ComponentActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = MarsTheme.card(this@SkillsActivity, MarsTheme.SURFACE, radiusDp = 14)
+            background = MarsTheme.card(this@SkillsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
             isClickable = true
             isFocusable = true
             setOnClickListener { openSkill(skill) }

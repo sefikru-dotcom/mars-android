@@ -82,7 +82,7 @@ object SectionScaffold {
                 textSize = 17f
                 setTypeface(typeface, Typeface.BOLD)
             } else {
-                textSize = 22f
+                textSize = MarsTheme.TEXT_HEADLINE_SP
                 typeface = Typeface.DEFAULT_BOLD
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END

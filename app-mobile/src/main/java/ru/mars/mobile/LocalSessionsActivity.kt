@@ -210,7 +210,7 @@ class LocalSessionsActivity : ComponentActivity() {
         providerTile = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = MarsTheme.glassSurface(this@LocalSessionsActivity, radiusDp = 14)
+            background = MarsTheme.glassSurface(this@LocalSessionsActivity, radiusDp = MarsTheme.RADIUS_CARD_DP)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             isClickable = true
             isFocusable = true
@@ -242,7 +242,7 @@ class LocalSessionsActivity : ComponentActivity() {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = MarsTheme.card(this@LocalSessionsActivity, MarsTheme.SURFACE, radiusDp = 12)
+            background = MarsTheme.card(this@LocalSessionsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
             setPadding(dp(10), 0, dp(10), 0)
         }
         box.addView(

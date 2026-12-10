@@ -54,14 +54,14 @@ internal fun MusicActivity.historyCard(entry: HistoryEntry, nowMillis: Long): Vi
     val row = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(12), dp(8), dp(8), dp(8))
-        background = MarsTheme.card(this@historyCard, MarsTheme.SURFACE, radiusDp = 12)
+        background = MarsTheme.card(this@historyCard, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         isClickable = true
         isFocusable = true
         setOnClickListener { playFromHistory(entry) }
     }
     val image = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@historyCard, MarsTheme.SURFACE_SUBTLE, radiusDp = 6)
+        background = MarsTheme.card(this@historyCard, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP)
         clipToOutline = true
     }
     entry.thumbnail?.takeIf { it.isNotBlank() }?.let { ImageLoader.load(it, image) }

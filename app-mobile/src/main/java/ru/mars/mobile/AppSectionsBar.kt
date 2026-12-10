@@ -44,7 +44,7 @@ class AppSectionsBar(
                 background = MarsTheme.button(
                     context,
                     MarsTheme.SURFACE,
-                    radiusDp = 8,
+                    radiusDp = MarsTheme.RADIUS_CHIP_DP,
                     strokeColor = if (selected) MarsTheme.ACCENT else MarsTheme.BORDER_SUBTLE
                 )
                 isClickable = true

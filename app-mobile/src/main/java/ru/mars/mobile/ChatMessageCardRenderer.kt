@@ -510,7 +510,7 @@ object ChatMessageCardRenderer {
                             setTextColor(MarsTheme.TEXT)
                             setTextIsSelectable(true)
                             setPadding(dp(8), dp(6), dp(8), dp(6))
-                            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = 8, strokeColor = MarsTheme.CODE_BORDER)
+                            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.CODE_BORDER)
                         })
                     }
                     toolBox.addView(argsScroll)
@@ -532,7 +532,7 @@ object ChatMessageCardRenderer {
                             setTextColor(MarsTheme.TEXT)
                             setTextIsSelectable(true)
                             setPadding(dp(8), dp(6), dp(8), dp(6))
-                            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = 8, strokeColor = MarsTheme.CODE_BORDER)
+                            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.CODE_BORDER)
                         })
                     }
                     toolBox.addView(resScroll)

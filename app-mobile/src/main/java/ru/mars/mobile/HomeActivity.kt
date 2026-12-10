@@ -169,7 +169,7 @@ class HomeActivity : ComponentActivity() {
         }
         header.addView(TextView(this).apply {
             text = "МАРС"
-            textSize = 22f
+            textSize = MarsTheme.TEXT_HEADLINE_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.08f

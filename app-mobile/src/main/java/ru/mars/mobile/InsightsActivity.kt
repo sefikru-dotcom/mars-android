@@ -613,7 +613,7 @@ class InsightsActivity : ComponentActivity() {
             ellipsize = TextUtils.TruncateAt.END
             val h = MarsTheme.dp(this@InsightsActivity, 10)
             val v = MarsTheme.dp(this@InsightsActivity, 5)
-            background = MarsTheme.card(this@InsightsActivity, MarsTheme.BOT_CARD, radiusDp = 8, strokeColor = MarsTheme.CODE_BORDER)
+            background = MarsTheme.card(this@InsightsActivity, MarsTheme.BOT_CARD, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.CODE_BORDER)
             setPadding(h, v + pad, h, v + pad)
         }
     }

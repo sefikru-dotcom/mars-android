@@ -71,7 +71,7 @@ internal fun MusicActivity.renderQueue() {
             background = MarsTheme.card(
                 this@renderQueue,
                 if (active) MarsTheme.ACCENT_BG else MarsTheme.SURFACE,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = if (active) MarsTheme.ACCENT else MarsTheme.BORDER
             )
             setOnClickListener { MarsMusicPlayer.playQueueAt(i) }
@@ -79,7 +79,7 @@ internal fun MusicActivity.renderQueue() {
 
         val image = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = MarsTheme.card(this@renderQueue, MarsTheme.SURFACE_SUBTLE, radiusDp = 6)
+            background = MarsTheme.card(this@renderQueue, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP)
             clipToOutline = true
         }
         val thumb = t.thumbnail

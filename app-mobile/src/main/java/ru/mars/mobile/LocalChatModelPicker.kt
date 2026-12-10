@@ -106,7 +106,7 @@ internal object LocalChatModelPicker {
             background = MarsTheme.card(
                 activity,
                 MarsTheme.CODE_BG,
-                radiusDp = 10,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = MarsTheme.BORDER_MUTED,
             )
             setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10))
@@ -418,7 +418,7 @@ internal object LocalChatModelPicker {
             background = MarsTheme.card(
                 activity,
                 if (selected) MarsTheme.SURFACE_CARD else MarsTheme.SURFACE,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = if (selected) MarsTheme.ACCENT else MarsTheme.BORDER,
                 // Выбранная — рамка вдвое толще: цвет на солнце на POCO F5 почти не
                 // читается, а толщина видна всегда.

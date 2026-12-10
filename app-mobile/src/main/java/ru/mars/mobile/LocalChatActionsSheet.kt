@@ -249,7 +249,7 @@ internal object LocalChatActionsSheet {
             setTextIsSelectable(true)
             typeface = Typeface.MONOSPACE
             setPadding(dp(context, 12), dp(context, 12), dp(context, 12), dp(context, 12))
-            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = 12, strokeColor = MarsTheme.BORDER_MUTED)
+            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_MUTED)
         }
         val scroll = android.widget.ScrollView(context).apply {
             isFillViewport = true

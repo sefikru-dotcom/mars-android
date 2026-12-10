@@ -43,7 +43,7 @@ internal class MusicMiniBarView(
     val root: LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(context, 12), dp(context, 8), dp(context, 10), dp(context, 8))
-        background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = 12, strokeColor = MarsTheme.BORDER)
+        background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
         visibility = View.GONE
         isClickable = true
         setOnClickListener { onOpenMusic() }

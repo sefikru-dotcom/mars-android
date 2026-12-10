@@ -465,7 +465,7 @@ class ChatSessionsActivity : ComponentActivity() {
         }
         offlineBanner.text = text
         offlineBanner.setTextColor(tone)
-        offlineBanner.background = MarsTheme.card(this, MarsTheme.SURFACE_CARD, radiusDp = 10, strokeColor = tone)
+        offlineBanner.background = MarsTheme.card(this, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = tone)
     }
 
     /**
@@ -584,9 +584,9 @@ class ChatSessionsActivity : ComponentActivity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = if (isCurrent) {
-                    MarsTheme.card(this@ChatSessionsActivity, MarsTheme.SURFACE_CARD, radiusDp = 12, strokeColor = MarsTheme.ACCENT)
+                    MarsTheme.card(this@ChatSessionsActivity, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.ACCENT)
                 } else {
-                    MarsTheme.card(this@ChatSessionsActivity, MarsTheme.SURFACE, radiusDp = 12, strokeColor = MarsTheme.BORDER_SUBTLE)
+                    MarsTheme.card(this@ChatSessionsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
                 }
                 setPadding(dp(12 + node.depth * 16), dp8, dp8, dp8)
                 isClickable = true
@@ -790,7 +790,7 @@ class ChatSessionsActivity : ComponentActivity() {
             background = MarsTheme.card(
                 this@ChatSessionsActivity,
                 MarsTheme.SURFACE,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = MarsTheme.BORDER_SUBTLE
             )
             setPadding(dp(12), dp(8), dp(8), dp(8))
@@ -1439,7 +1439,7 @@ class ChatSessionsActivity : ComponentActivity() {
         val searchBox = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = MarsTheme.card(this@ChatSessionsActivity, MarsTheme.SURFACE, radiusDp = 12)
+            background = MarsTheme.card(this@ChatSessionsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
             setPadding(dp(10), 0, dp(10), 0)
         }
         searchBox.addView(ImageView(this).apply {

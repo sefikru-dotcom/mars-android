@@ -78,7 +78,7 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
     val row = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(12), dp(8), dp(8), dp(8))
-        background = MarsTheme.card(this@trackRow, MarsTheme.SURFACE, radiusDp = 12)
+        background = MarsTheme.card(this@trackRow, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         setOnClickListener { onTrackRowClicked(index) }
         setOnLongClickListener {
             if (action == null) promptAddToPlaylist(t)
@@ -88,7 +88,7 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
 
     val image = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@trackRow, MarsTheme.SURFACE_SUBTLE, radiusDp = 6)
+        background = MarsTheme.card(this@trackRow, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP)
         clipToOutline = true
     }
     val thumb = t.thumbnail
@@ -264,7 +264,7 @@ internal fun MusicActivity.applyTrackRowState(holder: TrackRowHolder) {
     holder.row.background = MarsTheme.card(
         this,
         if (state.active) MarsTheme.ACCENT_BG else MarsTheme.SURFACE,
-        radiusDp = 12,
+        radiusDp = MarsTheme.RADIUS_CARD_DP,
         strokeColor = if (state.active) MarsTheme.ACCENT else MarsTheme.BORDER,
     )
     holder.titleView.setTextColor(if (state.active) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_STRONG)

@@ -293,6 +293,9 @@ def main(argv: list[str]) -> int:
 # отдельном экране: каждый «чуть-чуть меньше» выглядит нормально, разъезжается
 # только весь клиент. Поэтому дробный кегль — ошибка гейта.
 FRACTIONAL_TEXT_RE = re.compile(r"textSize\s*=\s*(\d+\.\d+)f")
+# Радиус литералом ломается при смене высоты элемента: «22» перестаёт быть
+# половиной высоты после fontScale, и «пилюля» превращается в скруглённый угол.
+LITERAL_RADIUS_RE = re.compile(r"radiusDp\s*=\s*(\d+)")
 
 # Файлы самой дизайн-системы: шкала и её фабрики живут здесь легально.
 SCALE_FILES = {"MarsTheme.kt", "MarsGradients.kt"}
@@ -310,6 +313,9 @@ def design_scale_audit(root: Path) -> int:
             for m in FRACTIONAL_TEXT_RE.finditer(line):
                 print(f"{path}:{idx + 1}: [кегль] {m.group(1)}f вне шкалы   | {original.strip()[:80]}")
                 findings += 1
+            for m in LITERAL_RADIUS_RE.finditer(line):
+                print(f"{path}:{idx + 1}: [радиус] {m.group(1)} литералом   | {original.strip()[:80]}")
+                findings += 1
     # Тач-цель проверяется не по `sizeDp` (это ВИЗУАЛЬНЫЙ размер: иконка 34 dp
     # в плотном ряду законна), а по единственной гарантии — что фабрика
     # иконочных кнопок расширяет зону нажатия до порога.
@@ -323,7 +329,8 @@ def design_scale_audit(root: Path) -> int:
             findings += 1
     print(f"\nШкалы: находок {findings}")
     if findings:
-        print("Кегли — только MarsTheme.TEXT_*_SP; circleIconButton обязан звать expandTouchTarget.")
+        print("Кегли — только MarsTheme.TEXT_*_SP; радиусы — только MarsTheme.RADIUS_*; "
+              "circleIconButton обязан звать expandTouchTarget.")
         return 1
     return 0
 

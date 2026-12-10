@@ -248,7 +248,7 @@ internal object VoiceProsodySheet {
     private fun style(context: Context, row: OptionRow, chosen: Boolean) {
         val background = if (chosen) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_SUBTLE
         val border = if (chosen) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER_MUTED
-        row.root.background = MarsTheme.button(context, background, radiusDp = 12, strokeColor = border)
+        row.root.background = MarsTheme.button(context, background, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = border)
         row.title.setTextColor(if (chosen) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_STRONG)
         row.hint.setTextColor(if (chosen) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
         row.root.isSelected = chosen

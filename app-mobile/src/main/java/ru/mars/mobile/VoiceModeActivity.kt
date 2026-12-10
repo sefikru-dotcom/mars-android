@@ -228,7 +228,7 @@ class VoiceModeActivity : Activity() {
         center.addView(orb, LinearLayout.LayoutParams(dp(ORB_DP), dp(ORB_DP)))
 
         phaseLabel = TextView(this).apply {
-            textSize = 20f
+            textSize = MarsTheme.TEXT_HEADLINE_SP
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
             // Фаза меняется сама, без действия человека: live-region — единственный

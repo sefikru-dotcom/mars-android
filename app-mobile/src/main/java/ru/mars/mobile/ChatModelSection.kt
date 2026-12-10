@@ -462,7 +462,7 @@ internal fun ChatActivity.showContextUsageDetails() {
         LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = MarsTheme.card(activity, MarsTheme.SURFACE_SUBTLE, radiusDp = 12, strokeColor = MarsTheme.BORDER_SUBTLE)
+            background = MarsTheme.card(activity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(14), dp(11), dp(12), dp(11))
             isClickable = true
             isFocusable = true
@@ -515,7 +515,7 @@ internal fun ChatActivity.showContextUsageDetails() {
     fun glassCard(build: LinearLayout.() -> Unit): LinearLayout =
         LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = MarsTheme.glassSurface(activity, radiusDp = 14)
+            background = MarsTheme.glassSurface(activity, radiusDp = MarsTheme.RADIUS_CARD_DP)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             build()
         }
