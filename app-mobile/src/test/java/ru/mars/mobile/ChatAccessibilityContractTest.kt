@@ -274,4 +274,21 @@ class ChatAccessibilityContractTest {
             }
         }
     }
+
+    @Test
+    fun `clickable pill meets the touch target`() {
+        // Кликабельная пилюля — кнопка, а не метка. При 13sp и padding 10 её
+        // высота была 37.7 dp, палец промахивался (замер на «Скиллах»: пять
+        // чипов фильтров). Некликабельные пилюли-бейджи остаются компактными.
+        val pillBody = dialog.substringAfter("fun pill(").substringBefore("fun pillRow(")
+        assertTrue(
+            "кликабельная пилюля обязана иметь минимальную высоту 48 dp",
+            pillBody.contains("minimumHeight = MarsTheme.dp(context, MarsTheme.TOUCH_TARGET_DP)"),
+        )
+        val clickable = pillBody.substringAfter("if (onClick != null) {").substringBefore("}")
+        assertTrue(
+            "подъём высоты должен жить в ветке onClick, а не у всех подряд",
+            clickable.contains("minimumHeight"),
+        )
+    }
 }

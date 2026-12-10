@@ -183,6 +183,9 @@ object MarsDialog {
             if (onClick != null) {
                 isClickable = true
                 isFocusable = true
+                // Кликабельная пилюля — это кнопка, а не метка. При тексте 13sp и
+                // padding 10 по вертикали её высота была 37.7 dp: палец промахивался.
+                minimumHeight = MarsTheme.dp(context, MarsTheme.TOUCH_TARGET_DP)
                 foreground = ripple(context)
                 setOnClickListener { onClick() }
             }
