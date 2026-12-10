@@ -63,6 +63,9 @@ class ScreenTourScreenshots {
 
     private var shotIndex = 0
 
+    /** Экраны, для которых не удалось получить дамп иерархии (см. [captureHierarchy]). */
+    private val dumpFailures = mutableListOf<String>()
+
     @Before
     fun setUp() {
         UiTestHarness.resetState()
@@ -108,6 +111,11 @@ class ScreenTourScreenshots {
         val expected = sections.size + 2
         check(shotIndex == expected) {
             "снято $shotIndex кадров, ожидалось $expected — часть экранов не открылась"
+        }
+        // Дампы — вход для замеров §3 (поля, тач-цели). Кадры без единого
+        // дампа не дают измерить геометрию, поэтому это провал, а не warning.
+        check(dumpFailures.isEmpty()) {
+            "не удалось снять дамп иерархии на ${dumpFailures.size} экранах: $dumpFailures"
         }
     }
 
@@ -172,17 +180,56 @@ class ScreenTourScreenshots {
         waitForRender()
         val stem = "%02d_%s".format(shotIndex, name)
         val png = "$SCREENS_DIR/$stem.png"
-        val dump = "$SCREENS_DIR/$stem.xml"
 
         shell("screencap -p $png")
-        shell("uiautomator dump $dump")
-
         val pngSize = shellOutput("stat -c %s $png").trim().toLongOrNull() ?: -1L
         check(pngSize > 0) { "нулевой кадр: $png (stat вернул $pngSize)" }
-        val dumpSize = shellOutput("stat -c %s $dump").trim().toLongOrNull() ?: -1L
-        check(dumpSize > 0) { "пустой uiautomator-дамп: $dump" }
+
+        captureHierarchy(stem)
 
         shotIndex++
+    }
+
+    /**
+     * Дамп иерархии — единственный достоверный источник геометрии для замеров
+     * полей и тач-целей (vision по уменьшенному кадру врёт).
+     *
+     * Почему не `uiautomator dump /sdcard/...`: на API 34 shell-процесс
+     * `uiautomator` ждёт idle и при живых анимациях (staggered появление
+     * плиток, ProgressBar) отдаёт ПУСТОЙ файл — в CI тур упал на первом же
+     * экране ровно так. `UiDevice.dumpWindowHierarchy` снимает иерархию через
+     * UiAutomation в процессе теста и idle не ждёт.
+     *
+     * Доставка в `/sdcard/screens` — чанками base64: приложение под scoped
+     * storage не может писать в корень `/sdcard`, а shell не может читать
+     * `/sdcard/Android/data/<чужой-пакет>`, поэтому единственный общий адрес —
+     * `echo <b64> | base64 -d >> file` от shell.
+     */
+    private fun captureHierarchy(stem: String) {
+        val dump = "$SCREENS_DIR/$stem.xml"
+        val bytes = runCatching {
+            java.io.ByteArrayOutputStream().use { out ->
+                device.dumpWindowHierarchy(out)
+                out.toByteArray()
+            }
+        }.getOrNull()
+        if (bytes == null || bytes.isEmpty()) {
+            dumpFailures.add(stem)
+            return
+        }
+        shell(": > $dump")
+        val encoded = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+        encoded.chunked(B64_CHUNK).forEach { chunk ->
+            shell("echo '$chunk' | base64 -d >> $dump")
+        }
+        val dumpSize = shellOutput("stat -c %s $dump").trim().toLongOrNull() ?: -1L
+        if (dumpSize <= 0) {
+            // Кадр важнее дампа: один экран без иерархии ещё позволяет смотреть
+            // вид, а падение тура лишило бы нас всех остальных кадров. Но если
+            // дампов нет НИ ОДНОГО, замеры по §3 невозможны — это проверяет
+            // captureAllSections в конце.
+            dumpFailures.add(stem)
+        }
     }
 
     /** Гасит анимации и ждёт, пока UI-поток закончит работу (IdlingResource приложения нет). */
@@ -211,6 +258,9 @@ class ScreenTourScreenshots {
         const val HUB_LABEL = "Разделы"
         const val SETTLE_MS = 700L
         const val IDLE_TIMEOUT_MS = 5_000L
+
+        /** Размер чанка base64 при доставке дампа через shell (лимит длины argv). */
+        const val B64_CHUNK = 4000
 
         /**
          * Порядок и подписи — контракт навигации [AppDestination] и
