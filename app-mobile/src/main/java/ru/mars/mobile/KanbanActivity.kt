@@ -467,7 +467,9 @@ class KanbanActivity : ComponentActivity() {
         selectButton.visibility = if (selectionMode) View.GONE else View.VISIBLE
         selectionLabel.text = KanbanPolicy.selectionLabel(selectedIds.size)
 
-        when (val notice = state.notice) {
+        // Волна 36-E: notice в statusLine показываем только когда statusBox его
+        // не дублирует — правило в KanbanPolicy.statusLineFor (один источник истины).
+        when (val notice = KanbanPolicy.statusLineFor(state)) {
             null -> scaffold.statusLine.visibility = View.GONE
             else -> {
                 scaffold.statusLine.visibility = View.VISIBLE

@@ -132,6 +132,13 @@ class SettingsActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_LG_DP))
         }
+        // Волна 36-G: нижний safe-area для контента внутри ScrollView — последняя
+        // карточка («О приложении») не должна прижиматься к home-indicator.
+        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, systemBars.bottom + dp(MarsTheme.SPACE_LG_DP))
+            insets
+        }
 
         // SECTION: Сервер и подключение
         content.addView(buildSectionHeader("СЕРВЕР И СВЯЗЬ"))
@@ -165,7 +172,8 @@ class SettingsActivity : ComponentActivity() {
             val recheckBtn = Button(this@SettingsActivity).apply {
                 text = "Проверить ещё раз"
                 textSize = MarsTheme.TEXT_LABEL_SP
-                setTextColor(MarsTheme.ACCENT_TEXT)
+                // Волна 36-G: обе вторичные аутлайн-кнопки одним цветом TEXT_STRONG, не акцент.
+                setTextColor(MarsTheme.TEXT_STRONG)
                 background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER)
                 setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
                 setOnClickListener { checkConnection() }
@@ -311,8 +319,9 @@ class SettingsActivity : ComponentActivity() {
     private fun buildInfoRow(label: String, value: String): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP),
-            dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
+        // Волна 36-G: единый вертикальный паддинг всех строк карточки — SPACE_LG (24dp).
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP),
+            dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP))
 
         val labelView = TextView(this@SettingsActivity).apply {
             text = label
@@ -338,8 +347,9 @@ class SettingsActivity : ComponentActivity() {
     private fun buildNavRow(label: String, hint: String, onClick: () -> Unit): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP),
-            dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
+        // Волна 36-G: единый вертикальный паддинг всех строк карточки — SPACE_LG (24dp).
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP),
+            dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP))
         isClickable = true
         isFocusable = true
         // Строка нажимается целиком: 43.8 dp по высоте были ниже порога 48.
@@ -396,11 +406,12 @@ class SettingsActivity : ComponentActivity() {
     ): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        // Волна 36-G: единый вертикальный паддинг всех строк карточки — SPACE_LG (24dp).
         setPadding(
             dp(MarsTheme.SPACE_MD_DP),
+            dp(MarsTheme.SPACE_LG_DP),
             dp(MarsTheme.SPACE_MD_DP),
-            dp(MarsTheme.SPACE_MD_DP),
-            dp(MarsTheme.SPACE_MD_DP),
+            dp(MarsTheme.SPACE_LG_DP),
         )
         isClickable = true
         // Строка целиком нажимается — 27 dp по высоте были ниже порога 48.
@@ -411,10 +422,12 @@ class SettingsActivity : ComponentActivity() {
         val texts = LinearLayout(this@SettingsActivity).apply {
             orientation = LinearLayout.VERTICAL
         }
+        val labelColor = if (checked) MarsTheme.TEXT else MarsTheme.TEXT_MUTED
         texts.addView(TextView(this@SettingsActivity).apply {
             text = label
             textSize = MarsTheme.TEXT_BODY_SP
-            setTextColor(MarsTheme.TEXT)
+            // Волна 36-G: выключенный тумблер — label и hint приглушены (TEXT_MUTED).
+            setTextColor(labelColor)
         })
         texts.addView(TextView(this@SettingsActivity).apply {
             text = hint
@@ -426,10 +439,12 @@ class SettingsActivity : ComponentActivity() {
 
         val toggle = Switch(this@SettingsActivity).apply {
             isChecked = checked
-            // Платформенный Switch рисует дорожку 27 dp и сам по себе кликабелен:
-            // отдельная цель меньше порога. Поднимаем высоту вида до 48 dp —
-            // и зона нажатия, и видимая рамка совпадают с остальными строками.
+            // Волна 36-G: единые размеры тумблера для всех строк — дорожка рисуется
+            // одна и та же платформенным Switch, фиксируем ширину и высоту вида явно,
+            // чтобы правый край всех тумблеров лежал на одной оси.
             minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
+            minimumWidth = dp(MarsTheme.TOUCH_TARGET_DP)
+            switchMinWidth = dp(MarsTheme.TOUCH_TARGET_DP)
             // Подписи на дорожке не показываем, но задаём явно: null в textOn/textOff —
             // ровно тот вход, на котором onMeasure платформенного Switch пытался бы
             // построить StaticLayout от null. Пустые строки + showText = false закрывают путь.
