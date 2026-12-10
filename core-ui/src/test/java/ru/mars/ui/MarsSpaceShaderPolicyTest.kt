@@ -232,11 +232,11 @@ class MarsSpaceShaderPolicyTest {
         )
         assertTrue(
             MarsSpaceShaderPolicy.FRAGMENT_SHADER_300.contains(
-                "vec2(0.41, 0.24 + uScroll * 0.036)",
+                "vec2(0.5, 0.24 + uScroll * 0.036)",
             ),
         )
         assertEquals(0.24f, MarsSpaceShaderPolicy.PLANET_RADIUS, 0.0001f)
-        assertEquals(0.41f, MarsSpaceShaderPolicy.PLANET_CENTER_X, 0.0001f)
+        assertEquals(0.5f, MarsSpaceShaderPolicy.PLANET_CENTER_X, 0.0001f)
         assertEquals(0.24f, MarsSpaceShaderPolicy.PLANET_CENTER_Y, 0.0001f)
         assertEquals(0.036f, MarsSpaceShaderPolicy.PLANET_SCROLL_FACTOR, 0.0001f)
     }
