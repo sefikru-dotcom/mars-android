@@ -136,13 +136,13 @@ internal fun MusicActivity.openAlbumDialog(rawBrowseId: String) {
     val artistView = TextView(this).apply {
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(0, dp(2), 0, 0)
+        setPadding(0, dp(2), 0, 0) // оптическая компенсация: half-step между строками подписи
         visibility = View.GONE
     }
     val metaView = TextView(this).apply {
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(0, dp(2), 0, 0)
+        setPadding(0, dp(2), 0, 0) // оптическая компенсация: half-step между строками подписи
         visibility = View.GONE
     }
     val statusView = TextView(this).apply {
@@ -203,7 +203,7 @@ internal fun MusicActivity.openAlbumDialog(rawBrowseId: String) {
                 // песни, кнопка добавляет одну в очередь.
                 tracksBox.addView(
                     artistSongRow(track, index, album.tracks, ::feedback),
-                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) },
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }, // оптическая компенсация: плотные строки диалога
                 )
             }
         }

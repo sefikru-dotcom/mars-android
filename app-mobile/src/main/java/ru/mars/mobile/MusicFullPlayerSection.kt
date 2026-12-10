@@ -170,12 +170,12 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(MarsTheme.BG)
         isClickable = true
-        setPadding(dp(20), dp(MarsTheme.SPACE_MD_DP), dp(20), dp(MarsTheme.SPACE_LG_DP))
+        setPadding(dp(20), dp(MarsTheme.SPACE_MD_DP), dp(20), dp(MarsTheme.SPACE_LG_DP)) // 20dp — оптическая компенсация: поля раскрытого плеера шире rhythm-сетки
         visibility = View.GONE
     }
     ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-        view.setPadding(dp(20), bars.top + dp(MarsTheme.SPACE_SM_DP), dp(20), bars.bottom + dp(MarsTheme.SPACE_MD_DP))
+        view.setPadding(dp(20), bars.top + dp(MarsTheme.SPACE_SM_DP), dp(20), bars.bottom + dp(MarsTheme.SPACE_MD_DP)) // 20dp — оптическая компенсация
         insets
     }
 
@@ -202,7 +202,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     }
     root.addView(artworkView, LinearLayout.LayoutParams(side, side).apply {
         gravity = Gravity.CENTER_HORIZONTAL
-        topMargin = dp(20)
+        topMargin = dp(20) // оптическая компенсация: зазор под обложкой
     })
 
     val titleView = TextView(this).apply {
@@ -217,7 +217,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
-        setPadding(0, dp(2), 0, 0)
+        setPadding(0, dp(2), 0, 0) // оптическая компенсация: half-step между строками подписи
     }
     val heart = MarsTheme.circleIconButton(
         this,
@@ -236,7 +236,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     val infoRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
     infoRow.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
     infoRow.addView(heart, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
-    root.addView(infoRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
+    root.addView(infoRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) }) // оптическая компенсация: блок названия под обложкой
 
     // Строка чужой remote-сессии: «Играет на X» + «Слушать здесь» (видимость — в
     // updateFullPlayerRemoteRow по снимку [MusicSession]).
@@ -253,7 +253,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(6), dp(MarsTheme.SPACE_LG_DP), dp(6))
+        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(6), dp(MarsTheme.SPACE_LG_DP), dp(6)) // 6dp — оптическая компенсация: вертикаль кнопки «Слушать здесь»
         background = MarsTheme.button(this@ensureFullPlayer, MarsTheme.ACCENT, 8, MarsTheme.ACCENT)
         isClickable = true
         isFocusable = true

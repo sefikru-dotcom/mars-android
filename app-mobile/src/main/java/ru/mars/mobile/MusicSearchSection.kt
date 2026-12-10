@@ -159,9 +159,9 @@ internal fun MusicActivity.showSearchLoading(query: String) {
         text = "Ищем «$query»…"
         setTextColor(MarsTheme.TEXT_MUTED)
         gravity = Gravity.CENTER
-        setPadding(0, dp(32), 0, dp(32))
-    })
-}
+        setPadding(0, dp(32), 0, dp(32)) // визуальный ритм пустого состояния, не сетка
+        })
+        }
 
 /**
  * Re-evaluates the search overlay: it shows the stored history while the field is
@@ -232,7 +232,7 @@ internal fun MusicActivity.renderSearchSuggestions() {
     searchSuggestions.forEach { suggestion ->
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(6), dp(MarsTheme.SPACE_XS_DP))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(6), dp(MarsTheme.SPACE_XS_DP)) // 6dp — оптическая компенсация: правый край строки подсказки/истории
             isClickable = true
             isFocusable = true
             setOnClickListener { onSuggestionClicked(suggestion) }
@@ -294,7 +294,7 @@ internal fun MusicActivity.renderSearchHistory() {
     searchHistory.entries.forEach { entry ->
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(6), dp(MarsTheme.SPACE_XS_DP))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(6), dp(MarsTheme.SPACE_XS_DP)) // 6dp — оптическая компенсация: правый край строки подсказки/истории
             isClickable = true
             isFocusable = true
             setOnClickListener { onHistoryEntryClicked(entry) }
