@@ -36,7 +36,7 @@ internal fun MusicActivity.buildSearchBar(): View {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         background = MarsTheme.card(this@buildSearchBar, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
-        setPadding(dp(12), dp(4), dp(8), dp(4))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_XS_DP))
     }
     searchInput = EditText(this).apply {
         hint = "Поиск трека или исполнителя…"
@@ -45,7 +45,7 @@ internal fun MusicActivity.buildSearchBar(): View {
         setHintTextColor(MarsTheme.TEXT_MUTED)
         textSize = MarsTheme.TEXT_BODY_SP
         background = null
-        setPadding(dp(4), dp(10), dp(4), dp(10))
+        setPadding(dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_MD_DP))
         imeOptions = EditorInfo.IME_ACTION_SEARCH
         setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -81,7 +81,7 @@ internal fun MusicActivity.buildSearchBar(): View {
     }
     searchContainer.addView(
         clearSearchBtn,
-        LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(6) }
+        LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(MarsTheme.SPACE_MD_DP) }
     )
     searchInput.addTextChangedListener(object : TextWatcher {
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -227,12 +227,12 @@ internal fun MusicActivity.renderSearchSuggestions() {
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
         typeface = Typeface.DEFAULT_BOLD
-        setPadding(dp(8), 0, dp(8), dp(4))
+        setPadding(dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_XS_DP))
     }, LinearLayout.LayoutParams(-1, -2))
     searchSuggestions.forEach { suggestion ->
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(4), dp(6), dp(4))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(6), dp(MarsTheme.SPACE_XS_DP))
             isClickable = true
             isFocusable = true
             setOnClickListener { onSuggestionClicked(suggestion) }
@@ -240,7 +240,7 @@ internal fun MusicActivity.renderSearchSuggestions() {
         row.addView(ImageView(this).apply {
             setImageDrawable(ContextCompat.getDrawable(this@renderSearchSuggestions, R.drawable.ic_ui_search))
             imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
-        }, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(10) })
+        }, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(MarsTheme.SPACE_MD_DP) })
         row.addView(TextView(this).apply {
             text = suggestion
             textSize = MarsTheme.TEXT_BODY_SP
@@ -264,7 +264,7 @@ internal fun MusicActivity.renderSearchHistory() {
     historyPanel.removeAllViews()
     val header = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(8), 0, dp(8), dp(4))
+        setPadding(dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_XS_DP))
     }
     header.addView(TextView(this).apply {
         text = "История поиска"
@@ -278,7 +278,7 @@ internal fun MusicActivity.renderSearchHistory() {
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(14), dp(8), dp(14), dp(8))
+        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP))
         background = MarsTheme.button(this@renderSearchHistory, MarsTheme.ACCENT_BG, 10, MarsTheme.ACCENT)
         isClickable = true
         isFocusable = true
@@ -294,7 +294,7 @@ internal fun MusicActivity.renderSearchHistory() {
     searchHistory.entries.forEach { entry ->
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(4), dp(6), dp(4))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_XS_DP), dp(6), dp(MarsTheme.SPACE_XS_DP))
             isClickable = true
             isFocusable = true
             setOnClickListener { onHistoryEntryClicked(entry) }

@@ -51,7 +51,7 @@ internal data class RowAction(
 internal fun MusicActivity.showTracks(items: List<MusicTrack>, header: View? = null, action: RowAction? = null) {
     tracks = items
     resetList()
-    header?.let { results.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }) }
+    header?.let { results.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_MD_DP) }) }
     if (items.isEmpty()) {
         results.addView(TextView(this).apply {
             text = "Треки не найдены"
@@ -77,7 +77,7 @@ internal fun MusicActivity.showTracks(items: List<MusicTrack>, header: View? = n
 internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction? = null): View {
     val row = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(8), dp(8), dp(8))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP))
         background = MarsTheme.card(this@trackRow, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         setOnClickListener { onTrackRowClicked(index) }
         setOnLongClickListener {
@@ -99,7 +99,7 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
 
     val trackInfo = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(12), 0, dp(8), 0)
+        setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
     }
     val titleView = TextView(this).apply {
         text = t.title
