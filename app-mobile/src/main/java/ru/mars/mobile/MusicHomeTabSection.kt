@@ -58,13 +58,13 @@ private fun MusicActivity.renderHomeTab(page: MusicHomePage) {
 
     val hero = page.hero
     if (hero != null) {
-        results.addView(heroCard(hero), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+        results.addView(heroCard(hero), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_LG_DP) })
     }
     if (folders.isNotEmpty()) {
-        results.addView(folderCarousel(folders), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+        results.addView(folderCarousel(folders), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_LG_DP) })
     }
     if (page.artists.isNotEmpty()) {
-        results.addView(artistChipsRow(page.artists), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+        results.addView(artistChipsRow(page.artists), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_LG_DP) })
     }
     if (recent.isNotEmpty()) {
         results.addView(homeSectionCard("Слушать снова") { section ->
@@ -72,10 +72,10 @@ private fun MusicActivity.renderHomeTab(page: MusicHomePage) {
             recent.forEach { t ->
                 section.addView(
                     trackRow(t, index++),
-                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) },
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) },
                 )
             }
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_LG_DP) })
     }
     shelves.forEach { shelf ->
         results.addView(homeSectionCard(shelf.title) { section ->
@@ -83,10 +83,10 @@ private fun MusicActivity.renderHomeTab(page: MusicHomePage) {
                 val rowIndex = indexOfTrackInQueue(tracks, t, startIndex = 0)
                 section.addView(
                     trackRow(t, rowIndex),
-                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) },
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) },
                 )
             }
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_LG_DP) })
     }
 }
 
@@ -102,14 +102,14 @@ private fun MusicActivity.homeSectionCard(
     val card = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = MarsTheme.card(this@homeSectionCard, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER)
-        setPadding(dp(12), dp(10), dp(12), dp(10))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
     }
     card.addView(TextView(this).apply {
         text = title
         textSize = MarsTheme.TEXT_TITLE_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
-        setPadding(dp(4), dp(2), dp(4), dp(8))
+        setPadding(dp(MarsTheme.SPACE_XS_DP), dp(2), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_SM_DP))
     })
     val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     body(rows)
@@ -129,7 +129,7 @@ private fun MusicActivity.sectionTitle(title: String): View = TextView(this).app
     textSize = MarsTheme.TEXT_TITLE_SP
     setTextColor(MarsTheme.TEXT_STRONG)
     typeface = Typeface.DEFAULT_BOLD
-    setPadding(dp(4), dp(4), dp(4), dp(8))
+    setPadding(dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_SM_DP))
 }
 
 /**
@@ -148,11 +148,11 @@ private fun MusicActivity.folderCarousel(folders: List<MusicFolder>): View {
     val row = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(8), dp(4), dp(8), dp(4))
+        setPadding(dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_XS_DP))
     }
     folders.forEachIndexed { i, folder ->
         row.addView(folderCard(folder, i), LinearLayout.LayoutParams(dp(CARD_WIDTH_DP), dp(CARD_HEIGHT_DP)).apply {
-            marginEnd = dp(12)
+            marginEnd = dp(MarsTheme.SPACE_MD_DP)
             marginStart = if (i == 0) dp(120) else 0
         })
     }
@@ -196,7 +196,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
     val card = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = MarsTheme.card(this@folderCard, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER)
-        setPadding(dp(10), dp(10), dp(10), dp(10))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
         isClickable = true
         isFocusable = true
         contentDescription = "Подборка: ${folder.title}. ${folder.items.size} треков"
@@ -220,7 +220,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
             setTextColor(MarsTheme.ACCENT_TEXT)
             typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true
-            setPadding(0, dp(8), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, 0)
         })
     }
     card.addView(TextView(this).apply {
@@ -243,7 +243,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
     val actions = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(8), 0, 0)
+        setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, 0)
     }
     val playBtn = TextView(this).apply {
         text = "Играть"
@@ -251,7 +251,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(12), dp(7), dp(12), dp(7))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(7), dp(MarsTheme.SPACE_MD_DP), dp(7))
         background = MarsTheme.button(this@folderCard, MarsTheme.ACCENT, 999, 0)
         isClickable = true
         isFocusable = true
@@ -265,14 +265,14 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(12), dp(7), dp(12), dp(7))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(7), dp(MarsTheme.SPACE_MD_DP), dp(7))
         background = MarsTheme.button(this@folderCard, MarsTheme.ACCENT_BG, 999, MarsTheme.ACCENT)
         isClickable = true
         isFocusable = true
         contentDescription = "Открыть подборку: ${folder.title}"
         setOnClickListener { openFolder(folder) }
     }
-    actions.addView(openBtn, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+    actions.addView(openBtn, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
     card.addView(actions)
     return card
 }
@@ -316,7 +316,7 @@ private fun MusicActivity.heroCard(hero: MusicTrack): View {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         background = MarsTheme.card(this@heroCard, MarsTheme.ACCENT_BG, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.ACCENT)
-        setPadding(dp(12), dp(12), dp(12), dp(12))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
         isClickable = true
         isFocusable = true
         contentDescription = "Продолжить: ${hero.title}, ${hero.artist}"
@@ -331,7 +331,7 @@ private fun MusicActivity.heroCard(hero: MusicTrack): View {
     card.addView(cover, LinearLayout.LayoutParams(dp(56), dp(56)))
     val info = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(12), 0, dp(8), 0)
+        setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
     }
     info.addView(TextView(this).apply {
         text = "Продолжить"
@@ -362,7 +362,7 @@ private fun MusicActivity.heroCard(hero: MusicTrack): View {
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(12), dp(7), dp(12), dp(7))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(7), dp(MarsTheme.SPACE_MD_DP), dp(7))
         background = MarsTheme.button(this@heroCard, MarsTheme.ACCENT, 999, 0)
         isClickable = true
         isFocusable = true
@@ -381,7 +381,7 @@ private fun MusicActivity.artistChipsRow(artists: List<MusicArtistChip>): View {
     val row = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(4), 0, dp(4), 0)
+        setPadding(dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_XS_DP), 0)
     }
     artists.forEachIndexed { i, chip ->
         row.addView(TextView(this).apply {
@@ -390,15 +390,15 @@ private fun MusicActivity.artistChipsRow(artists: List<MusicArtistChip>): View {
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(dp(14), dp(7), dp(14), dp(7))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(7), dp(MarsTheme.SPACE_LG_DP), dp(7))
             background = MarsTheme.card(this@artistChipsRow, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_PILL_DP, strokeColor = MarsTheme.BORDER)
             isClickable = true
             isFocusable = true
             contentDescription = "Артист: ${chip.name}"
             setOnClickListener { onArtistClicked(chip.name) }
         }, LinearLayout.LayoutParams(-2, -2).apply {
-            marginEnd = dp(8)
-            marginStart = if (i == 0) dp(8) else 0
+            marginEnd = dp(MarsTheme.SPACE_SM_DP)
+            marginStart = if (i == 0) dp(MarsTheme.SPACE_SM_DP) else 0
         })
     }
     scroller.addView(row, ViewGroup.LayoutParams(-2, -2))

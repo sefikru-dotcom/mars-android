@@ -170,12 +170,12 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(MarsTheme.BG)
         isClickable = true
-        setPadding(dp(20), dp(12), dp(20), dp(16))
+        setPadding(dp(20), dp(MarsTheme.SPACE_MD_DP), dp(20), dp(MarsTheme.SPACE_LG_DP))
         visibility = View.GONE
     }
     ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-        view.setPadding(dp(20), bars.top + dp(8), dp(20), bars.bottom + dp(12))
+        view.setPadding(dp(20), bars.top + dp(MarsTheme.SPACE_SM_DP), dp(20), bars.bottom + dp(MarsTheme.SPACE_MD_DP))
         insets
     }
 
@@ -235,7 +235,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     info.addView(artistView)
     val infoRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
     infoRow.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
-    infoRow.addView(heart, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(8) })
+    infoRow.addView(heart, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
     root.addView(infoRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
 
     // Строка чужой remote-сессии: «Играет на X» + «Слушать здесь» (видимость — в
@@ -253,7 +253,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(14), dp(6), dp(14), dp(6))
+        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(6), dp(MarsTheme.SPACE_LG_DP), dp(6))
         background = MarsTheme.button(this@ensureFullPlayer, MarsTheme.ACCENT, 8, MarsTheme.ACCENT)
         isClickable = true
         isFocusable = true
@@ -263,19 +263,19 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         visibility = View.GONE
-        setPadding(dp(12), dp(8), dp(12), dp(8))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
         background = MarsTheme.card(this@ensureFullPlayer, MarsTheme.ACCENT_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.ACCENT)
     }
     remoteRowView.addView(remoteLabelView, LinearLayout.LayoutParams(0, -2, 1f))
-    remoteRowView.addView(listenHere, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
-    root.addView(remoteRowView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+    remoteRowView.addView(listenHere, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
+    root.addView(remoteRowView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_MD_DP) })
 
     val seekBar = SeekBar(this).apply {
         max = 1
         progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
         thumbTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
     }
-    root.addView(seekBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+    root.addView(seekBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_LG_DP) })
     controls.add(seekBar)
 
     val timeView = TextView(this).apply {
@@ -329,16 +329,16 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     )
     val transport = LinearLayout(this).apply {
         gravity = Gravity.CENTER
-        setPadding(0, dp(12), 0, 0)
+        setPadding(0, dp(MarsTheme.SPACE_MD_DP), 0, 0)
     }
-    transport.addView(shuffle, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(8) })
+    transport.addView(shuffle, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
     transport.addView(prev, LinearLayout.LayoutParams(dp(44), dp(44)))
     transport.addView(play, LinearLayout.LayoutParams(dp(52), dp(52)).apply {
-        marginStart = dp(10)
-        marginEnd = dp(10)
+        marginStart = dp(MarsTheme.SPACE_MD_DP)
+        marginEnd = dp(MarsTheme.SPACE_MD_DP)
     })
     transport.addView(next, LinearLayout.LayoutParams(dp(44), dp(44)))
-    transport.addView(loop, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginStart = dp(8) })
+    transport.addView(loop, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
     root.addView(transport)
     controls.addAll(listOf(shuffle, prev, play, next, loop))
 
@@ -347,7 +347,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     val volumeRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(12), 0, 0)
+        setPadding(0, dp(MarsTheme.SPACE_MD_DP), 0, 0)
     }
     val volumeIcon = ImageView(this).apply {
         setImageResource(R.drawable.ic_volume)
@@ -372,7 +372,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
             override fun onStopTrackingTouch(b: SeekBar?) = Unit
         })
     }
-    volumeRow.addView(volumeBar, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+    volumeRow.addView(volumeBar, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) })
     root.addView(volumeRow)
     controls.add(volumeBar)
 
