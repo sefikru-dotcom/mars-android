@@ -84,7 +84,8 @@ class SkillsActivity : ComponentActivity() {
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             doAfterTextChanged { renderList() }
         }
-        searchBox.addView(searchInput, LinearLayout.LayoutParams(0, dp(44), 1f))
+        // 44 dp были ниже порога: кликабелен сам EditText, контейнер следует за ним.
+        searchBox.addView(searchInput, LinearLayout.LayoutParams(0, dp(MarsTheme.TOUCH_TARGET_DP), 1f))
         content.addView(searchBox, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
         // Category chips (rebuilt when the catalog loads / category changes).
@@ -187,7 +188,7 @@ class SkillsActivity : ComponentActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = MarsTheme.card(this@SkillsActivity, MarsTheme.SURFACE, radiusDp = 14)
+            background = MarsTheme.card(this@SkillsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
             isClickable = true
             isFocusable = true
             setOnClickListener { openSkill(skill) }

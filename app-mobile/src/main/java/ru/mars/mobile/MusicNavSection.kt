@@ -16,7 +16,7 @@ internal fun MusicActivity.buildBottomNav(): View {
     val bar = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        background = MarsTheme.card(this@buildBottomNav, MarsTheme.SURFACE_CARD, radiusDp = 18, strokeColor = MarsTheme.BORDER)
+        background = MarsTheme.card(this@buildBottomNav, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER)
         setPadding(dp(6), dp(6), dp(6), dp(6))
     }
     homeNavButton = navButton(R.drawable.ic_nav_music, "Главная") { selectScreen(MusicScreen.HOME) }

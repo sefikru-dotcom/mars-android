@@ -106,7 +106,7 @@ internal object LocalChatModelPicker {
             background = MarsTheme.card(
                 activity,
                 MarsTheme.CODE_BG,
-                radiusDp = 10,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = MarsTheme.BORDER_MUTED,
             )
             setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10))
@@ -344,7 +344,7 @@ internal object LocalChatModelPicker {
         row.addView(
             TextView(activity).apply {
                 text = title.uppercase(java.util.Locale.ROOT) + " · " + count
-                textSize = 10.5f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 typeface = Typeface.DEFAULT_BOLD
                 letterSpacing = 0.08f
                 setTextColor(MarsTheme.TEXT_MUTED)
@@ -418,7 +418,7 @@ internal object LocalChatModelPicker {
             background = MarsTheme.card(
                 activity,
                 if (selected) MarsTheme.SURFACE_CARD else MarsTheme.SURFACE,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = if (selected) MarsTheme.ACCENT else MarsTheme.BORDER,
                 // Выбранная — рамка вдвое толще: цвет на солнце на POCO F5 почти не
                 // читается, а толщина видна всегда.
@@ -454,7 +454,7 @@ internal object LocalChatModelPicker {
                 val second = if (entry.purpose.isNotBlank()) {
                     TextView(activity).apply {
                         text = entry.purpose
-                        textSize = 10.5f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         setTextColor(MarsTheme.TEXT_MUTED)
                         maxLines = 2
                         ellipsize = TextUtils.TruncateAt.END
@@ -462,7 +462,7 @@ internal object LocalChatModelPicker {
                 } else {
                     TextView(activity).apply {
                         text = info.id
-                        textSize = 10.5f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         typeface = Typeface.MONOSPACE
                         setTextColor(MarsTheme.TEXT_MUTED)
                         maxLines = 1
@@ -489,7 +489,7 @@ internal object LocalChatModelPicker {
             row.addView(
                 TextView(activity).apply {
                     text = formatTokenCount(window)
-                    textSize = 10.5f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                     maxLines = 1
                 },
@@ -575,7 +575,7 @@ internal object LocalChatModelPicker {
     private fun pillLabel(activity: Activity, text: String, fg: Int): TextView =
         TextView(activity).apply {
             this.text = text
-            textSize = 9.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(fg)
             maxLines = 1
             background = MarsTheme.pill(

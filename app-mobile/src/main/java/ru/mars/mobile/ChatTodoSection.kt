@@ -73,7 +73,7 @@ internal fun ChatActivity.updateTodoWidget() {
 
         val moreBtn = Button(this).apply {
             text = "Все задачи подробнее"
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             background = null
             setPadding(0, dp(4), 0, 0)

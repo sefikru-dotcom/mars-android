@@ -194,7 +194,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     val side = (resources.displayMetrics.widthPixels - dp(40)).coerceAtMost(dp(340))
     val artworkView = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@ensureFullPlayer, MarsTheme.SURFACE_SUBTLE, radiusDp = 16)
+        background = MarsTheme.card(this@ensureFullPlayer, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_PANEL_DP)
         clipToOutline = true
         contentDescription = MusicFullPlayerPolicy.ACTION_LYRICS
         // Обложка — не контрол: свайп, начатый на ней, переключает трек.
@@ -206,7 +206,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     })
 
     val titleView = TextView(this).apply {
-        textSize = 20f
+        textSize = MarsTheme.TEXT_HEADLINE_SP
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         isSingleLine = true
@@ -264,7 +264,7 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
         gravity = Gravity.CENTER_VERTICAL
         visibility = View.GONE
         setPadding(dp(12), dp(8), dp(12), dp(8))
-        background = MarsTheme.card(this@ensureFullPlayer, MarsTheme.ACCENT_BG, radiusDp = 10, strokeColor = MarsTheme.ACCENT)
+        background = MarsTheme.card(this@ensureFullPlayer, MarsTheme.ACCENT_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.ACCENT)
     }
     remoteRowView.addView(remoteLabelView, LinearLayout.LayoutParams(0, -2, 1f))
     remoteRowView.addView(listenHere, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })

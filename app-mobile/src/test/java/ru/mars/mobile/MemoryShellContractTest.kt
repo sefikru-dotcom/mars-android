@@ -39,6 +39,28 @@ class MemoryShellContractTest {
     // --- Общий shell ---------------------------------------------------------------------
 
     @Test
+    fun `scaffold applies gutters immediately, not only via insets`() {
+        // Листенер insets не срабатывал, и контент ВСЕХ 14 экранов на scaffold
+        // начинался с x=0 при ширине 411 dp (замер «Памяти»: заголовок x=56 при
+        // контенте x=0). Поля обязаны стоять сразу после создания root.
+        val scaffold = source("src/main/java/ru/mars/mobile/SectionScaffold.kt")
+        val rootBlock = scaffold.substringAfter("val root = LinearLayout(activity).apply {")
+            .substringBefore("}")
+        assertTrue(
+            "root обязан получить поля сразу, а не только в insets-листенере",
+            rootBlock.contains("MarsTheme.GUTTER_DP"),
+        )
+        assertTrue(
+            "requestApplyInsets обязателен: без него insets-ветка может не сработать",
+            scaffold.contains("requestApplyInsets()"),
+        )
+        assertFalse(
+            "поле литералом 16 вместо токена",
+            scaffold.contains("setPadding(dp(16),"),
+        )
+    }
+
+    @Test
     fun `memory screen is built on the shared shell`() {
         assertTrue(
             "Экран обязан создаваться через SectionScaffold с заголовком «Память Марса» и refresh-колбэком load",

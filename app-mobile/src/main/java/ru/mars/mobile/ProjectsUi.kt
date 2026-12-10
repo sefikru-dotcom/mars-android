@@ -42,7 +42,7 @@ object ProjectsUi {
     fun heroCard(context: Context): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(context, 18), dp(context, 16), dp(context, 18), dp(context, 16))
-        background = MarsTheme.card(context, MarsTheme.SURFACE, radiusDp = 20, strokeColor = MarsTheme.BORDER_MUTED)
+        background = MarsTheme.card(context, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER_MUTED)
     }
 
     /** Заголовок секции: название слева, необязательный бейдж справа. */
@@ -117,12 +117,13 @@ object ProjectsUi {
         setTextColor(if (selected) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT)
         setPadding(dp(context, 14), 0, dp(context, 14), 0)
         minWidth = dp(context, 64)
-        minimumHeight = dp(context, 44)
+        // 48 dp — минимальная зона нажатия; 44 dp промахивалась под палец.
+        minimumHeight = dp(context, MarsTheme.TOUCH_TARGET_DP)
         gravity = Gravity.CENTER
         background = MarsTheme.button(
             context,
             if (selected) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_SUBTLE,
-            radiusDp = 22,
+            radiusDp = MarsTheme.RADIUS_PILL_DP,
             strokeColor = if (selected) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER_SUBTLE,
         )
         isClickable = true
@@ -167,9 +168,9 @@ object ProjectsUi {
         inputType = InputType.TYPE_CLASS_TEXT
         maxLines = 1
         isSingleLine = true
-        minimumHeight = dp(context, 48)
+        minimumHeight = dp(context, MarsTheme.TOUCH_TARGET_DP)
         setPadding(dp(context, 14), 0, dp(context, 14), 0)
-        background = MarsTheme.card(context, MarsTheme.SURFACE_SUBTLE, radiusDp = 14, strokeColor = MarsTheme.BORDER_SUBTLE)
+        background = MarsTheme.card(context, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
         addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -219,10 +220,10 @@ object ProjectsUi {
         background = MarsTheme.button(
             context,
             if (primary) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_SUBTLE,
-            radiusDp = 12,
+            radiusDp = MarsTheme.RADIUS_CARD_DP,
             strokeColor = if (primary) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER,
         )
-        minimumHeight = dp(context, 44)
+        minimumHeight = dp(context, MarsTheme.TOUCH_TARGET_DP)
         setOnClickListener { onClick() }
     }
 
@@ -290,7 +291,7 @@ object ProjectsUi {
             setImageResource(R.drawable.ic_more_vert)
             imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
             contentDescription = description
-            background = MarsTheme.button(context, MarsTheme.SURFACE_SUBTLE, radiusDp = 12, strokeColor = MarsTheme.BORDER_SUBTLE)
+            background = MarsTheme.button(context, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(context, 10), dp(context, 10), dp(context, 10), dp(context, 10))
             isClickable = true
             isFocusable = true

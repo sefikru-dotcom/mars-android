@@ -180,7 +180,7 @@ internal object ArtifactSheet {
             background = MarsTheme.card(
                 context,
                 if (code) MarsTheme.CODE_BG else MarsTheme.SURFACE_CARD,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = if (code) MarsTheme.CODE_BORDER else MarsTheme.BORDER,
             )
             // TalkBack: заголовок панели озвучивается шапкой, а тут — что именно читается.

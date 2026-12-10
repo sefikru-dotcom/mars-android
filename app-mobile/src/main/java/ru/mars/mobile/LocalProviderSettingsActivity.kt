@@ -227,7 +227,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             TextView(this).apply {
                 text = "Модель рисует картинки по просьбе в чате (инструмент generate_image). " +
                     "Ключ хранится отдельно от ключа провайдера и шифруется в AndroidKeyStore."
-                textSize = 11.5f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setLineSpacing(0f, 1.15f)
             },
@@ -246,7 +246,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             background = MarsTheme.button(
                 this@LocalProviderSettingsActivity,
                 MarsTheme.CODE_BG,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = MarsTheme.BORDER_MUTED,
             )
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -426,7 +426,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             background = MarsTheme.button(
                 this@LocalProviderSettingsActivity,
                 if (selected) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_CARD,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = if (selected) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER,
             )
             isClickable = true
@@ -458,7 +458,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         }
         texts.addView(TextView(this).apply {
             text = subtitle
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
@@ -590,7 +590,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             background = MarsTheme.button(
                 this@LocalProviderSettingsActivity,
                 MarsTheme.CODE_BG,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = MarsTheme.BORDER_MUTED,
             )
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -603,7 +603,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         }
         block.addView(modelButton, LinearLayout.LayoutParams(-1, -2))
         modelHint = TextView(this).apply {
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setPadding(dp(2), dp(4), dp(2), 0)
         }
@@ -630,7 +630,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             background = MarsTheme.button(
                 this@LocalProviderSettingsActivity,
                 MarsTheme.SURFACE_SUBTLE,
-                radiusDp = 999,
+                radiusDp = MarsTheme.RADIUS_PILL_DP,
                 strokeColor = MarsTheme.ACCENT_BORDER,
             )
             setPadding(dp(16), dp(10), dp(16), dp(10))
@@ -796,7 +796,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         setHintTextColor(MarsTheme.TEXT_MUTED)
         setTextColor(MarsTheme.TEXT_STRONG)
         textSize = 14f
-        background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.SURFACE, radiusDp = 12)
+        background = MarsTheme.card(this@LocalProviderSettingsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         setPadding(dp(14), dp(10), dp(14), dp(10))
         isSingleLine = true
         inputType = InputType.TYPE_CLASS_TEXT
@@ -811,7 +811,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             background = MarsTheme.button(
                 this@LocalProviderSettingsActivity,
                 if (selected) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_CARD,
-                radiusDp = 12,
+                radiusDp = MarsTheme.RADIUS_CARD_DP,
                 strokeColor = if (selected) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER,
             )
             isClickable = true
@@ -821,7 +821,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         }
         row.addView(TextView(this).apply {
             text = info.id
-            textSize = 13.5f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(MarsTheme.TEXT_STRONG)
             maxLines = 2
@@ -1243,7 +1243,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             background = MarsTheme.button(
                 this@LocalProviderSettingsActivity,
                 if (accent) MarsTheme.ACCENT else MarsTheme.SURFACE_SUBTLE,
-                radiusDp = 999,
+                radiusDp = MarsTheme.RADIUS_PILL_DP,
                 strokeColor = if (accent) 0 else MarsTheme.ACCENT_BORDER,
             )
             val padH = dp(18)

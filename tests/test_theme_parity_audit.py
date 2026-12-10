@@ -199,5 +199,91 @@ class PaletteParityTest(unittest.TestCase):
         self.assertEqual(0, code, out.getvalue())
 
 
+class DesignScaleGateTest(unittest.TestCase):
+    """Шкалы дизайн-системы: дробные кегли и гарантия тач-цели.
+
+    Дефект, который эти тесты закрепляют: в экранах жило 19 кеглей
+    (11 / 11.5 / 12 / 12.5 / 13 …) — каждый по отдельности выглядит нормально,
+    а вместе иерархия разъезжается между экранами.
+    """
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="theme-scale-")
+        os.makedirs(os.path.join(self.root, "java", "ru", "mars", "mobile"), exist_ok=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def write(self, name, body):
+        with open(os.path.join(self.root, name), "w", encoding="utf-8") as fh:
+            fh.write(body)
+
+    def write_theme(self, body):
+        with open(
+            os.path.join(self.root, "java", "ru", "mars", "mobile", "MarsTheme.kt"),
+            "w",
+            encoding="utf-8",
+        ) as fh:
+            fh.write(body)
+
+    def run_gate(self):
+        out = StringIO()
+        with redirect_stdout(out):
+            code = tpa.main(["theme-parity-audit.py", self.root])
+        return code, out.getvalue()
+
+    def test_fractional_text_size_fails(self):
+        self.write("Screen.kt", "label.textSize = 12.5f\n")
+        code, out = self.run_gate()
+        self.assertEqual(1, code, out)
+        self.assertIn("[кегль]", out)
+
+    def test_whole_text_size_passes(self):
+        self.write("Screen.kt", "label.textSize = 13f\n")
+        code, out = self.run_gate()
+        self.assertEqual(0, code, out)
+
+    def test_scale_helpers_pass(self):
+        self.write("Screen.kt", "label.textSize = MarsTheme.TEXT_LABEL_SP\n")
+        code, out = self.run_gate()
+        self.assertEqual(0, code, out)
+
+    def test_icon_factory_must_expand_touch_target(self):
+        # `sizeDp = 34` САМО ПО СЕБЕ не дефект: это визуальный размер иконки.
+        # Дефект — фабрика без расширения зоны нажатия.
+        self.write_theme(
+            "object MarsTheme {\n"
+            "    fun circleIconButton(): Unit = Unit\n"
+            "}\n"
+        )
+        code, out = self.run_gate()
+        self.assertEqual(1, code, out)
+        self.assertIn("[тач-цель]", out)
+
+    def test_icon_factory_with_expansion_passes(self):
+        self.write_theme(
+            "object MarsTheme {\n"
+            "    fun circleIconButton() {\n"
+            "        expandTouchTarget(this)\n"
+            "    }\n"
+            "}\n"
+        )
+        code, out = self.run_gate()
+        self.assertEqual(0, code, out)
+
+    def test_literal_radius_fails(self):
+        # Радиус литералом ломается при смене высоты: «22» перестаёт быть
+        # половиной после fontScale, и «пилюля» становится скруглённым углом.
+        self.write("Chip.kt", "background = MarsTheme.button(ctx, bg, radiusDp = 22)\n")
+        code, out = self.run_gate()
+        self.assertEqual(1, code, out)
+        self.assertIn("[радиус]", out)
+
+    def test_scale_radius_passes(self):
+        self.write("Chip.kt", "background = MarsTheme.button(ctx, bg, radiusDp = MarsTheme.RADIUS_PILL_DP)\n")
+        code, out = self.run_gate()
+        self.assertEqual(0, code, out)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

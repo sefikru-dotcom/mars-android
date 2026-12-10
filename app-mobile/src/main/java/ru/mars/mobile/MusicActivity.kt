@@ -479,7 +479,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(10), dp(8), dp(10))
-            background = MarsTheme.card(this@MusicActivity, MarsTheme.SURFACE, radiusDp = 12)
+            background = MarsTheme.card(this@MusicActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         }
         row.addView(TextView(this).apply {
             text = title

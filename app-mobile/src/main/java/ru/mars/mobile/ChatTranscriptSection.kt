@@ -307,7 +307,7 @@ internal fun ChatActivity.buildTrimAnchorCard(message: ChatMessage): View = Text
 /** День-чип разделителя суток («Сегодня»/«Вчера»/«9 октября») — подпись из MessageTimePolicy. */
 internal fun ChatActivity.buildDaySeparator(timestampMillis: Long): TextView = TextView(this).apply {
     text = MessageTimePolicy.dayLabel(timestampMillis, System.currentTimeMillis())
-    textSize = 10.5f
+    textSize = MarsTheme.TEXT_CAPTION_SP
     setTextColor(MarsTheme.TEXT_MUTED)
     background = MarsTheme.pill(this@buildDaySeparator, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
     setPadding(dp(10), dp(3), dp(10), dp(3))

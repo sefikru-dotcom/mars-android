@@ -284,7 +284,7 @@ class TodosActivity : ComponentActivity() {
         chip.background = MarsTheme.button(
             this,
             if (selected) MarsTheme.ACCENT else MarsTheme.SURFACE,
-            radiusDp = 10,
+            radiusDp = MarsTheme.RADIUS_CARD_DP,
             strokeColor = if (selected) 0 else MarsTheme.BORDER
         )
         chip.setTextColor(if (selected) MarsTheme.TEXT_STRONG else MarsTheme.TEXT)
@@ -314,7 +314,7 @@ class TodosActivity : ComponentActivity() {
                 background = MarsTheme.card(
                     this@TodosActivity,
                     if (inProgress) MarsTheme.SURFACE_CARD else MarsTheme.SURFACE,
-                    radiusDp = 10,
+                    radiusDp = MarsTheme.RADIUS_CARD_DP,
                     strokeColor = if (inProgress) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER
                 )
                 setPadding(dp(12), dp(10), dp(12), dp(10))

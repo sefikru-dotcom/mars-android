@@ -35,7 +35,7 @@ internal fun MusicActivity.buildRemoteChip(onListenHere: () -> Unit): View {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(10), dp(6), dp(10), dp(6))
-        background = MarsTheme.card(this@buildRemoteChip, MarsTheme.ACCENT_BG, radiusDp = 10, strokeColor = MarsTheme.ACCENT)
+        background = MarsTheme.card(this@buildRemoteChip, MarsTheme.ACCENT_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.ACCENT)
     }
     chip.addView(TextView(this).apply {
         text = label

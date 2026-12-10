@@ -65,7 +65,7 @@ internal fun MusicActivity.loadFlow() {
 private fun MusicActivity.flowHeader(items: List<MusicTrack>): View {
     val card = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = MarsTheme.card(this@flowHeader, MarsTheme.SURFACE, radiusDp = 14)
+        background = MarsTheme.card(this@flowHeader, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         setPadding(dp(14), dp(12), dp(14), dp(14))
     }
     card.addView(TextView(this).apply {

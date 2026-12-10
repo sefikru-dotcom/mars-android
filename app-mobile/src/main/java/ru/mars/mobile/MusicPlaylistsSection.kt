@@ -79,7 +79,7 @@ internal fun MusicActivity.playlistCard(playlist: Playlist): View {
     val row = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(12), dp(8), dp(8), dp(8))
-        background = MarsTheme.card(this@playlistCard, MarsTheme.SURFACE, radiusDp = 12)
+        background = MarsTheme.card(this@playlistCard, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         isClickable = true
         isFocusable = true
         setOnClickListener { openPlaylistTracks(playlist) }

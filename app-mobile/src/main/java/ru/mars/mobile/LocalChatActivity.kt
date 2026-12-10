@@ -905,7 +905,7 @@ class LocalChatActivity : ComponentActivity() {
             onQuickAction = ::handleQuickAction,
         )
         voiceStatusLine = android.widget.TextView(this).apply {
-            textSize = 12.5f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsGradients.TEXT_SECONDARY)
             // Плашка, а не голая строка: живой транскрипт («🎙 Слушаю: „…“») должен
             // бросаться в глаза над композером, а не теряться между лентой и полем ввода.
@@ -1375,7 +1375,7 @@ class LocalChatActivity : ComponentActivity() {
 
     /** Компактный чип-кнопка: капсула с текстом, максимум 44% ширины экрана. */
     private fun chip(onClick: () -> Unit): TextView = TextView(this).apply {
-        textSize = 11.5f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         setTextColor(MarsTheme.TEXT_EM)
         background = MarsTheme.pill(this@LocalChatActivity, MarsTheme.SURFACE, MarsTheme.BORDER)

@@ -161,7 +161,7 @@ object ChatMessageCardRenderer {
             modelName?.let { pillLabel ->
                 val modelPill = TextView(context).apply {
                     text = pillLabel
-                    textSize = 9.5f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setTextColor(MarsTheme.ACCENT_TEXT)
                     background = MarsTheme.pill(context, MarsTheme.SURFACE_0, strokeColor = MarsTheme.BORDER_SUBTLE)
                     setPadding(dp(6), dp(1), dp(6), dp(1))
@@ -248,6 +248,9 @@ object ChatMessageCardRenderer {
                 minHeight = 0
                 gravity = Gravity.START
                 setOnClickListener { host.copyMessage(host.messageAt(index)?.text ?: message.text) }
+                // Вид остаётся текстовым, но зона нажатия доводится до 48 dp:
+                // измеренная высота кнопки была 14.9 dp.
+                MarsTheme.expandTouchTarget(this)
             }
             actionsRow.addView(copyBtn)
             // «Ответить» — та же цитата, что в шторке «⋮» (MessageActionKind.QUOTE), но
@@ -263,6 +266,7 @@ object ChatMessageCardRenderer {
                 minHeight = 0
                 gravity = Gravity.START
                 setOnClickListener { host.replyToMessage(host.messageAt(index) ?: message) }
+                MarsTheme.expandTouchTarget(this)
             }
             actionsRow.addView(replyBtn, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
             // «⋮» button: full message-actions sheet (copy/quote/share), WebUI parity.
@@ -343,7 +347,7 @@ object ChatMessageCardRenderer {
                 if (thinkingView.statusLabel != null) {
                     val statusBadge = TextView(context).apply {
                         text = thinkingView.statusLabel
-                        textSize = 10.5f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         setTextColor(if (thinkingView.streaming) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_MUTED)
                         setPadding(dp(6), dp(2), dp(6), dp(2))
                         background = MarsTheme.pill(context, MarsTheme.SURFACE_0, strokeColor = 0)
@@ -356,7 +360,7 @@ object ChatMessageCardRenderer {
                     val body = TextView(context).apply {
                         text = thinkingView.bodyText
                         setTextColor(thinkingView.bodyColor)
-                        textSize = 12.5f
+                        textSize = MarsTheme.TEXT_LABEL_SP
                         setTypeface(null, Typeface.ITALIC)
                         setLineSpacing(dp(2).toFloat(), 1f)
                         setPadding(dp(thinkingView.bodyIndentDp), dp(6), 0, dp(4))
@@ -433,13 +437,13 @@ object ChatMessageCardRenderer {
             val titleCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             val kindBadge = TextView(context).apply {
                 text = toolView.kindLabel
-                textSize = 9.5f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
             }
             titleCol.addView(kindBadge)
             val toolTitle = TextView(context).apply {
                 text = toolView.toolName
-                textSize = 11.5f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
                 setTextColor(toolView.titleColor)
             }
@@ -448,7 +452,7 @@ object ChatMessageCardRenderer {
 
             val stateBadge = TextView(context).apply {
                 text = toolView.stateLabel
-                textSize = 9.5f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTypeface(Typeface.MONOSPACE)
                 val statusEnum = if (toolView.state == ToolState.DONE) MarsGradients.Status.DONE else MarsGradients.Status.RUNNING
                 MarsTheme.applyStatusBadge(this, statusEnum)
@@ -497,7 +501,7 @@ object ChatMessageCardRenderer {
                 toolView.argsSection?.let { section ->
                     toolBox.addView(TextView(context).apply {
                         text = section.label
-                        textSize = 10.5f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         setTextColor(MarsTheme.TEXT_MUTED)
                         setTypeface(null, Typeface.BOLD)
                         setPadding(0, dp(6), 0, dp(2))
@@ -510,7 +514,7 @@ object ChatMessageCardRenderer {
                             setTextColor(MarsTheme.TEXT)
                             setTextIsSelectable(true)
                             setPadding(dp(8), dp(6), dp(8), dp(6))
-                            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = 8, strokeColor = MarsTheme.CODE_BORDER)
+                            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.CODE_BORDER)
                         })
                     }
                     toolBox.addView(argsScroll)
@@ -519,7 +523,7 @@ object ChatMessageCardRenderer {
                 toolView.resultSection?.let { section ->
                     toolBox.addView(TextView(context).apply {
                         text = section.label
-                        textSize = 10.5f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         setTextColor(MarsTheme.TEXT_MUTED)
                         setTypeface(null, Typeface.BOLD)
                         setPadding(0, dp(6), 0, dp(2))
@@ -532,7 +536,7 @@ object ChatMessageCardRenderer {
                             setTextColor(MarsTheme.TEXT)
                             setTextIsSelectable(true)
                             setPadding(dp(8), dp(6), dp(8), dp(6))
-                            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = 8, strokeColor = MarsTheme.CODE_BORDER)
+                            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.CODE_BORDER)
                         })
                     }
                     toolBox.addView(resScroll)
@@ -565,7 +569,7 @@ object ChatMessageCardRenderer {
                 }
                 boardHeader.addView(TextView(context).apply {
                     text = board.headerLabel
-                    textSize = 10.5f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(MarsTheme.TEXT_MUTED)
                 }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -578,14 +582,14 @@ object ChatMessageCardRenderer {
                     val titleLine = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
                     titleLine.addView(TextView(context).apply {
                         text = row.title
-                        textSize = 11.5f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         setTextColor(if (row.active) MarsTheme.TEXT_STRONG else MarsTheme.TEXT)
                         isSingleLine = true
                         ellipsize = android.text.TextUtils.TruncateAt.END
                     }, LinearLayout.LayoutParams(0, -2, 1f))
                     val statusBadge = TextView(context).apply {
                         text = row.statusLabel
-                        textSize = 9.5f
+                        textSize = MarsTheme.TEXT_CAPTION_SP
                         val gradientStatus = MarsGradients.Status.valueOf(row.badge.name)
                         setTextColor(gradientStatus.badge.text)
                         background = MarsTheme.statusBadge(context, gradientStatus)
@@ -663,7 +667,7 @@ object ChatMessageCardRenderer {
 
         box.addView(TextView(context).apply {
             text = group.summary
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT
             isSingleLine = true

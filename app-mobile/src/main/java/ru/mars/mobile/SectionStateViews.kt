@@ -35,7 +35,7 @@ object SectionStateViews {
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setTextColor(MarsTheme.ACCENT_TEXT)
-                background = MarsTheme.button(context, MarsTheme.ACCENT_BG, radiusDp = 999, strokeColor = MarsTheme.ACCENT_BORDER)
+                background = MarsTheme.button(context, MarsTheme.ACCENT_BG, radiusDp = MarsTheme.RADIUS_PILL_DP, strokeColor = MarsTheme.ACCENT_BORDER)
                 setPadding(MarsTheme.dp(context, 22), MarsTheme.dp(context, 12), MarsTheme.dp(context, 22), MarsTheme.dp(context, 12))
                 // Тап-цель «Повторить»: 14sp + 12dp давали ~41dp, ниже минимума 48dp.
                 minimumWidth = MarsTheme.dp(context, 48)

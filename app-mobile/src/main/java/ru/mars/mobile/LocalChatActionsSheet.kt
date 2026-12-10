@@ -243,13 +243,13 @@ internal object LocalChatActionsSheet {
         val maxHeight = (metrics.heightPixels * 0.45f).toInt()
         val body = TextView(context).apply {
             this.text = text
-            textSize = 13.5f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT)
             setLineSpacing(0f, 1.2f)
             setTextIsSelectable(true)
             typeface = Typeface.MONOSPACE
             setPadding(dp(context, 12), dp(context, 12), dp(context, 12), dp(context, 12))
-            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = 12, strokeColor = MarsTheme.BORDER_MUTED)
+            background = MarsTheme.card(context, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_MUTED)
         }
         val scroll = android.widget.ScrollView(context).apply {
             isFillViewport = true

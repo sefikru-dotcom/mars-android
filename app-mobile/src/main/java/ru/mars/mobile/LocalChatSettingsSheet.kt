@@ -210,7 +210,7 @@ internal object LocalChatSettingsSheet {
         }
         return LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = MarsTheme.glassSurface(activity, radiusDp = 14)
+            background = MarsTheme.glassSurface(activity, radiusDp = MarsTheme.RADIUS_CARD_DP)
             setPadding(dp(activity, 14), dp(activity, 12), dp(activity, 14), dp(activity, 12))
             addView(statRow(activity, "Заполнение контекста", percent?.let { "$it%" } ?: CONTEXT_UNMEASURED))
             addView(
@@ -239,7 +239,7 @@ internal object LocalChatSettingsSheet {
             addView(
                 TextView(context).apply {
                     text = title
-                    textSize = 12.5f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                     includeFontPadding = false
                 },
@@ -248,7 +248,7 @@ internal object LocalChatSettingsSheet {
             addView(
                 TextView(context).apply {
                     text = value
-                    textSize = 12.5f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_STRONG)
                     typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                     gravity = Gravity.END
@@ -276,7 +276,7 @@ internal object LocalChatSettingsSheet {
         background = MarsTheme.card(
             context,
             MarsTheme.SURFACE_SUBTLE,
-            radiusDp = 12,
+            radiusDp = MarsTheme.RADIUS_CARD_DP,
             strokeColor = MarsTheme.BORDER_SUBTLE,
         )
         setPadding(dp(context, 14), dp(context, 11), dp(context, 12), dp(context, 11))
@@ -293,7 +293,7 @@ internal object LocalChatSettingsSheet {
             addView(
                 TextView(context).apply {
                     text = row.title
-                    textSize = 12.5f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT)
                     maxLines = 2
                     includeFontPadding = false

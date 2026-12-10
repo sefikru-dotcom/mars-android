@@ -35,7 +35,7 @@ internal fun MusicActivity.buildSearchBar(): View {
     val searchContainer = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = MarsTheme.card(this@buildSearchBar, MarsTheme.SURFACE, radiusDp = 14)
+        background = MarsTheme.card(this@buildSearchBar, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP)
         setPadding(dp(12), dp(4), dp(8), dp(4))
     }
     searchInput = EditText(this).apply {

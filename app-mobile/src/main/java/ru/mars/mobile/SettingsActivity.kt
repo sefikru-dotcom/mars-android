@@ -4,18 +4,21 @@ import android.content.Context
 import android.content.Intent
 import android.app.Dialog
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
@@ -80,14 +83,17 @@ class SettingsActivity : ComponentActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(MarsTheme.SCREEN_VEIL)
-            setPadding(dp(16), dp(10), dp(16), dp(16))
+            setPadding(dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_SM_DP),
+                dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_LG_DP))
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(dp(16), systemBars.top + dp(10), dp(16), systemBars.bottom + dp(16))
+            view.setPadding(dp(MarsTheme.GUTTER_DP), systemBars.top + dp(MarsTheme.SPACE_SM_DP),
+                dp(MarsTheme.GUTTER_DP), systemBars.bottom + dp(MarsTheme.SPACE_LG_DP))
             insets
         }
+        ViewCompat.requestApplyInsets(root)
 
         // Header
         val header = LinearLayout(this).apply {
@@ -106,11 +112,13 @@ class SettingsActivity : ComponentActivity() {
         ).apply {
             setOnClickListener { finish() }
         }
-        header.addView(backBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
+        // Кнопка «назад»: визуал 40 dp, зона нажатия — 48 dp.
+        header.addView(backBtn, LinearLayout.LayoutParams(
+            dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)))
 
         val title = TextView(this).apply {
             text = "Настройки"
-            textSize = 20f
+            textSize = MarsTheme.TEXT_HEADLINE_SP
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(MarsTheme.TEXT_STRONG)
             setPadding(dp(12), 0, 0, 0)
@@ -158,11 +166,11 @@ class SettingsActivity : ComponentActivity() {
                 text = "Проверить ещё раз"
                 textSize = 13f
                 setTextColor(MarsTheme.ACCENT_TEXT)
-                background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = 8, strokeColor = MarsTheme.BORDER)
+                background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener { checkConnection() }
             }
-            addView(recheckBtn, LinearLayout.LayoutParams(-1, dp(44)).apply {
+            addView(recheckBtn, LinearLayout.LayoutParams(-1, dp(MarsTheme.TOUCH_TARGET_DP)).apply {
                 setMargins(dp(12), dp(8), dp(12), dp(12))
             })
 
@@ -239,11 +247,11 @@ class SettingsActivity : ComponentActivity() {
                 text = "Очистить кэш"
                 textSize = 13f
                 setTextColor(MarsTheme.TEXT_STRONG)
-                background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = 8, strokeColor = MarsTheme.BORDER)
+                background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 setOnClickListener { clearCache() }
             }
-            addView(clearCacheBtn, LinearLayout.LayoutParams(-1, dp(44)).apply {
+            addView(clearCacheBtn, LinearLayout.LayoutParams(-1, dp(MarsTheme.TOUCH_TARGET_DP)).apply {
                 setMargins(dp(12), dp(4), dp(12), dp(12))
             })
         }
@@ -273,10 +281,10 @@ class SettingsActivity : ComponentActivity() {
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(logoutRed)
-            background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE, radiusDp = 10, strokeColor = logoutRed)
+            background = MarsTheme.button(this@SettingsActivity, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = logoutRed)
             setOnClickListener { confirmLogout() }
         }
-        content.addView(logoutBtn, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(24) })
+        content.addView(logoutBtn, LinearLayout.LayoutParams(-1, dp(MarsTheme.TOUCH_TARGET_DP)).apply { topMargin = dp(24) })
 
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -285,33 +293,37 @@ class SettingsActivity : ComponentActivity() {
 
     private fun buildSectionHeader(title: String): TextView = TextView(this).apply {
         text = title
-        textSize = 11.5f
+        textSize = MarsTheme.TEXT_CAPTION_SP
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(MarsTheme.TEXT_MUTED)
         letterSpacing = 0.08f
-        setPadding(dp(4), dp(16), 0, dp(6))
+        // Нулевой левый отступ: заголовок выравнивается по кромке карточки.
+        // До правки стояло dp(4), и заголовок «висел» на 4 dp правее кромки.
+        setPadding(0, dp(MarsTheme.SPACE_LG_DP), 0, dp(MarsTheme.SPACE_XS_DP))
     }
 
     private fun buildCard(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = MarsTheme.card(this@SettingsActivity, MarsTheme.SURFACE, radiusDp = 12, strokeColor = MarsTheme.BORDER)
+        background = MarsTheme.card(this@SettingsActivity, MarsTheme.SURFACE,
+            radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
     }
 
     private fun buildInfoRow(label: String, value: String): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(10), dp(12), dp(10))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP),
+            dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
 
         val labelView = TextView(this@SettingsActivity).apply {
             text = label
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_MUTED)
         }
         addView(labelView, LinearLayout.LayoutParams(0, -2, 1f))
 
         val valueView = TextView(this@SettingsActivity).apply {
             text = value
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             setTypeface(null, Typeface.BOLD)
         }
@@ -326,24 +338,38 @@ class SettingsActivity : ComponentActivity() {
     private fun buildNavRow(label: String, hint: String, onClick: () -> Unit): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(10), dp(12), dp(10))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP),
+            dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
         isClickable = true
         isFocusable = true
+        // Строка нажимается целиком: 43.8 dp по высоте были ниже порога 48.
+        minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
+        // Отклик обязателен: строка нажимается, и без волны она читается
+        // как «ключ-значение» — пользователь не понимает, что это переход.
+        background = MarsTheme.button(this@SettingsActivity, Color.TRANSPARENT,
+            radiusDp = MarsTheme.RADIUS_CHIP_DP)
         contentDescription = "$label. $hint"
         setOnClickListener { onClick() }
 
         addView(TextView(this@SettingsActivity).apply {
             text = label
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT)
         }, LinearLayout.LayoutParams(0, -2, 1f))
 
+        // Шеврон: строка-переход должна читаться переходом, а не «ключ-значение»
+        // с цветным правым текстом. Цвет подписи — акцент, иконка — приглушена.
         addView(TextView(this@SettingsActivity).apply {
             text = hint
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             setTypeface(null, Typeface.BOLD)
         })
+        addView(ImageView(this@SettingsActivity).apply {
+            setImageDrawable(ContextCompat.getDrawable(this@SettingsActivity, R.drawable.ic_arrow_forward))
+            imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
+            setPadding(dp(MarsTheme.SPACE_SM_DP), 0, 0, 0)
+        }, LinearLayout.LayoutParams(dp(16), dp(16)).apply { gravity = Gravity.CENTER_VERTICAL })
     }
 
     /**
@@ -372,6 +398,8 @@ class SettingsActivity : ComponentActivity() {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(12), dp(10), dp(12), dp(10))
         isClickable = true
+        // Строка целиком нажимается — 27 dp по высоте были ниже порога 48.
+        minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
         isFocusable = true
         contentDescription = "$label. $hint"
 
@@ -380,19 +408,23 @@ class SettingsActivity : ComponentActivity() {
         }
         texts.addView(TextView(this@SettingsActivity).apply {
             text = label
-            textSize = 14f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT)
         })
         texts.addView(TextView(this@SettingsActivity).apply {
             text = hint
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
-            setPadding(0, dp(2), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
         })
         addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
 
         val toggle = Switch(this@SettingsActivity).apply {
             isChecked = checked
+            // Платформенный Switch рисует дорожку 27 dp и сам по себе кликабелен:
+            // отдельная цель меньше порога. Поднимаем высоту вида до 48 dp —
+            // и зона нажатия, и видимая рамка совпадают с остальными строками.
+            minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
             // Подписи на дорожке не показываем, но задаём явно: null в textOn/textOff —
             // ровно тот вход, на котором onMeasure платформенного Switch пытался бы
             // построить StaticLayout от null. Пустые строки + showText = false закрывают путь.

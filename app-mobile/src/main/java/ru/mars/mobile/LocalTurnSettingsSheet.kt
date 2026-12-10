@@ -224,7 +224,7 @@ internal object LocalTurnSettingsSheet {
                 maxLines = 1
                 isSingleLine = true
                 imeOptions = EditorInfo.IME_ACTION_DONE
-                background = MarsTheme.card(activity, MarsTheme.CODE_BG, radiusDp = 10, strokeColor = MarsTheme.BORDER_MUTED)
+                background = MarsTheme.card(activity, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_MUTED)
                 val padH = dp(activity, 12)
                 setPadding(padH, dp(activity, 10), padH, dp(activity, 10))
                 setOnEditorActionListener { _, actionId, _ ->
@@ -403,7 +403,7 @@ internal object LocalTurnSettingsSheet {
         // Синтетического свойства нет: у TextView публичен только сеттер.
         setSelectAllOnFocus(true)
         imeOptions = if (last) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT
-        background = MarsTheme.card(activity, MarsTheme.CODE_BG, radiusDp = 10, strokeColor = MarsTheme.BORDER_MUTED)
+        background = MarsTheme.card(activity, MarsTheme.CODE_BG, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_MUTED)
         val padH = dp(activity, 12)
         setPadding(padH, dp(activity, 10), padH, dp(activity, 10))
     }
