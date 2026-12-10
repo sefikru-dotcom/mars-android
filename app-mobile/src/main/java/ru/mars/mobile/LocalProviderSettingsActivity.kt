@@ -227,7 +227,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
             TextView(this).apply {
                 text = "Модель рисует картинки по просьбе в чате (инструмент generate_image). " +
                     "Ключ хранится отдельно от ключа провайдера и шифруется в AndroidKeyStore."
-                textSize = 11.5f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setLineSpacing(0f, 1.15f)
             },
@@ -458,7 +458,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         }
         texts.addView(TextView(this).apply {
             text = subtitle
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
@@ -603,7 +603,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         }
         block.addView(modelButton, LinearLayout.LayoutParams(-1, -2))
         modelHint = TextView(this).apply {
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setPadding(dp(2), dp(4), dp(2), 0)
         }
@@ -821,7 +821,7 @@ class LocalProviderSettingsActivity : ComponentActivity() {
         }
         row.addView(TextView(this).apply {
             text = info.id
-            textSize = 13.5f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(MarsTheme.TEXT_STRONG)
             maxLines = 2

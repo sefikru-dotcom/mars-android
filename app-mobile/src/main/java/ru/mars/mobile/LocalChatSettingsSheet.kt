@@ -239,7 +239,7 @@ internal object LocalChatSettingsSheet {
             addView(
                 TextView(context).apply {
                     text = title
-                    textSize = 12.5f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                     includeFontPadding = false
                 },
@@ -248,7 +248,7 @@ internal object LocalChatSettingsSheet {
             addView(
                 TextView(context).apply {
                     text = value
-                    textSize = 12.5f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_STRONG)
                     typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                     gravity = Gravity.END
@@ -293,7 +293,7 @@ internal object LocalChatSettingsSheet {
             addView(
                 TextView(context).apply {
                     text = row.title
-                    textSize = 12.5f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT)
                     maxLines = 2
                     includeFontPadding = false

@@ -270,7 +270,7 @@ class InsightsActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         ))
         logsMetaView = TextView(this).apply {
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             typeface = Typeface.MONOSPACE
             visibility = View.GONE
@@ -573,7 +573,7 @@ class InsightsActivity : ComponentActivity() {
 
     private fun newChip(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
         text = label
-        textSize = 12.5f
+        textSize = MarsTheme.TEXT_LABEL_SP
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
         val h = MarsTheme.dp(this@InsightsActivity, 12)
@@ -630,7 +630,7 @@ class InsightsActivity : ComponentActivity() {
         }
         is InsightsRow.Note -> TextView(this).apply {
             text = row.text
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             val pad = MarsTheme.dp(this@InsightsActivity, 16)
             updatePadding(bottom = pad / 2)
@@ -647,7 +647,7 @@ class InsightsActivity : ComponentActivity() {
         is InsightsRow.ModelRow -> card {
             addView(TextView(context).apply {
                 text = row.title
-                textSize = 13.5f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT)
                 setTypeface(typeface, Typeface.BOLD)
                 maxLines = 1
@@ -658,14 +658,14 @@ class InsightsActivity : ComponentActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(TextView(context).apply {
                     text = row.meta
-                    textSize = 11.5f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(TextView(context).apply {
                     text = row.costLabel
-                    textSize = 12.5f
+                    textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.ACCENT_TEXT)
                     setTypeface(typeface, Typeface.BOLD)
                 }, LinearLayout.LayoutParams(
@@ -677,7 +677,7 @@ class InsightsActivity : ComponentActivity() {
         is InsightsRow.BarRow -> card(horizontal = true) {
             addView(TextView(context).apply {
                 text = row.label
-                textSize = 12.5f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_EM)
                 typeface = Typeface.MONOSPACE
             }, LinearLayout.LayoutParams(
@@ -697,7 +697,7 @@ class InsightsActivity : ComponentActivity() {
             })
             addView(TextView(context).apply {
                 text = row.value
-                textSize = 12.5f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
             }, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -743,7 +743,7 @@ class InsightsActivity : ComponentActivity() {
 
     private fun body(text: String): TextView = TextView(this).apply {
         this.text = text
-        textSize = 12.5f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_EM)
         typeface = Typeface.MONOSPACE
         maxLines = 3

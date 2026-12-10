@@ -578,7 +578,7 @@ object ChatScreenScaffold {
         }
         searchPlate.addView(searchInput, LinearLayout.LayoutParams(0, -2, 1f))
         val searchCounter = TextView(context).apply {
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             isSingleLine = true
             setPadding(dp(6), 0, dp(6), 0)
@@ -707,7 +707,7 @@ object ChatScreenScaffold {
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         val queueTitle = TextView(context).apply {
-            textSize = 12.5f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
         }
@@ -719,7 +719,7 @@ object ChatScreenScaffold {
         queuePlate.addView(queueRows, LinearLayout.LayoutParams(-1, -2))
         val queueDiscardAll = Button(context).apply {
             text = "Удалить все"
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.STATUS_ERROR)
             background = null
             setPadding(0, dp(4), 0, 0)
@@ -794,7 +794,7 @@ object ChatScreenScaffold {
         todoHeaderRow.addView(todoIcon, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(8) })
 
         val todoWidgetTitle = TextView(context).apply {
-            textSize = 12.5f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
         }
@@ -981,7 +981,7 @@ object ChatScreenScaffold {
 
         val modelBtn = Button(context).apply {
             text = host.modelChipLabel()
-            textSize = 10.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             contentDescription = "Модель"
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(8), 0, dp(8), 0)
@@ -996,7 +996,7 @@ object ChatScreenScaffold {
 
         val reasoningBtn = Button(context).apply {
             text = "Авто"
-            textSize = 10.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             contentDescription = "Уровень размышлений"
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(8), 0, dp(8), 0)
@@ -1012,7 +1012,7 @@ object ChatScreenScaffold {
 
         val activityModeBtn = Button(context).apply {
             text = host.activityModeChipLabel()
-            textSize = 10.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             contentDescription = "Режим активности"
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(8), 0, dp(8), 0)
@@ -1027,7 +1027,7 @@ object ChatScreenScaffold {
 
         val workspaceBtn = Button(context).apply {
             text = host.workspaceChipLabel()
-            textSize = 10.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             contentDescription = "Рабочее пространство"
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(8), 0, dp(8), 0)
@@ -1047,7 +1047,7 @@ object ChatScreenScaffold {
         // первый показывает кумулятивные токены и деньги (`GET api/session/usage`),
         // второй — процент окна из metering-кадров. NaN-подобный «$0.00» не показываем.
         val usageIndicator = TextView(context).apply {
-            textSize = 9.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(7), dp(2), dp(7), dp(2))
             setTextColor(MarsTheme.TEXT_MUTED)
@@ -1062,7 +1062,7 @@ object ChatScreenScaffold {
         // tap открывает множественный выбор из справочника тулсетов.
         val toolsetsChip = Button(context).apply {
             text = host.toolsetsChipLabel()
-            textSize = 10.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             contentDescription = host.toolsetsChipDescription()
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(8), 0, dp(8), 0)
@@ -1079,7 +1079,7 @@ object ChatScreenScaffold {
         // A10: чип квоты провайдера. Провайдер без квоты показывает это словами, а не пустотой:
         // состояние берётся из полей ответа (supported/status), а не из HTTP-кода.
         val quotaChip = TextView(context).apply {
-            textSize = 9.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
             setPadding(dp(7), dp(2), dp(7), dp(2))
             setTextColor(MarsTheme.TEXT_MUTED)

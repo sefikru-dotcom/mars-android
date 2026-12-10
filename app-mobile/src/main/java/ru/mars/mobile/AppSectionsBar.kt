@@ -60,7 +60,7 @@ class AppSectionsBar(
             }, LinearLayout.LayoutParams(dp(18), dp(18)))
             row.addView(TextView(context).apply {
                 text = destination.title
-                textSize = 12.5f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(if (selected) MarsTheme.ACCENT else MarsTheme.TEXT)
                 typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 isSingleLine = true

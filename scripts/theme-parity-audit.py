@@ -283,6 +283,48 @@ def main(argv: list[str]) -> int:
         print("«·» не ставить на край подписи — это потерянная иконка, а не разделитель.")
         return 1
     print("Чисто.")
+
+    return design_scale_audit(root)
+
+
+# --- шкалы дизайн-системы ------------------------------------------------------
+# Экранные кегли жили на 19 размерах (11 / 11.5 / 12 / 12.5 / 13 / 13.5 / 14 …),
+# а иконочные кнопки — на 30–34 dp при норме 48. Оба дефекта не видны на
+# отдельном экране: каждый «чуть-чуть меньше» выглядит нормально, разъезжается
+# только весь клиент. Поэтому дробный кегль — ошибка гейта.
+FRACTIONAL_TEXT_RE = re.compile(r"textSize\s*=\s*(\d+\.\d+)f")
+
+# Файлы самой дизайн-системы: шкала и её фабрики живут здесь легально.
+SCALE_FILES = {"MarsTheme.kt", "MarsGradients.kt"}
+
+
+def design_scale_audit(root: Path) -> int:
+    findings = 0
+    for path in sources(root):
+        if path.name in SCALE_FILES or path.suffix != ".kt":
+            continue
+        raw = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        clean = strip_comments("\n".join(raw)).splitlines()
+        for idx, line in enumerate(clean):
+            original = raw[idx] if idx < len(raw) else ""
+            for m in FRACTIONAL_TEXT_RE.finditer(line):
+                print(f"{path}:{idx + 1}: [кегль] {m.group(1)}f вне шкалы   | {original.strip()[:80]}")
+                findings += 1
+    # Тач-цель проверяется не по `sizeDp` (это ВИЗУАЛЬНЫЙ размер: иконка 34 dp
+    # в плотном ряду законна), а по единственной гарантии — что фабрика
+    # иконочных кнопок расширяет зону нажатия до порога.
+    theme = root / "java/ru/mars/mobile/MarsTheme.kt"
+    if theme.is_file():
+        src = theme.read_text(encoding="utf-8", errors="replace")
+        radius_fn = src[src.find("fun circleIconButton("):]
+        radius_fn = radius_fn[: radius_fn.find("\n    }")]
+        if "expandTouchTarget(" not in radius_fn:
+            print(f"{theme}: [тач-цель] circleIconButton не расширяет зону до {48} dp")
+            findings += 1
+    print(f"\nШкалы: находок {findings}")
+    if findings:
+        print("Кегли — только MarsTheme.TEXT_*_SP; circleIconButton обязан звать expandTouchTarget.")
+        return 1
     return 0
 
 

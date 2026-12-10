@@ -173,7 +173,7 @@ class CronActivity : ComponentActivity() {
             val modelText = job.model?.let { " · $it" } ?: ""
             val subView = TextView(this).apply {
                 text = "Расписание: $scheduleText$modelText"
-                textSize = 12.5f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(MarsTheme.TEXT_MUTED)
@@ -188,7 +188,7 @@ class CronActivity : ComponentActivity() {
             if (timingText.isNotBlank()) {
                 val timingView = TextView(this).apply {
                     text = timingText
-                    textSize = 11.5f
+                    textSize = MarsTheme.TEXT_CAPTION_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
                     setPadding(0, dp(2), 0, 0)
                 }

@@ -470,7 +470,7 @@ internal fun ChatActivity.showContextUsageDetails() {
             setOnClickListener { action() }
             addView(TextView(activity).apply {
                 text = title
-                textSize = 12.5f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT)
                 includeFontPadding = false
             }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -497,13 +497,13 @@ internal fun ChatActivity.showContextUsageDetails() {
             gravity = Gravity.CENTER_VERTICAL
             addView(TextView(activity).apply {
                 text = title
-                textSize = 12.5f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 includeFontPadding = false
             }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(TextView(activity).apply {
                 text = value
-                textSize = 12.5f
+                textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_STRONG)
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 gravity = Gravity.END
@@ -549,7 +549,7 @@ internal fun ChatActivity.showContextUsageDetails() {
     // («Сервер сожмёт при: 160.0k · 80%»), поэтому подписи не путаются.
     val autoBox = CheckBox(activity).apply {
         text = "Автосжатие контекста при ${config.thresholdPercent}%"
-        textSize = 12.5f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_EM)
         isChecked = config.enabled
         buttonTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
@@ -576,7 +576,7 @@ internal fun ChatActivity.showContextUsageDetails() {
         addView(statRow("Расход и стоимость", usageView.text ?: SessionUsagePolicy.UNAVAILABLE_DETAILS))
         addView(TextView(activity).apply {
             text = SessionUsagePolicy.detailsText(sessionUsage)
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             setLineSpacing(dp(1).toFloat(), 1f)
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
@@ -621,7 +621,7 @@ internal fun ChatActivity.showContextUsageDetails() {
     }
     val autoSpeakBox = CheckBox(activity).apply {
         text = "Автоозвучивание ответов"
-        textSize = 12.5f
+        textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_EM)
         isChecked = isVoiceOutputReady() && voiceOutput.autoSpeakEnabled
         buttonTintList = ColorStateList.valueOf(MarsTheme.ACCENT)

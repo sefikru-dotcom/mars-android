@@ -243,7 +243,7 @@ internal object LocalChatActionsSheet {
         val maxHeight = (metrics.heightPixels * 0.45f).toInt()
         val body = TextView(context).apply {
             this.text = text
-            textSize = 13.5f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT)
             setLineSpacing(0f, 1.2f)
             setTextIsSelectable(true)

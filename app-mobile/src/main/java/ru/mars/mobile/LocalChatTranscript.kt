@@ -573,7 +573,7 @@ internal class LocalChatTranscript(
             header.addView(icon, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(6) })
 
             name = TextView(context).apply {
-                textSize = 11.5f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
                 setTextColor(MarsTheme.TEXT_EM)
                 maxLines = 1
@@ -582,7 +582,7 @@ internal class LocalChatTranscript(
             }
             header.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
 
-            badge = TextView(context).apply { textSize = 9.5f }
+            badge = TextView(context).apply { textSize = MarsTheme.TEXT_CAPTION_SP }
             header.addView(
                 badge,
                 LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) },
@@ -592,7 +592,7 @@ internal class LocalChatTranscript(
             header.setOnClickListener { toggle() }
 
             preview = TextView(context).apply {
-                textSize = 11.5f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END

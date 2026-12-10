@@ -42,7 +42,7 @@ internal fun ChatActivity.updateOfflineQueuePanel() {
             setPadding(0, dp(3), 0, dp(3))
         }
         val text = TextView(this).apply {
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(
                 when (row.status) {
                     OfflineQueueRowStatus.FAILED -> MarsTheme.STATUS_ERROR

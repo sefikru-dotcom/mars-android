@@ -152,9 +152,15 @@ class HomeActivity : ComponentActivity() {
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(dp(16), bars.top + dp(10), dp(16), bars.bottom + dp(12))
+            view.setPadding(dp(MarsTheme.GUTTER_DP), bars.top + dp(MarsTheme.SPACE_SM_DP),
+                dp(MarsTheme.GUTTER_DP), bars.bottom + dp(MarsTheme.SPACE_MD_DP))
             insets
         }
+        // Поля выставляются сразу, а insets только добавляют top/bottom: слушатель
+        // мог ещё не сработать, и тогда экран липнет к краям (замер до правки: x=0…411 dp).
+        root.setPadding(dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_SM_DP),
+            dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_MD_DP))
+        ViewCompat.requestApplyInsets(root)
 
         // Шапка: бренд + статус-строка (live-region для доступности).
         val header = LinearLayout(this).apply {
@@ -170,7 +176,7 @@ class HomeActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         statusLine = TextView(this).apply {
             text = ""
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             isSingleLine = true
             setContentDescription("")
@@ -189,14 +195,17 @@ class HomeActivity : ComponentActivity() {
 
         content.addView(TextView(this).apply {
             text = "Разделы"
-            textSize = 13f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.04f
-            setPadding(0, dp(14), 0, dp(8))
+            setPadding(0, dp(MarsTheme.SPACE_LG_DP), 0, dp(MarsTheme.SPACE_SM_DP))
         })
         sectionsGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(sectionsGrid)
+        // Нижний отступ под FAB: без него кнопка наезжает на последнюю плитку
+        // («Настройки») — замер до правки дал 37 px перекрытия.
+        content.addView(View(this), LinearLayout.LayoutParams(1, dp(FAB_CLEARANCE_DP)))
 
         // FAB «Новый чат» поверх контента.
         val fabBox = FrameLayout(this)
@@ -207,8 +216,11 @@ class HomeActivity : ComponentActivity() {
         ).apply {
             setOnClickListener { startActivity(AppNavIntents.chatIntent(this@HomeActivity)) }
         }
+        // Поля НЕ дублируются: fabBox лежит внутри корня, у которого уже есть
+        // GUTTER_DP. Второй отступ сдвигал кнопку на 32 dp от края, и она
+        // висела левее правой границы сетки.
         fabBox.addView(fab, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
-            marginEnd = dp(4); bottomMargin = dp(8)
+            bottomMargin = dp(MarsTheme.SPACE_SM_DP)
         })
 
         val body = FrameLayout(this)
@@ -332,14 +344,18 @@ class HomeActivity : ComponentActivity() {
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(TextView(this).apply {
             text = card.title
-            textSize = 15f
+            textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true
+            // Резерв под шеврон: без него длинный заголовок упирался в стрелку
+            // и обрывался без многоточия (замер: зазор 3–4 dp).
+            setPadding(0, 0, dp(MarsTheme.SPACE_MD_DP), 0)
+            ellipsize = android.text.TextUtils.TruncateAt.END
         })
         texts.addView(TextView(this).apply {
             text = card.subtitle
-            textSize = 12f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -347,11 +363,11 @@ class HomeActivity : ComponentActivity() {
         if (remoteNote != null) {
             texts.addView(TextView(this).apply {
                 text = remoteNote
-                textSize = 10.5f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 isSingleLine = true
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(0, dp(2), 0, 0)
+                setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
             })
         }
         row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
@@ -373,7 +389,9 @@ class HomeActivity : ComponentActivity() {
             if (index % 2 == 0) {
                 row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                        bottomMargin = dp(MarsTheme.SPACE_SM_DP)
+                    }
                 }
                 sectionsGrid.addView(row)
             }
@@ -389,8 +407,8 @@ class HomeActivity : ComponentActivity() {
                     .setDuration(MarsMotion.baseMs.toLong())
                     .start()
             }
-            row!!.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                if (index % 2 == 1) marginStart = dp(10)
+            row!!.addView(tile, LinearLayout.LayoutParams(0, dp(TILE_HEIGHT_DP), 1f).apply {
+                if (index % 2 == 1) marginStart = dp(MarsTheme.SPACE_MD_DP)
             })
             index++
         }
@@ -403,25 +421,30 @@ class HomeActivity : ComponentActivity() {
         val tile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            val h = dp(96)
-            background = MarsTheme.card(this@HomeActivity, MarsTheme.SURFACE, radiusDp = 16, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(10), dp(12), dp(10), dp(12))
+            background = MarsTheme.card(this@HomeActivity, MarsTheme.SURFACE,
+                radiusDp = MarsTheme.RADIUS_PANEL_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP),
+                dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
             isClickable = true
             isFocusable = true
             contentDescription = dest.title
             setOnClickListener { openSection(dest) }
         }
+        // Плитки в одном ряду обязаны быть одной высоты: layoutParams с фиксированной
+        // высотой задаёт renderSections(). До правки высота не задавалась вовсе, и
+        // плитка с подписью (чат/проекты) вырастала на 17 dp выше соседки.
         tile.addView(ImageView(this).apply {
             setImageDrawable(ContextCompat.getDrawable(this@HomeActivity, iconRes))
             imageTintList = android.content.res.ColorStateList.valueOf(MarsTheme.TEXT_EM)
         }, LinearLayout.LayoutParams(dp(22), dp(22)))
         tile.addView(TextView(this).apply {
             text = dest.title
-            textSize = 12.5f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT)
             isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, 0)
+            setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, 0)
         })
         val subtitle = when (dest) {
             AppDestination.PROJECTS -> HomeHubPolicy.projectsSubtitle(healthyServices, totalServices)
@@ -432,11 +455,14 @@ class HomeActivity : ComponentActivity() {
         if (subtitle != null) {
             tile.addView(TextView(this).apply {
                 text = subtitle
-                textSize = 10.5f
+                textSize = MarsTheme.TEXT_CAPTION_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
                 isSingleLine = true
+                // Без ellipsize подпись обрывалась посреди слова и упиралась в
+                // край карточки («[Workspace::v1: /root/workspac»).
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 gravity = Gravity.CENTER
-                setPadding(0, dp(3), 0, 0)
+                setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, 0)
             })
         }
         return tile
@@ -486,5 +512,18 @@ class HomeActivity : ComponentActivity() {
     companion object {
         private const val METRICS_URL = "https://marscore.ru/dashboard/api/metrics"
         private const val PROJECTS_PREFS = "mars_projects_offline"
+
+        /**
+         * Высота плитки раздела. Фиксирована, чтобы плитки в ряду были одной
+         * высоты независимо от наличия подписи: до правки плитка с подписью
+         * вырастала на 17 dp выше соседки и ряд выглядел косым.
+         *
+         * 88, а не 96: при 96 сетка из шести рядов упиралась в FAB и кнопка
+         * перекрывала угол «Настроек» на 21 dp (замер на 411×870 dp).
+         */
+        private const val TILE_HEIGHT_DP = 88
+
+        /** Воздух между последним рядом и FAB (кнопка живёт поверх контента). */
+        private const val FAB_CLEARANCE_DP = 24
     }
 }

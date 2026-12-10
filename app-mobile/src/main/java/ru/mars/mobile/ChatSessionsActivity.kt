@@ -1333,13 +1333,16 @@ class ChatSessionsActivity : ComponentActivity() {
             // Прозрачный корень: вуаль экрана держит FrameLayout (buildView).
             // Вторая копия здесь удваивала альфу и гасила кадр планеты.
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            setPadding(dp(12), dp(8), dp(12), dp(10))
+            setPadding(dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_SM_DP),
+                dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_MD_DP))
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(dp(12), systemBars.top + dp(6), dp(12), systemBars.bottom + dp(6))
+            view.setPadding(dp(MarsTheme.GUTTER_DP), systemBars.top + dp(MarsTheme.SPACE_SM_DP),
+                dp(MarsTheme.GUTTER_DP), systemBars.bottom + dp(MarsTheme.SPACE_MD_DP))
             insets
         }
+        ViewCompat.requestApplyInsets(root)
 
         val header = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL

@@ -151,7 +151,7 @@ internal class LocalChatComposerBar(
         }
 
         percentLabel = TextView(context).apply {
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             maxLines = 1
             minimumWidth = 0
@@ -504,7 +504,7 @@ internal class LocalChatComposerBar(
     private fun quickChip(label: String, iconRes: Int, action: String): TextView {
         return TextView(context).apply {
             text = label
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), 0, dp(12), 0)
@@ -539,7 +539,7 @@ internal class LocalChatComposerBar(
         val label = chipLabel(item)
         return TextView(context).apply {
             text = label
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END

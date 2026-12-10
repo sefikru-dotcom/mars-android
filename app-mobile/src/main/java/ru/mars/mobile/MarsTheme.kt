@@ -4,16 +4,21 @@ import ru.mars.ui.MarsGradients
 import ru.mars.ui.MarsPulsePolicy
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 /**
  * Mars WebUI Design System Parity.
@@ -180,6 +185,178 @@ object MarsTheme {
     }
 
     // =====================================================================
+    // Шкалы дизайн-системы: отступы, кегли, радиусы, тач-цели
+    // =====================================================================
+    /**
+     * Горизонтальные поля экрана. Единственное значение для шапки, заголовков
+     * секций, карточек и сеток: до появления шкалы «МАРС», «Разделы» и плитки
+     * стояли на разных отступах (0 / 0 / 16 dp), и экран читался косым.
+     */
+    const val GUTTER_DP = 16
+
+    /** Вертикальный ритм между блоками экрана и внутри карточек. */
+    const val SPACE_XS_DP = 4
+    const val SPACE_SM_DP = 8
+    const val SPACE_MD_DP = 12
+    const val SPACE_LG_DP = 16
+    const val SPACE_XL_DP = 24
+
+    /**
+     * Кегли. До шкалы в экранах жило 19 разных размеров (11 / 11.5 / 12 / 12.5 /
+     * 13 / 13.5 / 14 …), и иерархия заголовков разъезжалась между экранами.
+     * Значения — ступени, а не произвольные числа: каждая следующая заметно
+     * отличается от предыдущей, поэтому уровни читаются глазом.
+     */
+    const val TEXT_CAPTION_SP = 11f
+    const val TEXT_LABEL_SP = 13f
+    const val TEXT_BODY_SP = 15f
+    const val TEXT_TITLE_SP = 17f
+    const val TEXT_HEADLINE_SP = 22f
+    const val TEXT_DISPLAY_SP = 28f
+
+    /** Радиусы: чип, карточка, крупная панель, «пилюля». */
+    const val RADIUS_CHIP_DP = 8
+    const val RADIUS_CARD_DP = 12
+    const val RADIUS_PANEL_DP = 16
+    const val RADIUS_PILL_DP = 999
+
+    /**
+     * Минимальная сторона тач-цели. Ниже 48 dp палец промахивается по кнопке;
+     * до шкалы иконочные кнопки жили на 30–34 dp (25 штук на 34 dp).
+     * Визуальный размер иконки может быть меньше — увеличивается ЗОНА нажатия.
+     */
+    const val TOUCH_TARGET_DP = 48
+
+    /**
+     * Гарантированно применяет боковые поля экрана вместе с системными inset.
+     *
+     * Почему отдельная функция: `setOnApplyWindowInsetsListener` ставит padding
+     * только когда система пришлёт insets. Если слушатель навешен ПОСЛЕ первого
+     * layout-прохода (или View пересоздана), padding остаётся нулевым, и весь
+     * экран липнет к краям — именно это и случилось на хабе (замер: x=0…411 dp).
+     * Здесь поля выставляются сразу, а insets только добавляют top/bottom.
+     */
+    fun applyScreenInsets(view: View, horizontalDp: Int = GUTTER_DP) {
+        val context = view.context
+        val h = dp(context, horizontalDp)
+        val vMin = dp(context, SPACE_SM_DP)
+        fun apply(top: Int, bottom: Int) {
+            view.setPadding(h, vMin + top, h, vMin + bottom)
+        }
+        apply(systemTopInset(view), systemBottomInset(view))
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(h, vMin + bars.top, h, vMin + bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(view)
+    }
+
+    private fun systemTopInset(view: View): Int {
+        val rootInsets = ViewCompat.getRootWindowInsets(view) ?: return 0
+        return rootInsets.getInsets(WindowInsetsCompat.Type.systemBars()).top
+    }
+
+    private fun systemBottomInset(view: View): Int {
+        val rootInsets = ViewCompat.getRootWindowInsets(view) ?: return 0
+        return rootInsets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+    }
+
+    /** Минимальная зона нажатия для иконочной кнопки: визуал меньше, цель — 48 dp. */
+    fun touchTarget(context: Context, visualDp: Int): Int =
+        maxOf(visualDp, TOUCH_TARGET_DP).let { dp(context, it) }
+
+    /**
+     * Расширяет ЗОНУ НАЖАТИЯ до [TOUCH_TARGET_DP], не меняя визуальный размер.
+     *
+     * Почему не увеличить саму кнопку: круг 34 dp в шапке чата или в плеере
+     * стоит в плотном ряду, и раздувание до 48 dp сдвигает соседей и ломает
+     * компоновку. Material разрешает ровно обратное: визуал меньше, цель —
+     * не меньше 48 dp. [android.view.TouchDelegate] транслирует касание,
+     * попавшее в расширенный прямоугольник, в саму кнопку.
+     *
+     * Несколько кнопок в одном контейнере (шапка чата, панель плеера) делят
+     * один групповой делегат: `parent.touchDelegate` — единственное поле, и
+     * вторая установка молча стёрла бы первую.
+     */
+    fun expandTouchTarget(view: View) {
+        view.post {
+            val parent = view.parent as? ViewGroup ?: return@post
+            val rect = Rect()
+            view.getHitRect(rect)
+            val min = dp(view.context, TOUCH_TARGET_DP)
+            val dx = ((min - rect.width()) / 2).coerceAtLeast(0)
+            val dy = ((min - rect.height()) / 2).coerceAtLeast(0)
+            if (dx == 0 && dy == 0) return@post
+            rect.inset(-dx, -dy)
+            TouchTargetGroup.attach(parent, rect, view)
+        }
+    }
+
+    /** Групповой TouchDelegate: одно поле на контейнер, много целей внутри. */
+    private object TouchTargetGroup {
+        fun attach(parent: ViewGroup, rect: Rect, view: View) {
+            val current = parent.touchDelegate
+            val group = current as? GroupTouchDelegate
+                ?: GroupTouchDelegate(parent).also { parent.touchDelegate = it }
+            group.add(rect, view)
+        }
+    }
+
+    /**
+     * Переносит касание в нужную кнопку. Выбор цели — в чистой
+     * [TouchTargetPolicy] (покрыт JVM-тестом); здесь только Android-обвязка:
+     * координаты и `dispatchTouchEvent`.
+     */
+    private class GroupTouchDelegate(private val host: ViewGroup) :
+        android.view.TouchDelegate(Rect(), host) {
+
+        private val rects = ArrayList<TouchTargetPolicy.Target>(4)
+        private val views = ArrayList<View>(4)
+        private var activeIndex = -1
+
+        fun add(rect: Rect, view: View) {
+            rects += TouchTargetPolicy.Target(rect.left, rect.top, rect.right, rect.bottom)
+            views += view
+        }
+
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                activeIndex = TouchTargetPolicy.resolve(rects, event.x.toInt(), event.y.toInt())
+            }
+            if (activeIndex !in views.indices) return false
+            val target = views[activeIndex]
+            dispatchTranslated(host, target, event)
+            if (event.actionMasked == MotionEvent.ACTION_UP ||
+                event.actionMasked == MotionEvent.ACTION_CANCEL
+            ) {
+                activeIndex = -1
+            }
+            return true
+        }
+
+        /**
+         * Пересчитывает координаты из системы контейнера в систему кнопки через
+         * экранные позиции: вложенность контейнеров (строка → группа → кнопка)
+         * делает арифметику по `left/top` неверной.
+         */
+        private fun dispatchTranslated(hostView: ViewGroup, target: View, event: MotionEvent) {
+            val hostLoc = IntArray(2).also { hostView.getLocationOnScreen(it) }
+            val targetLoc = IntArray(2).also { target.getLocationOnScreen(it) }
+            val copy = MotionEvent.obtain(event)
+            copy.offsetLocation(
+                (hostLoc[0] - targetLoc[0]).toFloat(),
+                (hostLoc[1] - targetLoc[1]).toFloat(),
+            )
+            try {
+                target.dispatchTouchEvent(copy)
+            } finally {
+                copy.recycle()
+            }
+        }
+    }
+
+    // =====================================================================
     // Кэш шаблонов Drawable (горячий путь рендера чата)
     // =====================================================================
     /**
@@ -304,6 +481,9 @@ object MarsTheme {
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             val pad = dp(context, 10)
             setPadding(pad, pad, pad, pad)
+            // Визуальный круг остаётся компактным, но зона нажатия доводится до
+            // 48 dp: до этого кнопки 30–34 dp промахивались под палец.
+            expandTouchTarget(this)
         }
     }
 

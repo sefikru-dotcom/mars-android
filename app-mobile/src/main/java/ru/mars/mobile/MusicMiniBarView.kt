@@ -74,7 +74,7 @@ internal class MusicMiniBarView(
 
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         trackLine = TextView(context).apply {
-            textSize = 13.5f
+            textSize = MarsTheme.TEXT_LABEL_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true
@@ -82,7 +82,7 @@ internal class MusicMiniBarView(
         }
         column.addView(trackLine)
         remoteLine = TextView(context).apply {
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.ACCENT_TEXT)
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -118,7 +118,7 @@ internal class MusicMiniBarView(
         }
         listenBtn = TextView(context).apply {
             text = "Слушать здесь"
-            textSize = 11.5f
+            textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
