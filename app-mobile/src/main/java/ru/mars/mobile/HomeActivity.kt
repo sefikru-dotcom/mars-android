@@ -181,6 +181,8 @@ class HomeActivity : ComponentActivity() {
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED)
             isSingleLine = true
+            // Волна 36-A: статус-строка хаба обрезается многоточием, а не клиппится.
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setContentDescription("")
         }
         header.addView(statusLine)

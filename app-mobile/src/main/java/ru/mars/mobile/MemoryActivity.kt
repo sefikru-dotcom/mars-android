@@ -71,15 +71,21 @@ class MemoryActivity : ComponentActivity() {
 
         // Tab chips: Память / Профиль / SOUL / Контекст + «копировать» одной строкой;
         // шапка, «Назад», спиннер и «Обновить» — общий shell.
-        chipsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        chipsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            // Волна 36-B: торцевой отступ, чтобы последний чип не упирался
+            // в правый край и не заходил под иконки действий (копировать/править).
+            ChipRowFade.applyEndInset(this)
+        }
         val controlsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        controlsRow.addView(HorizontalScrollView(this).apply {
+        val chipsScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             addView(chipsRow, ViewGroup.LayoutParams(-2, -2))
-        }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        controlsRow.addView(ChipRowFade.wrapWithFade(this, chipsScroll), LinearLayout.LayoutParams(0, -2, 1f))
         copyBtn = MarsTheme.circleIconButton(this, R.drawable.ic_copy, "Копировать секцию", bg = MarsTheme.SURFACE, iconTint = MarsTheme.TEXT)
             .apply { setOnClickListener { copyCurrentSection() } }
         controlsRow.addView(copyBtn, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })

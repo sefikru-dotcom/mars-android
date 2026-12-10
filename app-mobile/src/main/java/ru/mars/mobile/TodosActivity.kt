@@ -125,7 +125,12 @@ class TodosActivity : ComponentActivity() {
             isHorizontalScrollBarEnabled = false
             setPadding(0, 0, 0, dp(MarsTheme.SPACE_MD_DP))
         }
-        val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val filterRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            // Волна 36-B: торцевой отступ, чтобы последний чип не упирался
+            // в правый край вьюпорта (замер до правки: 27 px против 42 слева).
+            ChipRowFade.applyEndInset(this)
+        }
 
         filterChips.clear()
         TodoFilterPolicy.CHIPS.forEach { filter ->
@@ -133,6 +138,9 @@ class TodosActivity : ComponentActivity() {
                 text = filter.label
                 textSize = MarsTheme.TEXT_LABEL_SP
                 isAllCaps = false
+                // Волна 36-A: текст чипа не должен обрываться посреди слова.
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
                 // Тап-цель фильтра: раньше ряд жёстко задавал 34dp высоты, и по
                 // чипу нельзя было попасть пальцем. 48dp — минимум доступности.
@@ -145,7 +153,7 @@ class TodosActivity : ComponentActivity() {
             filterRow.addView(chip, LinearLayout.LayoutParams(-2, dp(48)).apply { marginEnd = dp(6) }) // dp(6) — оптическая компенсация
         }
         filterScroll.addView(filterRow)
-        scaffold.content.addView(filterScroll)
+        scaffold.content.addView(ChipRowFade.wrapWithFade(this, filterScroll))
 
         // Общие состояния раздела (пусто/сбой) — вместо самодельного emptyText.
         stateContainer = LinearLayout(this).apply {

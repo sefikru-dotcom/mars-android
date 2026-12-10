@@ -46,6 +46,9 @@ internal fun ProjectsActivity.buildInfraTab(): View {
                 textSize = MarsTheme.TEXT_BODY_SP
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(MarsTheme.TEXT_STRONG)
+                // Волна 36-A: имя хоста — одна строка с многоточием.
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
             },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
@@ -99,6 +102,9 @@ internal fun ProjectsActivity.buildInfraTab(): View {
                     textSize = MarsTheme.TEXT_BODY_SP
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(MarsTheme.TEXT_STRONG)
+                    // Волна 36-A: имя туннеля — одна строка с многоточием.
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                 },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
             )

@@ -179,7 +179,11 @@ class ProjectsActivity : ComponentActivity() {
                     textSize = MarsTheme.TEXT_BODY_SP
                     typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                     setTextColor(if (selected) MarsTheme.TEXT_STRONG else MarsTheme.TEXT_MUTED)
-                })
+                    // Волна 36-A: таб не должен упираться в край без ellipsize
+                    // («Инфраструктура» на узком экране).
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(-2, ViewGroup.LayoutParams.WRAP_CONTENT))
                 if (badge > 0) {
                     addView(TextView(this@ProjectsActivity).apply {
                         text = badge.toString()
@@ -198,10 +202,12 @@ class ProjectsActivity : ComponentActivity() {
                     })
                 }
             }
-            cell.addView(labelRow)
+            cell.addView(labelRow, LinearLayout.LayoutParams(-2, ViewGroup.LayoutParams.WRAP_CONTENT))
+            // Волна 36-A: индикатор активного таба — шириной по labelRow (текст + бейдж),
+            // а не по всей ячейке: раньше полоса шире слова начиналась левее текста.
             cell.addView(View(this@ProjectsActivity).apply {
                 setBackgroundColor(if (selected) MarsTheme.ACCENT else android.graphics.Color.TRANSPARENT)
-            }, LinearLayout.LayoutParams(-1, MarsTheme.dp(this@ProjectsActivity, 2)).apply {
+            }, LinearLayout.LayoutParams(-2, MarsTheme.dp(this@ProjectsActivity, 2)).apply {
                 topMargin = MarsTheme.dp(this@ProjectsActivity, 8)
             })
             tabsBar.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))

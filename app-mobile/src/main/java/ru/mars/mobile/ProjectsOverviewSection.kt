@@ -47,6 +47,9 @@ internal fun ProjectsActivity.buildOverviewTab(): View {
                     text = "требуют внимания"
                     textSize = MarsTheme.TEXT_LABEL_SP
                     setTextColor(MarsTheme.TEXT_MUTED)
+                    // Волна 36-A: подпись рядом с крупным числом — одна строка с многоточием.
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                 },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = MarsTheme.dp(host, 10)
@@ -89,6 +92,9 @@ internal fun ProjectsActivity.buildOverviewTab(): View {
                             textSize = MarsTheme.TEXT_BODY_SP
                             typeface = Typeface.DEFAULT_BOLD
                             setTextColor(MarsTheme.TEXT_STRONG)
+                            // Волна 36-A: заголовок строки — одна строка с многоточием.
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
                         },
                     )
                     if (item.detail.isNotBlank()) {
@@ -145,6 +151,9 @@ private fun ProjectsActivity.pinnedRow(host: ProjectsActivity, project: Dashboar
                     textSize = MarsTheme.TEXT_BODY_SP
                     typeface = Typeface.DEFAULT_BOLD
                     setTextColor(MarsTheme.TEXT_STRONG)
+                    // Волна 36-A: название в закреплённой строке — одна строка с многоточием.
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                 },
             )
             if (project.details.isNotEmpty()) {
