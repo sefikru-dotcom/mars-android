@@ -158,7 +158,41 @@ jobs:
             # /usr/bin/sh раннера — это dash, где нет `set -o pipefail`. Поэтому
             # сборка запускается явным bash: иначе прогон падает не на тестах, а
             # на строке `set`, выдавая ложный «красный» о коде приложения.
-            bash -c 'set -o pipefail; ./gradlew --no-daemon --stacktrace --max-workers=2 :app-mobile:connectedUiTestAndroidTest 2>&1 | tee instrumented.log'
+            #
+            # Код возврата gradle перехватывается через `||`, а НЕ через `$?`
+            # строкой ниже: android-emulator-runner исполняет script под `set -e`,
+            # поэтому первый же ненулевой код обрывает ВЕСЬ скрипт — и выгрузка
+            # кадров не выполнялась вовсе (прогоны 48546092441 и 48547949940
+            # упали на тестах, артефакт пришёл без единого PNG).
+            TESTS_EXIT=0
+            bash -c 'set -o pipefail; ./gradlew --no-daemon --stacktrace --max-workers=2 :app-mobile:connectedUiTestAndroidTest 2>&1 | tee instrumented.log' || TESTS_EXIT=$?
+
+            # Кадры снимает ScreenTourScreenshots и кладёт их shell-командой
+            # screencap в /sdcard/screens (свой каталог нужен потому, что на API
+            # 30+ shell не читает /sdcard/Android/data/<чужой-пакет>). Забирать
+            # их нужно ЗДЕСЬ: эмулятор живёт только внутри этого script,
+            # отдельный шаг получит уже погашенное устройство
+            # (`adb: no devices/emulators found`).
+            #
+            # Pull выполняется ДО возврата кода тестов: иначе упавший тур
+            # оставил бы без артефакта те кадры, которые всё же успели сняться,
+            # и разбирать сбой было бы нечем.
+            mkdir -p app-mobile/build/reports/screens app-mobile/build/reports/screens_raw
+            # ОДНА строка без переноса: android-emulator-runner исполняет каждую
+            # строку script отдельным `sh -c`, поэтому хвост «\» стал отдельной
+            # командой — adb получил аргумент «\» и упал
+            # (`adb: error: failed to access '\'`).
+            # adb pull каталога создаёт подкаталог с его именем, поэтому кладём
+            # во временный каталог и раскладываем png на верхний уровень: иначе
+            # проверка кадров видит 0 файлов в reports/screens/screens.
+            adb pull /sdcard/screens app-mobile/build/reports/screens_raw || echo "WARN: кадры не выгружены"
+            find app-mobile/build/reports/screens_raw -name '*.png' -exec cp -f {} app-mobile/build/reports/screens/ \; || true
+            find app-mobile/build/reports/screens_raw -name '*.xml' -exec cp -f {} app-mobile/build/reports/screens/ \; || true
+            ls -la app-mobile/build/reports/screens || true
+
+            # Код тестов возвращаем как есть: падение тура — это падение
+            # workflow, а не «кадры собраны, значит всё хорошо».
+            exit $TESTS_EXIT
 
       - name: Summarize instrumented results
         if: always()
@@ -199,6 +233,37 @@ jobs:
               sys.exit(1)
           PY
 
+      # Кадры — единственный канал живой приёмки визуала: локальный AVD на
+      # хосте Aeza не поднимается (вложенная виртуализация), POCO-туннель
+      # закрыт. Поэтому тур обязан оставить непустые PNG на КАЖДЫЙ раздел:
+      # частичный набор не доказывает ничего, а нулевой файл — признак съёмки
+      # мёртвого устройства (так было на Aeza).
+      - name: Verify screen tour frames
+        if: always()
+        run: |
+          set -eu
+          dir=app-mobile/build/reports/screens
+          if [ ! -d "$dir" ]; then
+            echo "FAIL: каталога кадров нет — тур не выполнялся"
+            echo "screens: directory missing" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          png_count=$(find "$dir" -maxdepth 1 -name '*.png' | wc -l)
+          xml_count=$(find "$dir" -maxdepth 1 -name '*.xml' | wc -l)
+          empty=$(find "$dir" -maxdepth 1 -name '*.png' -size 0 | wc -l)
+          echo "screens: png=$png_count dump=$xml_count empty=$empty"
+          echo "screens: png=$png_count dump=$xml_count empty=$empty" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$empty" -ne 0 ]; then
+            echo "FAIL: есть PNG нулевого размера — снимали мёртвое устройство"
+            exit 1
+          fi
+          # 12 разделов хаба + верх и низ хаба = 14 кадров.
+          if [ "$png_count" -lt 14 ]; then
+            echo "FAIL: кадров $png_count, ожидалось не меньше 14 — тур оборвался"
+            exit 1
+          fi
+          find "$dir" -maxdepth 1 -name '*.png' -printf '%f %s\n' | sort
+
       - name: Upload instrumented reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -207,6 +272,7 @@ jobs:
           path: |
             app-mobile/build/reports/androidTests/**
             app-mobile/build/outputs/androidTest-results/**
+            app-mobile/build/reports/screens/**
             instrumented.log
           if-no-files-found: warn
           retention-days: 5
