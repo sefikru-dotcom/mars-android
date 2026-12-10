@@ -404,4 +404,21 @@ class ChatClickPathContractTest {
                 chatUi.contains("ComposerFocusDecision.DeferUntilQuiet")
         )
     }
+    @Test
+    fun `login screen applies gutters immediately, not only via insets`() {
+        // Тот же дефект, что был в HomeActivity и SectionScaffold: поля стояли
+        // только в insets-листенере и могли не примениться вовсе — экран входа
+        // оставался с нулевыми отступами.
+        val rootBlock = main.substringAfter("val root = LinearLayout(this).apply {")
+            .substringBefore("}")
+        assertTrue(
+            "root экрана входа обязан получить поля сразу",
+            rootBlock.contains("MarsTheme.GUTTER_DP"),
+        )
+        assertTrue(
+            "insets-листенер должен уточнять поля, а не быть единственным местом",
+            main.contains("bars.top"),
+        )
+    }
+
 }

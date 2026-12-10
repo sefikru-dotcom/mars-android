@@ -69,6 +69,10 @@ class MainActivity : ComponentActivity() {
             id = ROOT_ID
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(MarsTheme.SCREEN_VEIL)
+            // Поля ставим сразу: insets-листенер ниже может не сработать, и тогда
+            // экран входа остаётся вовсе без отступов (то же было в HomeActivity
+            // и SectionScaffold).
+            setPadding(dp(MarsTheme.GUTTER_DP), dp(32), dp(MarsTheme.GUTTER_DP), dp(24))
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
