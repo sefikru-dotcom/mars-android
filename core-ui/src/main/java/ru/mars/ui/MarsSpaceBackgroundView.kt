@@ -975,7 +975,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
         }
 
         private fun drawMars(canvas: Canvas, w: Float, h: Float, minDim: Float) {
-            val cx = w * 0.5f + MarsSpaceShaderPolicy.PLANET_CENTER_X * minDim
+            val cx = w * 0.5f
             val cy = h * 0.5f -
                 MarsSpaceShaderPolicy.PLANET_CENTER_Y * minDim -
                 scroll * MarsSpaceShaderPolicy.PLANET_SCROLL_FACTOR * minDim
