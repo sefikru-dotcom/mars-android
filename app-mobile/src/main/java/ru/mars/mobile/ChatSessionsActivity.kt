@@ -1359,7 +1359,9 @@ class ChatSessionsActivity : ComponentActivity() {
             // Волна 28: вместо шторки разделов — переход на «живой хаб».
             setOnClickListener { startActivity(Intent(this@ChatSessionsActivity, HomeActivity::class.java)) }
         }
-        header.addView(menuBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+        // Визуал кнопки — 40 dp, зона нажатия — 48: как в шапке SectionScaffold.
+        header.addView(menuBtn, LinearLayout.LayoutParams(
+            dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)))
         header.addView(TextView(this).apply {
             text = "Диалоги"
             textSize = MarsTheme.TEXT_TITLE_SP
@@ -1379,7 +1381,8 @@ class ChatSessionsActivity : ComponentActivity() {
                 importDocument.launch(arrayOf("application/json", "text/plain", "*/*"))
             }
         }
-        header.addView(importBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(6) })
+        header.addView(importBtn, LinearLayout.LayoutParams(
+            dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)).apply { marginEnd = dp(2) })
         val newChatBtn = MarsTheme.circleIconButton(
             this,
             R.drawable.ic_edit,
@@ -1390,7 +1393,8 @@ class ChatSessionsActivity : ComponentActivity() {
         ).apply {
             setOnClickListener { startNewChat() }
         }
-        header.addView(newChatBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+        header.addView(newChatBtn, LinearLayout.LayoutParams(
+            dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)))
         root.addView(header)
 
         // Индикатор офлайна: видимая, но не блокирующая полоса над списком. Список из
