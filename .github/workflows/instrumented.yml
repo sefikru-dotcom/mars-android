@@ -177,12 +177,17 @@ jobs:
             # Pull выполняется ДО возврата кода тестов: иначе упавший тур
             # оставил бы без артефакта те кадры, которые всё же успели сняться,
             # и разбирать сбой было бы нечем.
-            mkdir -p app-mobile/build/reports/screens
+            mkdir -p app-mobile/build/reports/screens app-mobile/build/reports/screens_raw
             # ОДНА строка без переноса: android-emulator-runner исполняет каждую
             # строку script отдельным `sh -c`, поэтому хвост «\» стал отдельной
             # командой — adb получил аргумент «\» и упал
             # (`adb: error: failed to access '\'`).
-            adb pull /sdcard/screens app-mobile/build/reports/screens || echo "WARN: кадры не выгружены"
+            # adb pull каталога создаёт подкаталог с его именем, поэтому кладём
+            # во временный каталог и раскладываем png на верхний уровень: иначе
+            # проверка кадров видит 0 файлов в reports/screens/screens.
+            adb pull /sdcard/screens app-mobile/build/reports/screens_raw || echo "WARN: кадры не выгружены"
+            find app-mobile/build/reports/screens_raw -name '*.png' -exec cp -f {} app-mobile/build/reports/screens/ \; || true
+            find app-mobile/build/reports/screens_raw -name '*.xml' -exec cp -f {} app-mobile/build/reports/screens/ \; || true
             ls -la app-mobile/build/reports/screens || true
 
             # Код тестов возвращаем как есть: падение тура — это падение
