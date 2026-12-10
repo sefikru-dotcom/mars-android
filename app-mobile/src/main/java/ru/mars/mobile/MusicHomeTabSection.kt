@@ -153,7 +153,7 @@ private fun MusicActivity.folderCarousel(folders: List<MusicFolder>): View {
     folders.forEachIndexed { i, folder ->
         row.addView(folderCard(folder, i), LinearLayout.LayoutParams(dp(CARD_WIDTH_DP), dp(CARD_HEIGHT_DP)).apply {
             marginEnd = dp(MarsTheme.SPACE_MD_DP)
-            marginStart = if (i == 0) dp(120) else 0
+            marginStart = if (i == 0) dp(120) else 0 // 120dp — визуальный отступ первой карточки карусели, не ритм
         })
     }
     scroller.addView(row, ViewGroup.LayoutParams(-2, -2))
@@ -176,8 +176,8 @@ private fun MusicActivity.folderCarousel(folders: List<MusicFolder>): View {
 private fun cardX(row: LinearLayout, index: Int): Int {
     if (row.getChildAt(index) == null) return 0
     val cardW = MarsTheme.dp(row.context, CARD_WIDTH_DP)
-    val gap = MarsTheme.dp(row.context, 12)
-    val offset = MarsTheme.dp(row.context, 120) // начальный отступ первой карточки
+    val gap = MarsTheme.dp(row.context, 12) // визуальный зазор карточек карусели, не ритм
+    val offset = MarsTheme.dp(row.context, 120) // 120dp — визуальный отступ первой карточки, не ритм
     return (offset + index * (cardW + gap)) - (row.width - cardW) / 2 + (cardW - row.width) / 2
 }
 
@@ -230,7 +230,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
         typeface = Typeface.DEFAULT_BOLD
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
-        setPadding(0, dp(2), 0, 0)
+        setPadding(0, dp(2), 0, 0) // оптическая компенсация: half-step между строками подписи
     })
     card.addView(TextView(this).apply {
         text = if (folder.items.isNotEmpty()) "${folder.items.size} треков" else folder.desc
@@ -251,7 +251,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(7), dp(MarsTheme.SPACE_MD_DP), dp(7))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(7), dp(MarsTheme.SPACE_MD_DP), dp(7)) // 7dp — оптическая компенсация: вертикаль кнопок карточки
         background = MarsTheme.button(this@folderCard, MarsTheme.ACCENT, 999, 0)
         isClickable = true
         isFocusable = true
@@ -265,7 +265,7 @@ private fun MusicActivity.folderCard(folder: MusicFolder, index: Int): View {
         setTextColor(MarsTheme.ACCENT_TEXT)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(7), dp(MarsTheme.SPACE_MD_DP), dp(7))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(7), dp(MarsTheme.SPACE_MD_DP), dp(7)) // 7dp — оптическая компенсация: вертикаль кнопок карточки
         background = MarsTheme.button(this@folderCard, MarsTheme.ACCENT_BG, 999, MarsTheme.ACCENT)
         isClickable = true
         isFocusable = true
@@ -362,7 +362,7 @@ private fun MusicActivity.heroCard(hero: MusicTrack): View {
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(7), dp(MarsTheme.SPACE_MD_DP), dp(7))
+        setPadding(dp(MarsTheme.SPACE_MD_DP), dp(7), dp(MarsTheme.SPACE_MD_DP), dp(7)) // 7dp — оптическая компенсация: вертикаль кнопок карточки
         background = MarsTheme.button(this@heroCard, MarsTheme.ACCENT, 999, 0)
         isClickable = true
         isFocusable = true
@@ -390,7 +390,7 @@ private fun MusicActivity.artistChipsRow(artists: List<MusicArtistChip>): View {
             setTextColor(MarsTheme.TEXT_STRONG)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(7), dp(MarsTheme.SPACE_LG_DP), dp(7))
+            setPadding(dp(MarsTheme.SPACE_LG_DP), dp(7), dp(MarsTheme.SPACE_LG_DP), dp(7)) // 7dp — оптическая компенсация: вертикаль чипов артистов
             background = MarsTheme.card(this@artistChipsRow, MarsTheme.SURFACE, radiusDp = MarsTheme.RADIUS_PILL_DP, strokeColor = MarsTheme.BORDER)
             isClickable = true
             isFocusable = true

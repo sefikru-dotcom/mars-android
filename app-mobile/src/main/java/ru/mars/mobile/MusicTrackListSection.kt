@@ -57,13 +57,13 @@ internal fun MusicActivity.showTracks(items: List<MusicTrack>, header: View? = n
             text = "Треки не найдены"
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER
-            setPadding(0, dp(32), 0, dp(32))
+            setPadding(0, dp(32), 0, dp(32)) // визуальный ритм пустого состояния, не сетка
         })
         return
     }
 
     items.forEachIndexed { i, t ->
-        results.addView(trackRow(t, i, action), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+        results.addView(trackRow(t, i, action), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }) // оптическая компенсация: плотные строки списка
     }
 }
 
@@ -151,7 +151,7 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
         setTextColor(MarsTheme.TEXT_MUTED)
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
-        setPadding(0, dp(1), 0, 0)
+        setPadding(0, dp(1), 0, 0) // оптическая компенсация: half-step второй строки альбома
         visibility = View.GONE
     }
     if (albumName != null) {
@@ -221,7 +221,7 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
         setOnClickListener { onHeartClicked(t, this) }
     }
     heartButtons.getOrPut(t.id) { mutableListOf() }.add(heartBtn)
-    row.addView(heartBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+    row.addView(heartBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) }) // оптическая компенсация: плотный ряд иконок строки
 
     // Quick add to the playback queue
     val enqueueBtn = MarsTheme.circleIconButton(
@@ -234,7 +234,7 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
     ).apply {
         setOnClickListener { onQueueAddClicked(t) }
     }
-    row.addView(enqueueBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+    row.addView(enqueueBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) }) // оптическая компенсация
 
     // Playlist drill-down only: «убрать из плейлиста» next to the usual actions.
     action?.let { extra ->
@@ -248,7 +248,7 @@ internal fun MusicActivity.trackRow(t: MusicTrack, index: Int, action: RowAction
         ).apply {
             setOnClickListener { extra.onTap(t) }
         }
-        row.addView(extraBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+        row.addView(extraBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) }) // оптическая компенсация
     }
 
     // Register the row so player state changes can highlight the current track live.

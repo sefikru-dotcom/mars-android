@@ -29,7 +29,7 @@ internal fun MusicActivity.renderQueue() {
             text = "Очередь воспроизведения пуста"
             setTextColor(MarsTheme.TEXT_MUTED)
             gravity = Gravity.CENTER
-            setPadding(0, dp(32), 0, dp(32))
+            setPadding(0, dp(32), 0, dp(32)) // визуальный ритм пустого состояния, не сетка
         })
         return
     }
@@ -135,8 +135,8 @@ internal fun MusicActivity.renderQueue() {
                 renderQueue()
             }
         }
-        row.addView(removeBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) })
+        row.addView(removeBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(6) }) // оптическая компенсация: плотный ряд иконок очереди
 
-        results.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+        results.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }) // оптическая компенсация: плотные строки очереди
     }
 }

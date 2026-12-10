@@ -26,12 +26,12 @@ internal fun MusicActivity.buildView(): View {
     val root = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(MarsTheme.SCREEN_VEIL)
-        setPadding(dp(16), dp(16), dp(16), dp(12))
+        setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
     }
 
     ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
         val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-        view.setPadding(dp(16), systemBars.top + dp(10), dp(16), systemBars.bottom + dp(10))
+        view.setPadding(dp(MarsTheme.SPACE_LG_DP), systemBars.top + dp(10), dp(MarsTheme.SPACE_LG_DP), systemBars.bottom + dp(10)) // 10dp — оптическая компенсация поверх системных баров
         insets
     }
 
@@ -40,7 +40,7 @@ internal fun MusicActivity.buildView(): View {
 
     // Поиск переехал наверх и привязан к экрану «Поиск»: на главной и в
     // медиатеке строка скрыта, на экране поиска видна.
-    root.addView(buildSearchBar(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+    root.addView(buildSearchBar(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }) // оптическая компенсация: чуть плотнее к шапке
 
     // Transient status line (favorites/queue feedback), hidden by default.
     // POLITE live region (MUS-M2): TalkBack announces the feedback on its own,
@@ -49,7 +49,7 @@ internal fun MusicActivity.buildView(): View {
     statusText = TextView(this).apply {
         textSize = MarsTheme.TEXT_LABEL_SP
         setTextColor(MarsTheme.TEXT_MUTED)
-        setPadding(dp(4), 0, dp(4), dp(8))
+        setPadding(dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_XS_DP), dp(MarsTheme.SPACE_SM_DP))
         isSingleLine = true
         ellipsize = android.text.TextUtils.TruncateAt.END
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -67,7 +67,7 @@ internal fun MusicActivity.buildView(): View {
     historyPanel = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = MarsTheme.card(this@buildView, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
-        setPadding(dp(6), dp(10), dp(6), dp(10))
+        setPadding(dp(6), dp(10), dp(6), dp(10)) // оптическая компенсация: компактная панель истории поверх списка
     }
     historyOverlay = ScrollView(this).apply {
         addView(historyPanel, ViewGroup.LayoutParams(-1, -2))
@@ -83,8 +83,8 @@ internal fun MusicActivity.buildView(): View {
     root.addView(listArea, LinearLayout.LayoutParams(-1, 0, 1f))
 
     // Bottom Player Bar, затем нижняя навигация экранов (Главная/Поиск/Медиатека).
-    root.addView(buildPlayerBar(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-    root.addView(buildBottomNav(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+    root.addView(buildPlayerBar(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }) // оптическая компенсация: зазор к списку
+    root.addView(buildBottomNav(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) })
 
     return MarsSpaceBackgroundView.wrap(this, root)
 }
@@ -95,7 +95,7 @@ internal fun MusicActivity.buildView(): View {
 internal fun MusicActivity.buildHeader(): View {
     val header = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, 0, 0, dp(14))
+        setPadding(0, 0, 0, dp(14)) // оптическая компенсация: отступ шапки к контенту
     }
     val backBtn = MarsTheme.circleIconButton(
         this,
@@ -106,7 +106,7 @@ internal fun MusicActivity.buildHeader(): View {
     ).apply {
         setOnClickListener { finish() }
     }
-    header.addView(backBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+    header.addView(backBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(MarsTheme.SPACE_MD_DP) })
 
     val titleHeader = TextView(this).apply {
         text = "Музыка Марса"
@@ -139,7 +139,7 @@ internal fun MusicActivity.buildHeader(): View {
         setOnClickListener { onQualityClicked() }
     }
     header.addView(qualityBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
-        marginStart = dp(8)
+        marginStart = dp(MarsTheme.SPACE_SM_DP)
     })
 
     return header
@@ -152,7 +152,7 @@ internal fun MusicActivity.tabButton(label: String, onClick: () -> Unit): TextVi
     typeface = Typeface.DEFAULT_BOLD
     gravity = Gravity.CENTER
     isSingleLine = true
-    setPadding(dp(14), dp(9), dp(14), dp(9))
+    setPadding(dp(14), dp(9), dp(14), dp(9)) // оптическая компенсация: пилюля вкладки
     isClickable = true
     isFocusable = true
     setOnClickListener { onClick() }
@@ -172,7 +172,7 @@ internal fun MusicActivity.buildLibrarySectionRow(): View {
     fun add(label: String, section: MusicLibrarySection) {
         val btn = tabButton(label) { loadLibrarySection(section) }
         librarySectionButtons[section] = btn
-        row.addView(btn, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+        row.addView(btn, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
     }
     add("Избранное", MusicLibrarySection.FAVORITES)
     add("Плейлисты", MusicLibrarySection.PLAYLISTS)
