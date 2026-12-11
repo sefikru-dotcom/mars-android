@@ -221,7 +221,9 @@ class MainActivity : ComponentActivity() {
             intent?.data?.let { outgoing.data = it }
             sessionId?.let { outgoing.putExtra(ChatActivity.EXTRA_OPEN_SESSION_ID, it) }
         }
-        startActivity(outgoing)
+        // Общий ритм клиента: экран входа — часть той же навигации, и системная
+        // анимация «всплытия» здесь спорила бы с кроссфейдом остальных переходов.
+        ScreenTransitions.start(this, outgoing)
         finish()
     }
 

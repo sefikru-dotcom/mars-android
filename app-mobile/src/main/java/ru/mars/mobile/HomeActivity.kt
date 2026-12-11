@@ -102,7 +102,9 @@ class HomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (store.read() == null) {
-            startActivity(Intent(this, MainActivity::class.java))
+            // Уход на экран входа — тоже переход: общий ритм, иначе он один во всём
+            // клиенте щёлкал бы системной анимацией.
+            ScreenTransitions.start(this, Intent(this, MainActivity::class.java))
             finish()
             return
         }
@@ -193,7 +195,7 @@ class HomeActivity : ComponentActivity() {
             bg = MarsTheme.ACCENT, iconTint = MarsTheme.TEXT_STRONG, sizeDp = 56,
             strokeColor = MarsTheme.ACCENT_BORDER,
         ).apply {
-            setOnClickListener { startActivity(AppNavIntents.chatIntent(this@HomeActivity)) }
+            setOnClickListener { ScreenTransitions.start(this@HomeActivity, AppNavIntents.chatIntent(this@HomeActivity)) }
         }
         fabBox.addView(fab, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
             bottomMargin = dp(MarsTheme.SPACE_SM_DP)
@@ -283,18 +285,46 @@ class HomeActivity : ComponentActivity() {
     }
 
     /**
+     * Подпись последнего отрисованного состояния блоков: `null` — экран ещё не рисовал.
+     *
+     * Хаб живёт дольше одного показа: `onResume` и колбэки музыки приходят пачками, а
+     * `renderBlocks()` снимает и заново строит четыре карточки. Пока данные те же,
+     * пересборка — чистая трата бюджета кадра, и попадает она ровно в переход («ушёл в
+     * раздел — вернулся»), потому что `onResume` вызывается вместе с анимацией окна.
+     */
+    private var blocksFingerprint: String? = null
+
+    /**
      * Живые блоки в итоговом порядке владельца: Чат → Проекты → Музыка → Хост.
      *
      * Блок показывается только при наличии данных, кроме музыки: она рисуется
      * всегда, потому что «ничего не играет» — тоже информация и точка входа.
      */
     private fun renderBlocks() {
+        // Отпечаток считается по тем же значениям, что принимает рендер: изменилось
+        // что-то видимое — пересобираем, нет — оставляем живое дерево на месте.
+        // Первый вызов всегда проходит (`blocksFingerprint == null`).
+        val next = HomeBlocksFingerprint.of(
+            sessions = sessions,
+            projects = dashboardProjects,
+            vitals = hostVitals,
+            track = MarsMusicPlayer.currentTrack,
+            isPlaying = MarsMusicPlayer.isPlaying,
+            remote = remoteSession,
+        )
+        if (!HomeBlocksFingerprint.shouldRebuild(blocksFingerprint, next)) return
+        blocksFingerprint = next
         blocksBox.removeAllViews()
         blocksBox.addView(HomeChatSection.run {
             buildChatBlock(
                 HomeChatPolicy.block(sessions),
-                onOpenSession = { id -> startActivity(AppNavIntents.openSessionIntent(this@HomeActivity, id)) },
-                onOpenList = { startActivity(AppNavIntents.sessionListIntent(this@HomeActivity)) },
+                // Переходы хаба идут общим ритмом клиента: иначе каждый вход в раздел
+                // получает системную анимацию окна со СВОИМ таймингом, и на фоне 260 мс
+                // кроссфейда заставки это и читается как «подтормаживает».
+                onOpenSession = { id ->
+                    ScreenTransitions.start(this@HomeActivity, AppNavIntents.openSessionIntent(this@HomeActivity, id))
+                },
+                onOpenList = { ScreenTransitions.start(this@HomeActivity, AppNavIntents.sessionListIntent(this@HomeActivity)) },
             )
         })
         if (dashboardProjects.isNotEmpty()) {
@@ -320,7 +350,9 @@ class HomeActivity : ComponentActivity() {
     private fun handleDeepLink(incoming: Intent?) {
         val raw = incoming?.data?.toString() ?: return
         val link = AppDeepLink.parse(raw) ?: return
-        AppNavIntents.deepLinkIntents(this, link).forEach { startActivity(it) }
+        // Метаданные: deep-link открывает сразу несколько экранов (раздел → диалог),
+        // и каждый переход обязан держать один и тот же ритм клиента.
+        AppNavIntents.deepLinkIntents(this, link).forEach { ScreenTransitions.start(this, it) }
     }
 
     companion object {
