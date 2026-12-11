@@ -79,7 +79,7 @@ internal class MusicMiniBarView(
         // раньше: полоса не «прыгает» при появлении кадра обложки.
         val coverWrap = FrameLayout(context).apply {
             clipToOutline = true
-            background = MarsTheme.card(context, MarsTheme.SURFACE_SUBTLE, radiusDp = 8, strokeColor = MarsTheme.BORDER_SUBTLE)
+            background = MarsTheme.card(context, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         }
         coverPlaceholder = ImageView(context).apply {
