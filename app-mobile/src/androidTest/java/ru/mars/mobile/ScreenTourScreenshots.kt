@@ -121,11 +121,30 @@ class ScreenTourScreenshots {
 
     // --- Навигация ---------------------------------------------------------------------------
 
+    /**
+     * Открывает раздел через нижний бар «Ещё».
+     *
+     * Сетка «Разделы» с главной убрана (волна 32+): разделы живут списком на экране
+     * «Ещё», и каждая строка подписана «<Раздел>. <пояснение>» — поэтому матчер идёт
+     * по ПРЕФИКСУ описания, а не по точной строке плитки.
+     *
+     * Три раздела достижимы прямо из нижнего бара и в списке «Ещё» отсутствуют —
+     * для них жмём вкладку бара.
+     */
     private fun openSection(section: Section) {
-        // scrollTo() обязателен: последний ряд плиток («Настройки») лежит ниже
-        // сгиба, а click() по невидимой View падает PerformException, а не
-        // прокручивает экран сам.
-        onView(withContentDescription(section.tile)).perform(scrollTo(), click())
+        if (section.tile in DIRECT_TABS) {
+            onView(withContentDescription(section.tile)).perform(click())
+            waitUntilText(section.title)
+            return
+        }
+        onView(withContentDescription("Ещё")).perform(click())
+        waitUntilText(MORE_TITLE)
+        // Строка списка: описание начинается с названия раздела — матчим по префиксу.
+        val matcher = allOf(
+            withContentDescription(org.hamcrest.Matchers.startsWith(section.tile)),
+            isDisplayed(),
+        )
+        onView(matcher).perform(scrollTo(), click())
         waitUntilText(section.title)
     }
 
@@ -151,6 +170,15 @@ class ScreenTourScreenshots {
             } catch (t: Throwable) {
                 lastError = t
             }
+        }
+        // Из «Ещё» назад ведёт нижний бар: системный BACK может увести в другой
+        // раздел по NavBackPolicy, а вкладка «Главная» ведёт ровно на хаб.
+        try {
+            onView(withContentDescription("Главная")).perform(click())
+            waitUntilText(HUB_LABEL)
+            return
+        } catch (t: Throwable) {
+            lastError = t
         }
         throw AssertionError("не удалось вернуться на хаб из раздела ${section.key}", lastError)
     }
@@ -273,6 +301,15 @@ class ScreenTourScreenshots {
          * экран действительно собрался.
          */
         const val HUB_LABEL = "Чат"
+
+        /** Заголовок экрана «Ещё», где живёт список разделов. */
+        const val MORE_TITLE = "Ещё"
+
+        /**
+         * Разделы, доступные прямо из нижнего бара: в списке «Ещё» их нет,
+         * поэтому для них жмём вкладку, а не строку списка.
+         */
+        val DIRECT_TABS = setOf("Чат", "Музыка")
         const val SETTLE_MS = 700L
         const val IDLE_TIMEOUT_MS = 5_000L
 
