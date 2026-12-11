@@ -137,21 +137,26 @@ class HomeActivity : ComponentActivity() {
 
     private fun buildView(): View {
         val dp = { v: Int -> MarsTheme.dp(this, v) }
+        // Корень БЕЗ боковых полей (волна 39): бар внизу обязан идти во всю
+        // ширину, как на остальных экранах. Когда бар лежал в корне с полями
+        // GUTTER, он был на 32dp уже контента — это и читалось как «обрезанный».
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(MarsTheme.SCREEN_VEIL)
         }
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_SM_DP),
+                dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_MD_DP))
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(column) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(dp(MarsTheme.GUTTER_DP), bars.top + dp(MarsTheme.SPACE_SM_DP),
                 dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_MD_DP))
             insets
         }
-        // Поля выставляются сразу, а insets только добавляют top/bottom: слушатель
-        // мог ещё не сработать, и тогда экран липнет к краям.
-        root.setPadding(dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_SM_DP),
-            dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_MD_DP))
-        ViewCompat.requestApplyInsets(root)
+        ViewCompat.requestApplyInsets(column)
+        root.addView(column, LinearLayout.LayoutParams(-1, 0, 1f))
 
         // Шапка: только бренд. Строка живого статуса не нужна — состояние несёт
         // блок «Чат» (число диалогов и живой ход в своей шапке).
@@ -166,7 +171,7 @@ class HomeActivity : ComponentActivity() {
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.08f
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(header)
+        column.addView(header)
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -197,7 +202,7 @@ class HomeActivity : ComponentActivity() {
         val body = FrameLayout(this)
         body.addView(scroll.apply { addView(content) }, FrameLayout.LayoutParams(-1, -1))
         body.addView(fabBox, FrameLayout.LayoutParams(-1, -1))
-        root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+        column.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
 
         // Единый нижний бар всех экранов; «Ещё» ведёт на MoreActivity.
         NavBarNavigation.attach(

@@ -31,7 +31,15 @@ class NavBarCoverageContractTest {
     }
 
     private fun screen(name: String): String =
-        source("src/main/java/ru/mars/mobile/$name.kt")
+        // Музыкальный экран разрезан на секции: поле `root` и бар живут в
+        // MusicShellSection.kt, поэтому контракт читает оба файла — иначе
+        // проверка «бар стоит в корне» смотрела бы в файл без корня.
+        if (name == "MusicActivity") {
+            source("src/main/java/ru/mars/mobile/MusicActivity.kt") + "\n" +
+                source("src/main/java/ru/mars/mobile/MusicShellSection.kt")
+        } else {
+            source("src/main/java/ru/mars/mobile/$name.kt")
+        }
 
     private fun scaffoldBar(destination: AppDestination): String =
         "bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.${destination.name}) }"
@@ -60,6 +68,7 @@ class NavBarCoverageContractTest {
     private val handAttached: Map<String, AppDestination> = mapOf(
         "ChatSessionsActivity" to AppDestination.CHAT,
         "SettingsActivity" to AppDestination.SETTINGS,
+        "MusicActivity" to AppDestination.MUSIC,
     )
 
     // --- Бар есть ----------------------------------------------------------------------
@@ -132,25 +141,79 @@ class NavBarCoverageContractTest {
         }
     }
 
+    /**
+     * Волна 39: бар обязан идти ВО ВСЮ ширину экрана. Раньше на части экранов он
+     * лежал внутри корня с боковыми полями GUTTER — полоса была на 32dp уже
+     * контента, что читалось как «обрезанный бар». Проверка ловит возврат бара в
+     * отступленный контейнер: бар добавляется только в `root`, а поля живут на
+     * промежуточной колонке.
+     */
+    @Test
+    fun `the bar is attached to an unpadded root so it spans the full width`() {
+        val scaffold = source("src/main/java/ru/mars/mobile/SectionScaffold.kt")
+        // Корень оболочки не должен задавать боковые поля.
+        val rootBlock = scaffold.substringAfter("val root = LinearLayout(activity).apply {")
+            .substringBefore("}")
+        assertFalse(
+            "корень оболочки не задаёт padding — иначе бар станет уже экрана",
+            rootBlock.contains("setPadding"),
+        )
+        assertTrue(
+            "поля контента обязаны жить на промежуточной колонке",
+            scaffold.contains("val column = LinearLayout(activity).apply {"),
+        )
+        // Бар ставится в root, не в колонку с полями.
+        assertTrue(
+            "бар вставляется в корень без полей",
+            scaffold.contains("if (bottomBar != null) bottomBar(root)"),
+        )
+    }
+
+    @Test
+    fun `own-layout screens keep an unpadded root above the bar`() {
+        // Экраны со своим layout дублируют каркас вручную: там, где корень раньше
+        // сам отдавал боковые поля, бар был уже контента.
+        listOf("HomeActivity", "SettingsActivity", "ChatSessionsActivity").forEach { name ->
+            val text = screen(name)
+            assertTrue(
+                "$name обязан держать контент в промежуточной колонке — бар идёт в корень во всю ширину",
+                text.contains("column.addView(") || text.contains("root.addView(buildListContent"),
+            )
+        }
+    }
+
     // --- Бар НЕ ставится и не ставится дважды -------------------------------------------
 
     @Test
-    fun `dialog composer, music player and entry screens stay without the bar`() {
+    fun `dialog composer and entry screens stay without the bar`() {
         // Композер диалога: бар лёг бы на поле ввода и кнопку отправки.
         val chat = screen("ChatActivity")
         assertFalse("ChatActivity с композером не должен получать бар", chat.contains("NavBarNavigation.attach"))
         assertFalse("ChatActivity не должен строить бар", chat.contains("BottomNavBar("))
-        // Музыка: внизу свой мини-плеер (buildPlayerBar) и навигация экранов музыки —
-        // четвёртая полоса перекрыла бы транспорт.
-        val music = screen("MusicActivity") + source("src/main/java/ru/mars/mobile/MusicShellSection.kt")
-        assertFalse("MusicActivity не должен получать бар: внизу уже мини-плеер", music.contains("NavBarNavigation.attach"))
-        assertTrue("контроль: мини-плеер музыки действительно на месте", music.contains("buildPlayerBar()"))
         // Вход, голос и сплэш — вне разделов.
         listOf("MainActivity", "VoiceModeActivity", "SplashActivity").forEach { name ->
             val text = screen(name)
             assertFalse("$name — экран вне разделов, бар не ставится", text.contains("NavBarNavigation.attach"))
             assertFalse("$name — экран вне разделов, бар не ставится", text.contains("BottomNavBar("))
         }
+    }
+
+    @Test
+    fun `music keeps the mini player and no longer builds its own tab bar`() {
+        // Волна 39: владелец потребовал УБРАТЬ бар вкладок музыки (он наезжал на
+        // мини-плеер и дублировал быстрый доступ) и поставить общий бар Марса.
+        // Проверяем обе половины требования, чтобы «убрали лишнее» не превратилось
+        // в «убрали и нужное».
+        val music = screen("MusicActivity")
+        assertTrue("мини-плеер музыки обязан остаться на месте", music.contains("buildPlayerBar()"))
+        assertTrue(
+            "общий бар Марса обязан стоять на экране музыки",
+            music.contains("NavBarNavigation.attach(this, root, AppDestination.MUSIC)"),
+        )
+        assertFalse(
+            "своего бара вкладок у музыки больше нет — он перекрывал мини-плеер",
+            music.contains("buildBottomNav()"),
+        )
     }
 
     @Test

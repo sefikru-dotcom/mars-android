@@ -8,13 +8,31 @@ import android.widget.SeekBar
 import android.widget.TextView
 
 /**
- * Настройки звука экрана музыки: диалог «Звук» (вкл/выкл, пресеты эквалайзера,
+ * Настройки звука экрана музыки: диалог «Звук» (вкл/выкн, пресеты эквалайзера,
  * Bass Boost) и выбор профиля аудиопотока.
  *
  * Состояние живёт в хосте ([AudioFxSettings], [StreamQualitySettings] — поля `audioFx`,
  * `streamQuality`), применение к плееру — через [MarsMusicPlayer]; здесь только диалоги,
- * их перерисовка на месте и подсветка иконок шапки.
+ * их перерисовка на месте и подсветка иконки шапки.
  */
+
+/**
+ * Единые «Настройки музыки» (волна 39): обработка звука (вкл/выкл, пресеты,
+ * Bass Boost) и профиль потока в ОДНОМ диалоге. Раньше это были две кнопки
+ * шапки — динамик и шестерёнка; владелец просил свести их в одну шестерёнку.
+ */
+internal fun MusicActivity.onMusicSettingsClicked() {
+    val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    var dialogRef: Dialog? = null
+    dialogRef = MarsDialog.show(this) { root ->
+        root.addView(MarsDialog.header(this, "Настройки музыки", audioFx.state.preset.title))
+        renderEqBody(body)
+        renderQualityBody(body)
+        root.addView(body, LinearLayout.LayoutParams(-1, -2))
+        root.addView(MarsDialog.quietButton(this, "Закрыть") { dialogRef?.dismiss() })
+        emptyList()
+    }
+}
 
 /**
  * «Звук»: тёмный обсидиановый [MarsDialog] с тумблером обработки звука, выбором
@@ -105,12 +123,32 @@ private fun MusicActivity.onAudioFxChanged() {
     updateEqIcon()
 }
 
-/** Header «Звук» glows ruby while sound processing is enabled. */
+/**
+ * Подсветка единственной шестерёнки шапки (волна 39): акцент, когда включена
+ * обработка звука ИЛИ выбран явный профиль потока — иначе настройки не видно.
+ * Подпись озвучивает текущее состояние обеими частями.
+ */
 internal fun MusicActivity.updateEqIcon() {
     if (!isEqReady()) return
-    eqBtn.imageTintList = ColorStateList.valueOf(
-        if (audioFx.state.enabled) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED
+    updateSettingsIcon()
+}
+
+/** То же для профиля потока: обе настройки живут на одной кнопке. */
+internal fun MusicActivity.updateQualityIcon() {
+    if (!isQualityReady()) return
+    updateSettingsIcon()
+}
+
+/** Единая перекраска шестерёнки: акцент при любом нестандартном звуке или профиле. */
+private fun MusicActivity.updateSettingsIcon() {
+    if (!isSettingsReady()) return
+    val touched = audioFx.state.enabled || streamQuality.value.isExplicit
+    settingsBtn.imageTintList = ColorStateList.valueOf(
+        if (touched) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED
     )
+    settingsBtn.contentDescription =
+        "Настройки музыки: звук ${if (audioFx.state.enabled) "включён" else "выключен"}, " +
+            "поток ${streamQuality.value.label}"
 }
 
 /** Opens the explicit original/standard/economy stream profile picker. */
@@ -147,15 +185,6 @@ private fun MusicActivity.renderQualityBody(body: LinearLayout) {
         }
         body.addView(pill, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
     }
-}
-
-/** Highlights the active explicit quality profile in the header. */
-internal fun MusicActivity.updateQualityIcon() {
-    if (!isQualityReady()) return
-    qualityBtn.imageTintList = ColorStateList.valueOf(
-        if (streamQuality.value.isExplicit) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED
-    )
-    qualityBtn.contentDescription = "Качество потока: ${streamQuality.value.label}"
 }
 
 /** «BASS BOOST · 65%»: hardware scale 0..1000 shown as percent, WebUI-style caption. */

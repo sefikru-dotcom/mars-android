@@ -57,7 +57,11 @@ object HomeChatPolicy {
         sessions: List<SessionItem>,
         zone: ZoneId = ZoneId.systemDefault(),
     ): Block {
-        val ordered = sessions
+        // Волна 39: на главной только КОРНЕВЫЕ диалоги. Воркеры субагентов живут
+        // внутри родителя в дереве списка — отдельной строкой на главной их нет,
+        // иначе один запрос даёт четыре одинаковые «Subagent Session».
+        val rootOnly = sessions.filter { it.parentSessionId.isNullOrBlank() && !it.isSubagent }
+        val ordered = rootOnly
             .filter { it.id.isNotBlank() }
             .sortedWith(
                 compareByDescending<SessionItem> { LiveSessionPick.isLive(it) }
@@ -68,7 +72,7 @@ object HomeChatPolicy {
         return Block(
             title = "Чат",
             rows = rows,
-            countLabel = if (sessions.isEmpty()) "" else "${sessions.size} ${pluralDialogs(sessions.size)}",
+            countLabel = if (ordered.isEmpty()) "" else "${ordered.size} ${pluralDialogs(ordered.size)}",
             hasLive = live != null,
         )
     }

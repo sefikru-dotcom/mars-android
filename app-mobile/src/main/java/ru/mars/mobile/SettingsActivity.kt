@@ -80,23 +80,30 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun buildView(): View {
+        // Корень БЕЗ полей (волна 39): бар внизу идёт во всю ширину экрана, как в
+        // чате и на остальных разделах. Раньше бар жил внутри корня с полями
+        // GUTTER и был на 32dp уже контента — это читалось как «обрезанный бар».
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(MarsTheme.SCREEN_VEIL)
+        }
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding(dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_SM_DP),
                 dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_LG_DP))
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(column) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             // Нижний safe-area забирает бар быстрых переходов (NavBarNavigation),
-            // поэтому корень отдаёт только верхний: второй отступ снизу давал
+            // поэтому колонка отдаёт только верхний: второй отступ снизу давал
             // двойную полосу, а второй слушатель на content затирал её вовсе.
             view.setPadding(dp(MarsTheme.GUTTER_DP), systemBars.top + dp(MarsTheme.SPACE_SM_DP),
                 dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_LG_DP))
             insets
         }
-        ViewCompat.requestApplyInsets(root)
+        ViewCompat.requestApplyInsets(column)
+        root.addView(column, LinearLayout.LayoutParams(-1, 0, 1f))
 
         // Header
         val header = LinearLayout(this).apply {
@@ -127,7 +134,7 @@ class SettingsActivity : ComponentActivity() {
             setPadding(dp(MarsTheme.SPACE_MD_DP), 0, 0, 0)
         }
         header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(header)
+        column.addView(header)
 
         // Scrollable content
         val scroll = ScrollView(this).apply { isFillViewport = true }
@@ -293,7 +300,7 @@ class SettingsActivity : ComponentActivity() {
         content.addView(logoutBtn, LinearLayout.LayoutParams(-1, dp(MarsTheme.TOUCH_TARGET_DP)).apply { topMargin = dp(MarsTheme.SPACE_XL_DP) })
 
         scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        column.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         NavBarNavigation.attach(this, root, AppDestination.SETTINGS)
         return MarsSpaceBackgroundView.wrap(this, root)
     }

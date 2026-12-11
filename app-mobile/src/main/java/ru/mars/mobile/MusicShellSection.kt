@@ -23,24 +23,33 @@ import androidx.core.view.WindowInsetsCompat
  */
 
 internal fun MusicActivity.buildView(): View {
+    // Корень без боковых полей (волна 39): общий бар Марса внизу идёт во всю
+    // ширину экрана, как на остальных разделах. Поля контента живут на колонке.
     val root = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(MarsTheme.SCREEN_VEIL)
+    }
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
         setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP))
     }
 
-    ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+    ViewCompat.setOnApplyWindowInsetsListener(column) { view, insets ->
         val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-        view.setPadding(dp(MarsTheme.SPACE_LG_DP), systemBars.top + dp(10), dp(MarsTheme.SPACE_LG_DP), systemBars.bottom + dp(10)) // 10dp — оптическая компенсация поверх системных баров
+        // Нижний safe-area забирает бар Марса (NavBarNavigation): второй отступ
+        // снизу давал бы двойную полосу под мини-плеером.
+        view.setPadding(dp(MarsTheme.SPACE_LG_DP), systemBars.top + dp(10), dp(MarsTheme.SPACE_LG_DP), dp(10)) // 10dp — оптическая компенсация поверх системных баров
         insets
     }
+    ViewCompat.requestApplyInsets(column)
+    root.addView(column, LinearLayout.LayoutParams(-1, 0, 1f))
 
     // Header
-    root.addView(buildHeader())
+    column.addView(buildHeader())
 
     // Поиск переехал наверх и привязан к экрану «Поиск»: на главной и в
     // медиатеке строка скрыта, на экране поиска видна.
-    root.addView(buildSearchBar(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }) // оптическая компенсация: чуть плотнее к шапке
+    column.addView(buildSearchBar(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }) // оптическая компенсация: чуть плотнее к шапке
 
     // Transient status line (favorites/queue feedback), hidden by default.
     // POLITE live region (MUS-M2): TalkBack announces the feedback on its own,
@@ -55,7 +64,7 @@ internal fun MusicActivity.buildView(): View {
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         visibility = View.GONE
     }
-    root.addView(statusText, LinearLayout.LayoutParams(-1, -2))
+    column.addView(statusText, LinearLayout.LayoutParams(-1, -2))
 
     // Track list; the search-history overlay floats above it (FrameLayout),
     // so showing history never displaces the tab content or the player.
@@ -80,33 +89,36 @@ internal fun MusicActivity.buildView(): View {
         addView(listScroll, FrameLayout.LayoutParams(-1, -1))
         addView(historyOverlay, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
     }
-    root.addView(listArea, LinearLayout.LayoutParams(-1, 0, 1f))
+    column.addView(listArea, LinearLayout.LayoutParams(-1, 0, 1f))
 
-    // Bottom Player Bar, затем нижняя навигация экранов (Главная/Поиск/Медиатека).
-    root.addView(buildPlayerBar(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }) // оптическая компенсация: зазор к списку
-    root.addView(buildBottomNav(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) })
+    // Нижняя полоса экрана — ТОЛЬКО мини-плеер (волна 39). Свой бар вкладок
+    // (Главная/Поиск/Медиатека) убран: он второй полосой наезжал на мини-плеер,
+    // а быстрый доступ уже несёт общий бар Марса. Переключение экранов музыки —
+    // в шапке (медиатека) и на главной (поиск).
+    column.addView(buildPlayerBar(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }) // оптическая компенсация: зазор к списку
+
+    // Общий бар Марса — последним, во всю ширину (волна 39). Раньше его здесь не
+    // было вовсе: экран держал свой бар вкладок, который ложился НА мини-плеер.
+    // Теперь порядок один для всех разделов: контент → мини-плеер → общий бар.
+    NavBarNavigation.attach(this, root, AppDestination.MUSIC)
 
     return MarsSpaceBackgroundView.wrap(this, root)
 }
 
 /**
- * Шапка экрана: «назад», заголовок, «Звук» и «Качество потока».
+ * Шапка экрана (волна 39): заголовок, одна шестерёнка настроек и вход в медиатеку.
+ *
+ * Требование владельца: сверху были две кнопки — «динамик» (звук) и шестерёнка
+ * (качество потока); они сведены в ОДНУ шестерёнку, открывающую общие настройки
+ * музыки (обработка звука + профиль потока одним диалогом). Кнопка «назад»
+ * убрана — навигацию даёт общий нижний бар Марса. Место, где раньше стоял
+ * динамик, заняла кнопка медиатеки.
  */
 internal fun MusicActivity.buildHeader(): View {
     val header = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(0, 0, 0, dp(14)) // оптическая компенсация: отступ шапки к контенту
     }
-    val backBtn = MarsTheme.circleIconButton(
-        this,
-        R.drawable.ic_ui_arrow_back,
-        "Назад",
-        bg = MarsTheme.SURFACE,
-        iconTint = MarsTheme.TEXT
-    ).apply {
-        setOnClickListener { finish() }
-    }
-    header.addView(backBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(MarsTheme.SPACE_MD_DP) })
 
     val titleHeader = TextView(this).apply {
         text = "Музыка Марса"
@@ -114,31 +126,38 @@ internal fun MusicActivity.buildHeader(): View {
         setTextColor(MarsTheme.TEXT_STRONG)
         typeface = Typeface.DEFAULT_BOLD
         letterSpacing = 0.05f
+        isSingleLine = true
+        ellipsize = android.text.TextUtils.TruncateAt.END
     }
     header.addView(titleHeader, LinearLayout.LayoutParams(0, -2, 1f))
 
-    eqBtn = MarsTheme.circleIconButton(
+    // Медиатека — на месте, где раньше стоял динамик: прямой вход в избранное,
+    // плейлисты, историю, волну, очередь и чарт.
+    libraryBtn = MarsTheme.circleIconButton(
         this,
-        R.drawable.ic_volume,
-        "Эквалайзер и звук",
+        R.drawable.ic_nav_library,
+        "Медиатека",
         bg = MarsTheme.SURFACE,
         iconTint = MarsTheme.TEXT_MUTED,
         sizeDp = 34
     ).apply {
-        setOnClickListener { onEqClicked() }
+        setOnClickListener { openLibraryScreen() }
     }
-    header.addView(eqBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
-    qualityBtn = MarsTheme.circleIconButton(
+    header.addView(libraryBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+
+    // Одна шестерёнка вместо «динамик + шестерёнка»: настройки звука и качества
+    // потока живут в одном диалоге.
+    settingsBtn = MarsTheme.circleIconButton(
         this,
         R.drawable.ic_settings,
-        "Качество потока",
+        "Настройки музыки",
         bg = MarsTheme.SURFACE,
         iconTint = MarsTheme.TEXT_MUTED,
         sizeDp = 34
     ).apply {
-        setOnClickListener { onQualityClicked() }
+        setOnClickListener { onMusicSettingsClicked() }
     }
-    header.addView(qualityBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+    header.addView(settingsBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply {
         marginStart = dp(MarsTheme.SPACE_SM_DP)
     })
 

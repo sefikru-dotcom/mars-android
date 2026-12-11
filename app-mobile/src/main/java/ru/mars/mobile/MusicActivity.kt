@@ -81,9 +81,6 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     /** Данные карусели главной и выбранная карточка. */
     internal var carouselFolders: List<ru.mars.network.model.MusicFolder> = emptyList()
     internal var carouselIndex = 0
-    internal lateinit var homeNavButton: LinearLayout
-    internal lateinit var searchNavButton: LinearLayout
-    internal lateinit var libraryNavButton: LinearLayout
     /** Кнопки подразделов медиатеки по секциям (для подсветки активной). */
     internal val librarySectionButtons = linkedMapOf<MusicLibrarySection, android.widget.TextView>()
     internal val favoriteIds = linkedSetOf<String>()
@@ -130,14 +127,14 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal var volumeSeek: SeekBar? = null
     /** Иконка громкости рядом со слайдером мини-плеера. */
     internal var volumeIcon: ImageView? = null
-    /** «Звук» in the header: opens the equalizer/preset/Bass Boost dialog. */
-    internal lateinit var eqBtn: ImageButton
+    /** Кнопка «Медиатека» в шапке (волна 39): заменила прежний «динамик». */
+    internal lateinit var libraryBtn: ImageButton
     /** Persisted sound settings (preset, on/off, Bass Boost); pure logic in [AudioFxPolicy]. */
     internal lateinit var audioFx: AudioFxSettings
     /** Persisted stream profile; the player owns the live URL/rebind contract. */
     internal lateinit var streamQuality: StreamQualitySettings
-    /** Header button for the explicit original/standard/economy picker. */
-    internal lateinit var qualityBtn: ImageButton
+    /** Единственная шестерёнка шапки: настройки звука и качества потока (волна 39). */
+    internal lateinit var settingsBtn: ImageButton
     /** In-flight radio fetch; guards against double taps (same debounce as [lyricsJob]). */
     internal var radioJob: Job? = null
     /** In-flight lyrics fetch; the dialog body is updated when it completes. */
@@ -541,8 +538,11 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     // Проверки lateinit-полей для секций-расширений: ::x.isInitialized компилятор
     // разрешает только внутри самого класса, поэтому хост отдаёт готовые предикаты
     // (образец — ChatActivity). false = шапка экрана ещё не достроена.
-    internal fun isEqReady(): Boolean = ::eqBtn.isInitialized && ::audioFx.isInitialized
-    internal fun isQualityReady(): Boolean = ::qualityBtn.isInitialized && ::streamQuality.isInitialized
+    internal fun isEqReady(): Boolean = ::settingsBtn.isInitialized && ::audioFx.isInitialized
+    internal fun isQualityReady(): Boolean = ::settingsBtn.isInitialized && ::streamQuality.isInitialized
+    /** Обе настройки живут на одной шестерёнке (волна 39). */
+    internal fun isSettingsReady(): Boolean =
+        ::settingsBtn.isInitialized && ::audioFx.isInitialized && ::streamQuality.isInitialized
 
     companion object {
         private const val BASE_URL = "https://marscore.ru/music"

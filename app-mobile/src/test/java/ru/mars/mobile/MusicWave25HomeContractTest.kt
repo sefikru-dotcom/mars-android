@@ -44,13 +44,33 @@ class MusicWave25HomeContractTest {
     }
 
     @Test
-    fun `bottom nav has exactly three screens`() {
-        val build = musicSources.substringAfter("fun MusicActivity.buildBottomNav()")
-        assertTrue(build.contains("selectScreen(MusicScreen.HOME)"))
-        assertTrue(build.contains("selectScreen(MusicScreen.SEARCH)"))
-        assertTrue(build.contains("selectScreen(MusicScreen.LIBRARY)"))
+    fun `music navigation lives in the header after wave 39`() {
+        // Волна 39: нижний бар вкладок музыки УБРАН (он наезжал на мини-плеер), а
+        // переход в медиатеку переехал в шапку. Прежняя проверка требовала
+        // "ровно три экрана в баре" — требование отменено владельцем, поэтому
+        // проверка переписана по существу: бар не строится, а вход в медиатеку
+        // и настройки есть в шапке.
         assertFalse(
-            "Старого ряда из семи пилюль больше нет в каркасе",
+            "бара вкладок музыки больше нет",
+            musicSources.contains("fun MusicActivity.buildBottomNav()"),
+        )
+        val header = musicSources.substringAfter("fun MusicActivity.buildHeader()")
+            .substringBefore("fun MusicActivity.tabButton(")
+        assertTrue(
+            "шестерёнка настроек обязана быть в шапке",
+            header.contains("onMusicSettingsClicked()"),
+        )
+        assertTrue(
+            "кнопка медиатеки обязана стоять в шапке на месте прежнего динамика",
+            header.contains("openLibraryScreen()"),
+        )
+        assertFalse(
+            "кнопки «назад» в шапке больше нет — навигацию даёт общий нижний бар",
+            header.contains("R.drawable.ic_ui_arrow_back") ||
+                header.contains("R.drawable.ic_arrow_back"),
+        )
+        assertFalse(
+            "прежнего ряда из семи пилюль нет в каркасе",
             musicSources.substringAfter("fun MusicActivity.buildView()")
                 .substringBefore("fun MusicActivity.buildHeader()")
                 .contains("tabButton(\"Чарт\")"),

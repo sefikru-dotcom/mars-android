@@ -48,15 +48,22 @@ object SectionScaffold {
     ): Parts {
         val dp = { value: Int -> MarsTheme.dp(activity, value) }
         val compact = headerStyle == HeaderStyle.COMPACT
+        // Корень БЕЗ боковых полей (волна 39): бар внизу обязан идти во всю ширину
+        // экрана. Когда бар лежал внутри корня с полями GUTTER, он был на 32dp уже
+        // контента — на одних экранах во всю ширину, на других «обрезанный».
+        // Поля контента живут на колонке ниже, бар добавляется в корень.
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(MarsTheme.SCREEN_VEIL)
+        }
+        val column = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
             // Поля ставим СРАЗУ, а не только в insets-листенере: если листенер
             // не сработает (а он не срабатывал — контент начинался с x=0 при
             // ширине 411 dp), экран остаётся вовсе без полей.
             setPadding(dp(MarsTheme.GUTTER_DP), dp(10), dp(MarsTheme.GUTTER_DP), dp(12))
         }
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(column) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             // Нижний safe-area забирает бар (bottomBar), когда он есть: иначе
             // отступ считался бы дважды и полоса уходила под системную панель.
@@ -69,7 +76,8 @@ object SectionScaffold {
             )
             insets
         }
-        root.requestApplyInsets()
+        ViewCompat.requestApplyInsets(column)
+        root.addView(column, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val header = LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -137,7 +145,7 @@ object SectionScaffold {
             ).apply { setOnClickListener { onRefresh() } },
             LinearLayout.LayoutParams(dp(touchSize), dp(touchSize)),
         )
-        root.addView(header)
+        column.addView(header)
 
         val statusLine = TextView(activity).apply {
             visibility = View.GONE
@@ -148,10 +156,11 @@ object SectionScaffold {
             ellipsize = android.text.TextUtils.TruncateAt.END
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        root.addView(statusLine, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        column.addView(statusLine, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
 
         val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        column.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        // Бар — в КОРЕНЬ (во всю ширину экрана), а не в колонку с полями.
         if (bottomBar != null) bottomBar(root)
         return Parts(MarsSpaceBackgroundView.wrap(activity, root), content, progress, statusLine)
     }
