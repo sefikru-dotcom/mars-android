@@ -3,6 +3,7 @@ package ru.mars.mobile
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -37,6 +38,13 @@ object SectionScaffold {
         title: String,
         onRefresh: () -> Unit,
         headerStyle: HeaderStyle = HeaderStyle.STANDARD,
+        /**
+         * Нижний бар быстрого доступа (волна 38). Оболочка кладёт его ПОД
+         * контентом и сама забирает нижний safe-area: если отступ снизу
+         * выдавали бы и корень, и бар, полоса уходила под системную панель.
+         * null — экран без бара (вход, голосовой режим).
+         */
+        bottomBar: ((ViewGroup) -> Unit)? = null,
     ): Parts {
         val dp = { value: Int -> MarsTheme.dp(activity, value) }
         val compact = headerStyle == HeaderStyle.COMPACT
@@ -50,11 +58,14 @@ object SectionScaffold {
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            // Нижний safe-area забирает бар (bottomBar), когда он есть: иначе
+            // отступ считался бы дважды и полоса уходила под системную панель.
+            val bottom = if (bottomBar != null) 0 else bars.bottom
             view.setPadding(
                 dp(MarsTheme.GUTTER_DP),
                 bars.top + dp(10),
                 dp(MarsTheme.GUTTER_DP),
-                bars.bottom + dp(12),
+                bottom + dp(12),
             )
             insets
         }
@@ -141,6 +152,7 @@ object SectionScaffold {
 
         val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (bottomBar != null) bottomBar(root)
         return Parts(MarsSpaceBackgroundView.wrap(activity, root), content, progress, statusLine)
     }
 }
