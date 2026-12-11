@@ -13,17 +13,16 @@ import ru.mars.network.model.MusicTrack
 /**
  * Вкладка «Избранное»: список лайкнутых треков и лайк/анлайк с любой строки экрана.
  *
- * Идентификаторы живут в хосте (`favoriteIds`, `heartButtons` — их видят и чарт, и
- * поиск, и очередь); здесь — загрузка списка, префетч идентификаторов, перекраска
- * сердечек и сам запрос лайка.
+ * Идентификаторы живут в общем процессном кэше [MusicSession.favoriteIds] (его видят
+ * и чарт, и поиск, и очередь, и мини-плееры), а кнопки сердечек — в реестре хоста
+ * [MusicActivity.heartButtons]; здесь — загрузка списка, перекраска сердечек и сам
+ * запрос лайка через [MusicSession.toggleFavorite].
  */
 
 internal fun MusicActivity.loadFavorites() {
     job = lifecycleScope.launch {
         val result = withContext(Dispatchers.IO) { runCatching { repository.getFavorites() } }
         result.onSuccess { favs ->
-            favoriteIds.clear()
-            favoriteIds += favs.map { it.id }
             if (favs.isEmpty()) {
                 tracks = emptyList()
                 resetList()
@@ -46,12 +45,12 @@ internal fun MusicActivity.loadFavorites() {
 
 /** Prefetches favorite ids so hearts render filled on the charts/search rows. */
 internal fun MusicActivity.refreshFavoriteIds() {
-    lifecycleScope.launch {
-        val favs = withContext(Dispatchers.IO) { runCatching { repository.getFavorites() }.getOrNull() }
-            ?: return@launch
-        favoriteIds.clear()
-        favoriteIds += favs.map { it.id }
+    // Общий кэш и перерисовка сердечек — в [MusicSession.refreshFavorites]: колбэк
+    // приходит на главный поток, после него достаточно переложить состояние в кнопки.
+    MusicSession.refreshFavorites {
         favoriteIds.toList().forEach { refreshHeart(it) }
+        refreshTrackRows()
+        updateFullPlayer()
     }
 }
 
@@ -67,20 +66,19 @@ private fun MusicActivity.refreshHeart(id: String) {
 
 internal fun MusicActivity.onHeartClicked(track: MusicTrack, button: ImageButton) {
     button.isEnabled = false // debounce double taps while the request is in flight
-    lifecycleScope.launch {
-        val result = withContext(Dispatchers.IO) {
-            runCatching { repository.toggleFavorite(track.id, track) }.getOrNull()
-        }
+    // Единый источник состояния — [MusicSession.toggleFavorite]: кэш обновляется там,
+    // колбэк приходит на главный поток, здесь только перекладываем результат в UI.
+    MusicSession.toggleFavorite(track) { result ->
         button.isEnabled = true
         when (result) {
             true -> {
-                favoriteIds += track.id
                 refreshHeart(track.id)
+                updateFullPlayer()
                 showStatus("Добавлено в избранное: ${track.title}")
             }
             false -> {
-                favoriteIds -= track.id
                 refreshHeart(track.id)
+                updateFullPlayer()
                 showStatus("Удалено из избранного: ${track.title}")
                 if (currentScreen == MusicScreen.LIBRARY && librarySection == MusicLibrarySection.FAVORITES) {
                     val rest = tracks.filterNot { it.id == track.id }

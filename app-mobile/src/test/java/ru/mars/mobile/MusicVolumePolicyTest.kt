@@ -66,4 +66,24 @@ class MusicVolumePolicyTest {
         assertTrue(MusicVolumePolicy.isLocalTarget(empty))
         assertEquals(100, MusicVolumePolicy.sliderValue(empty, localVolume = 1f))
     }
+
+    @Test
+    fun `own device active with full local volume gives 100 not zero`() {
+        // Регресс «ползунок на минимуме на старте»: своё устройство активно и
+        // локальная громкость 1f обязаны дать 100, даже если в кадре сервера
+        // volume пришёл нулевым/отсутствующим (state.volume уходит в view.volume,
+        // но при isOwnDeviceActive слайдер читает localVolume).
+        val own = view(activeDeviceId = "phone", own = true, volume = 0.0)
+        assertTrue(MusicVolumePolicy.isLocalTarget(own))
+        assertEquals(100, MusicVolumePolicy.sliderValue(own, localVolume = 1f))
+    }
+
+    @Test
+    fun `empty snapshot never produces zero from nowhere`() {
+        // Пустой снимок (кадров ещё не было): локальный таргет, локальная громкость —
+        // ноль не возникает «из воздуха».
+        val empty = RemoteSessionView()
+        assertEquals(100, MusicVolumePolicy.sliderValue(empty, localVolume = 1f))
+        assertEquals(0, MusicVolumePolicy.sliderValue(empty, localVolume = 0f))
+    }
 }

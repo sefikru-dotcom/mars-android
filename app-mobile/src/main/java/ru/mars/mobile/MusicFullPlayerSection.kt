@@ -2,6 +2,7 @@ package ru.mars.mobile
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.MotionEvent
@@ -170,7 +171,11 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
 
     val root = MusicGestureLayout(this, { controls }, { swipe -> onFullPlayerSwipe(swipe) }).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(MarsTheme.BG)
+        // Прозрачный корень: непрозрачная заливка здесь гасила бы живую 3D-сцену
+        // под оверлеем (та же заливка, что рисует MarsSpaceBackgroundView.wrap
+        // у остального экрана музыки). Жесты при этом не страдают — корень и так
+        // потребляет все касания в onTouchEvent.
+        setBackgroundColor(Color.TRANSPARENT)
         isClickable = true
         setPadding(dp(20), dp(MarsTheme.SPACE_MD_DP), dp(20), dp(MarsTheme.SPACE_LG_DP)) // 20dp — оптическая компенсация: поля раскрытого плеера шире rhythm-сетки
         visibility = View.GONE
@@ -359,10 +364,15 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
     volumeRow.addView(volumeIcon, LinearLayout.LayoutParams(dp(24), dp(24)))
     val volumeBar = SeekBar(this).apply {
         max = 100
+        // Стартовое значение — из политики, а не ноль: до первого кадра сессии ручка
+        // обязана стоять на актуальной громкости (иначе плеер стартует «на минимуме»).
+        progress = MusicVolumePolicy.sliderValue(MusicSession.currentView(), MusicSession.localVolume)
         progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
         thumbTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
         setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(b: SeekBar?, p: Int, fromUser: Boolean) {
+                // Программная установка прогресса (кадр сессии/тикер) — не команда
+                // пользователя: только fromUser крутит громкость.
                 if (!fromUser) return
                 val view = MusicSession.currentView()
                 MusicSession.setVolume(
@@ -434,7 +444,11 @@ internal fun MusicActivity.ensureFullPlayer(): FullPlayerHolder {
         updateQueueIcons()
     }
     fullPlayer = holder
-    addContentView(root, ViewGroup.LayoutParams(-1, -1))
+    // Живой 3D-фон под оверлеем: корень оборачивается тем же helper'ом, что и
+    // корень экрана музыки (MusicShellSection.kt) — сцена, шейдер и палитра не
+    // тронуты, только подключены. Insets остаются на корне в единственном экземпляре:
+    // нижний safe-area выставляется один раз, иначе вложенный слушатель съест паддинг.
+    addContentView(MarsSpaceBackgroundView.wrap(this, root), ViewGroup.LayoutParams(-1, -1))
     return holder
 }
 

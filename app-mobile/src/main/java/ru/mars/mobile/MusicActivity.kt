@@ -83,7 +83,16 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal var carouselIndex = 0
     /** Кнопки подразделов медиатеки по секциям (для подсветки активной). */
     internal val librarySectionButtons = linkedMapOf<MusicLibrarySection, android.widget.TextView>()
-    internal val favoriteIds = linkedSetOf<String>()
+    /**
+     * Идентификаторы лайкнутых треков — вычисляемое представление общего кэша
+     * [MusicSession.favoriteIds]: единый источник для чарта, поиска, очереди,
+     * раскрытого плеера и мини-плееров (иначе лайк в одном месте не виден в другом).
+     */
+    internal val favoriteIds: Set<String> get() = MusicSession.favoriteIds
+    /** Последний загруженный в полосу URL обложки: перезагрузка только при смене. */
+    internal var barArtworkUrl: String? = null
+    /** Иконка-заглушка под обложкой полосы плеера (видна, пока обложки нет). */
+    internal var barCoverPlaceholder: ImageView? = null
     internal val heartButtons = HashMap<String, MutableList<ImageButton>>()
 
     internal val trackRows = HashMap<String, MutableList<TrackRowHolder>>()

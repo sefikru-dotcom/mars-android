@@ -84,7 +84,8 @@ class MusicFullPlayerContractTest {
     fun `full player is an overlay in the same activity`() {
         assertTrue(
             "раскрытый плеер обязан добавляться в корень текущей Activity",
-            musicSources.contains("addContentView(root, ViewGroup.LayoutParams(-1, -1))"),
+            musicSources.contains("addContentView(MarsSpaceBackgroundView.wrap(this, root), ViewGroup.LayoutParams(-1, -1))") ||
+                musicSources.contains("addContentView(root, ViewGroup.LayoutParams(-1, -1))"),
         )
         assertFalse(
             "раскрытый плеер не может быть отдельной Activity — запуск прервал бы воспроизведение",

@@ -36,12 +36,26 @@ internal fun MusicActivity.buildPlayerBar(): View {
         gravity = Gravity.CENTER_VERTICAL
     }
 
+    // Обложка текущего трека: компактная 40dp со скруглением карточки. Пока картинка
+    // не загружена (или её нет у трека), на её месте — иконка ноты: полоса не «прыгает»
+    // при появлении кадра обложки (тот же приём, что в MusicMiniBarView — эталон).
+    val coverWrap = android.widget.FrameLayout(this).apply {
+        clipToOutline = true
+        background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
+        outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+    }
+    barCoverPlaceholder = ImageView(this).apply {
+        setImageResource(R.drawable.ic_music)
+        imageTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
+        scaleType = ImageView.ScaleType.CENTER
+    }
+    coverWrap.addView(barCoverPlaceholder, android.widget.FrameLayout.LayoutParams(-1, -1))
     artwork = ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
-        background = MarsTheme.card(this@buildPlayerBar, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP)
-        clipToOutline = true
+        visibility = View.GONE
     }
-    trackRow.addView(artwork, LinearLayout.LayoutParams(dp(52), dp(52)))
+    coverWrap.addView(artwork, android.widget.FrameLayout.LayoutParams(-1, -1))
+    trackRow.addView(coverWrap, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
 
     val info = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -245,6 +259,9 @@ internal fun MusicActivity.buildPlayerBar(): View {
     volumeRow.addView(volumeIcon, LinearLayout.LayoutParams(dp(32), dp(32)))
     volumeSeek = SeekBar(this).apply {
         max = 100
+        // Стартовое значение — из политики, а не ноль: до первого кадра сессии ручка
+        // обязана стоять на актуальной громкости (иначе плеер стартует «на минимуме»).
+        progress = MusicVolumePolicy.sliderValue(MusicSession.currentView(), MusicSession.localVolume)
         progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
         thumbTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
         setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -275,6 +292,10 @@ internal fun MusicActivity.buildPlayerBar(): View {
         playerPanel,
         listOfNotNull(seek, radioBtn, lyricsBtn, shuffleBtn, prevBtn, playButton, nextBtn, repeatBtn, volumeSeek),
     )
+
+    // Первый кадр громкости сразу после сборки панели: ручка не ждёт первого кадра
+    // сессии (программная установка — не пользовательская команда, fromUser=false).
+    updateVolumeSliders()
 
     return playerPanel
 }
@@ -318,12 +339,20 @@ internal fun MusicActivity.renderPlayerState(track: MusicTrack?, isPlaying: Bool
         // auto-advance): re-render it whenever the queue view is on screen.
         if (currentScreen == MusicScreen.LIBRARY && librarySection == MusicLibrarySection.QUEUE && isResultsReady()) renderQueue()
         recordPlayedTrack(track)
-        track?.thumbnail?.let {
-            artwork.visibility = View.VISIBLE
-            ImageLoader.load(it, artwork)
-        } ?: run {
-            artwork.visibility = View.GONE
+        // Обложка полосы: грузим только при РЕАЛЬНОЙ смене URL (иначе каждый кадр
+        // прогресса дёргал бы загрузчик); нет thumbnail — видна иконка-заглушка.
+        val barUrl = MusicFullPlayerPolicy.artworkUrl(track)
+        if (barArtworkUrl != barUrl) {
+            barArtworkUrl = barUrl
+            if (barUrl != null) {
+                artwork.visibility = View.VISIBLE
+                ImageLoader.load(barUrl, artwork)
+            } else {
+                artwork.visibility = View.GONE
+                artwork.setImageDrawable(null)
+            }
         }
+        barCoverPlaceholder?.visibility = if (barUrl == null) View.VISIBLE else View.GONE
     }
 }
 
