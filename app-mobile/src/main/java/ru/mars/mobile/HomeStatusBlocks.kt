@@ -2,15 +2,11 @@ package ru.mars.mobile
 
 import android.app.Activity
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import ru.mars.network.model.MusicTrack
 
 /**
@@ -106,61 +102,15 @@ object HomeStatusBlocks {
     }
 
     /**
-     * Карточка «Музыка»: трек, исполнитель, крупная кнопка play/pause прямо на главной.
+     * Карточка «Музыка»: обложка трека, название, артист, транспорт (prev/play/next),
+     * слайдер громкости и тап по карточке → экран «Музыка».
      *
-     * Тап по телу карточки открывает раздел «Музыка»; кнопка в карточке управляет
-     * локальным плеером — не уводит со экрана, потому что это частое действие.
+     * Весь рендер и чистая логика вынесены в [MusicHomeBlockView] /
+     * [MusicHomeBlockPolicy]; здесь — тонкая совместимая обёртка, чтобы вызов
+     * из [HomeActivity] не менял сигнатуру.
      */
-    fun Activity.buildMusicBlock(track: MusicTrack?, isPlaying: Boolean, remoteLabel: String?): View {
-        val card = cardShell()
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        // Обложка или акцентная плашка с нотой, если обложки нет.
-        val art = FrameLayout(this)
-        val placeholder = GradientDrawable().apply {
-            setColor(MarsTheme.ACCENT_BG)
-            cornerRadius = dp(MarsTheme.RADIUS_CHIP_DP).toFloat()
-        }
-        art.background = placeholder
-        art.addView(ImageView(this).apply {
-            setImageDrawable(ContextCompat.getDrawable(this@buildMusicBlock, R.drawable.ic_nav_music))
-            imageTintList = android.content.res.ColorStateList.valueOf(MarsTheme.ACCENT)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-        }, FrameLayout.LayoutParams(-1, -1))
-        row.addView(art, LinearLayout.LayoutParams(dp(44), dp(44)))
-
-        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(label(
-            track?.title?.takeIf { it.isNotBlank() } ?: "Ничего не играет",
-            MarsTheme.TEXT_BODY_SP, MarsTheme.TEXT_STRONG, bold = true,
-        ), LinearLayout.LayoutParams(-1, -2))
-        val sub = track?.artist?.takeIf { it.isNotBlank() }
-            ?: remoteLabel?.takeIf { it.isNotBlank() }
-            ?: "Откройте раздел, чтобы выбрать"
-        texts.addView(label(sub, MarsTheme.TEXT_LABEL_SP, MarsTheme.TEXT_MUTED),
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
-        row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(MarsTheme.SPACE_MD_DP) })
-
-        // Кнопка play/pause: только когда есть что играть/паузить.
-        if (track != null) {
-            val control = MarsTheme.circleIconButton(
-                this,
-                if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
-                if (isPlaying) "Пауза" else "Играть",
-                bg = MarsTheme.NAV_ACTIVE_BG,
-                iconTint = MarsTheme.ACCENT,
-                sizeDp = 40,
-                strokeColor = MarsTheme.ACCENT_BORDER,
-            ).apply {
-                setOnClickListener { MarsMusicPlayer.togglePlay() }
-            }
-            row.addView(control, LinearLayout.LayoutParams(dp(40), dp(40)))
-        }
-        card.addView(row)
-        return card
-    }
+    fun Activity.buildMusicBlock(track: MusicTrack?, isPlaying: Boolean, remoteSession: RemoteSessionView): View =
+        MusicHomeBlockView.run { buildMusicCard(track, isPlaying, remoteSession, MusicSession.localVolume) }
 
     // --- мелкие помощники разметки ------------------------------------------------------------
 
