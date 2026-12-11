@@ -201,7 +201,7 @@ internal fun ChatActivity.buildChatContent(): View {
     }
     modelBtn = v.composer.modelBtn
     reasoningBtn = v.composer.reasoningBtn
-    activityModeBtn = v.composer.activityModeBtn
+    activityModeChip = v.activityModeChip
     workspaceBtn = v.composer.workspaceBtn
     contextRing = v.composer.contextRing
     contextRow = v.composer.contextRow

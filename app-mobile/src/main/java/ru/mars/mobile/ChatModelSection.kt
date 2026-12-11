@@ -294,7 +294,10 @@ internal fun ChatActivity.chooseActivityMode() {
 }
 
 internal fun ChatActivity.updateActivityModeButton() {
-    activityModeBtn?.text = activityModeSelection.buttonLabel()
+    // Подпись видимого чипа в шапке: он есть всегда, но обновляем безопасно.
+    activityModeChip?.text = activityModeSelection.buttonLabel()
+    // Описание для TalkBack тоже меняется вместе с режимом, иначе озвучивается старый.
+    activityModeChip?.contentDescription = "Режим чата: ${activityModeSelection.buttonLabel()}. Нажмите, чтобы выбрать другой."
 }
 
 /**

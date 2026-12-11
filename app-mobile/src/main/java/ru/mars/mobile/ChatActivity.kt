@@ -190,7 +190,12 @@ class ChatActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal lateinit var reasoningSelection: ReasoningEffortSelection
     internal var reasoningBtn: Button? = null
     internal lateinit var activityModeSelection: ActivityModeSelection
-    internal var activityModeBtn: Button? = null
+    /**
+     * Видимый чип режима чата в шапке (волна 40-C): вход в диалог «Режим чата».
+     * Раньше переключатель лежал в скрытой полосе legacy-контролов, то есть
+     * режимы существовали, но с экрана их было не сменить.
+     */
+    internal var activityModeChip: TextView? = null
     internal lateinit var workspaceSelection: WorkspaceSelection
     internal var workspaceBtn: Button? = null
     internal var contextRing: ContextRingView? = null

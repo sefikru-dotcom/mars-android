@@ -241,7 +241,6 @@ object ChatScreenScaffold {
         val input: EditText,
         val modelBtn: Button,
         val reasoningBtn: Button,
-        val activityModeBtn: Button,
         val workspaceBtn: Button,
         /** Кольцо заполнения контекста: вход в окно контекста в кнопке-капсуле внизу. */
         val contextRing: ContextRingView,
@@ -265,6 +264,8 @@ object ChatScreenScaffold {
         val root: View,
         val networkBanner: TextView,
         val sessionTitle: TextView,
+        /** Видимый чип режима чата в шапке (вход в диалог «Режим чата»). */
+        val activityModeChip: TextView,
         val miniPlayer: MiniPlayerViews,
         val statusView: TextView,
         val search: SearchViews,
@@ -403,6 +404,21 @@ object ChatScreenScaffold {
             }
         }
         header.addView(searchHeaderBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+
+        // Режим чата — видимый чип в шапке (волна 40-C). Раньше переключатель жил в
+        // скрытой полосе legacy-контролов: режимы «Всё/Окно/Тишина» реально различались
+        // по поведению, но с экрана их было не сменить. Тап открывает диалог с описанием
+        // каждого режима, а подпись чипа показывает текущий.
+        val activityModeChip = ChatModeDialog.chip(context, host.activityModeChipLabel()) {
+            host.chooseActivityMode()
+        }
+        header.addView(
+            activityModeChip,
+            LinearLayout.LayoutParams(-2, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                marginStart = dp(MarsTheme.SPACE_XS_DP)
+                marginEnd = dp(MarsTheme.SPACE_XS_DP)
+            },
+        )
 
         root.addView(header)
 
@@ -1109,20 +1125,6 @@ object ChatScreenScaffold {
         }
         chipsRow.addView(reasoningBtn, LinearLayout.LayoutParams(-2, dp(24)).apply { marginEnd = dp(MarsTheme.SPACE_XS_DP) })
 
-        val activityModeBtn = Button(context).apply {
-            text = host.activityModeChipLabel()
-            textSize = MarsTheme.TEXT_CAPTION_SP
-            contentDescription = "Режим активности"
-            background = MarsTheme.pill(context, MarsTheme.GLASS_CHIP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            setPadding(dp(MarsTheme.SPACE_SM_DP), 0, dp(MarsTheme.SPACE_SM_DP), 0)
-            minimumHeight = 0
-            minHeight = 0
-            setTextColor(MarsTheme.TEXT_MUTED)
-            typeface = Typeface.DEFAULT_BOLD
-            isAllCaps = false
-            setOnClickListener { host.chooseActivityMode() }
-        }
-        chipsRow.addView(activityModeBtn, LinearLayout.LayoutParams(-2, dp(24)).apply { marginEnd = dp(MarsTheme.SPACE_XS_DP) })
 
         val workspaceBtn = Button(context).apply {
             text = host.workspaceChipLabel()
@@ -1380,6 +1382,7 @@ object ChatScreenScaffold {
             root = root,
             networkBanner = networkBanner,
             sessionTitle = sessionTitle,
+            activityModeChip = activityModeChip,
             miniPlayer = MiniPlayerViews(
                 box = miniPlayerBox,
                 title = miniPlayerTitle,
@@ -1408,7 +1411,6 @@ object ChatScreenScaffold {
                 input = input,
                 modelBtn = modelBtn,
                 reasoningBtn = reasoningBtn,
-                activityModeBtn = activityModeBtn,
                 workspaceBtn = workspaceBtn,
                 contextRing = contextRing,
                 contextRow = contextRow,
