@@ -87,12 +87,6 @@ object MarsTheme {
      */
     const val NAV_ICON_GLOW = 0x42ef4444.toInt()
 
-    /** Иконка активного пункта: акцентная, но не «пламенеющая» — 100% ACCENT. */
-    const val NAV_ICON_ACTIVE = ACCENT
-
-    /** Иконка неактивного пункта: приглушённый текст, а не серый «выключенный». */
-    const val NAV_ICON_IDLE = TEXT_MUTED
-
     // ---- Композер: тёмный космический ореол кнопок (паритет с WebUI `.send-btn`) ----
     /**
      * Ореол второстепенных кнопок композера (скрепка, микрофон): глубокое тёмно-кобальтовое
@@ -173,6 +167,19 @@ object MarsTheme {
     const val TEXT_STRONG = 0xffffffff.toInt()
     const val TEXT_MUTED = 0xff8b95a5.toInt()
     const val TEXT_EM = 0xffcbd5e1.toInt()
+
+    // ---- Иконки нижнего бара быстрых переходов (волна 37) ----
+    /**
+     * Иконка активного пункта: акцент, но не «пламенеющий».
+     *
+     * Объявлено ПОСЛЕ [ACCENT] и [TEXT_MUTED]: константы-ссылки на ещё не
+     * инициализированные `const val` не компилируются («must be initialized»),
+     * а порядок в объекте читается сверху вниз.
+     */
+    const val NAV_ICON_ACTIVE = ACCENT
+
+    /** Иконка неактивного пункта: приглушённый текст, а не серый «выключенный». */
+    const val NAV_ICON_IDLE = TEXT_MUTED
 
     // Thoughts (blue subtle tone for reasoning accordion)
     const val THOUGHT_BG = 0x143b82f6.toInt()
