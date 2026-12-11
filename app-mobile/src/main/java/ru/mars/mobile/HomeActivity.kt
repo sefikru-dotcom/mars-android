@@ -386,10 +386,7 @@ class HomeActivity : ComponentActivity() {
         hostVitals?.let { blocksBox.addView(buildVitalsBlock(it)) }
         projectsVitals?.let { blocksBox.addView(buildProjectsBlock(it)) }
         backupVitals?.let { blocksBox.addView(buildBackupBlock(it)) }
-        val remoteLabel = if (remoteSession.hasRemotePlayback) {
-            RemoteSessionPolicy.remoteChipLabel(remoteSession).ifBlank { null }
-        } else null
-        blocksBox.addView(buildMusicBlock(MarsMusicPlayer.currentTrack, MarsMusicPlayer.isPlaying, remoteLabel))
+        blocksBox.addView(buildMusicBlock(MarsMusicPlayer.currentTrack, MarsMusicPlayer.isPlaying, remoteSession))
     }
 
     private fun rerenderNowCard() {
