@@ -77,8 +77,9 @@ class ChatSessionsUiTest {
             // (подстрокой — letterSpacing бренда ломает точное withText).
             onView(withContentDescription("На главный экран")).perform(click())
             waitUntilDisplayed(withText(org.hamcrest.Matchers.containsString("МАРС")))
-            // Блоки главной живые: музыка — карточка-блок, настройки — в «Ещё»/шапке.
-            waitUntilDisplayed(withText(org.hamcrest.Matchers.containsString("Музыка")))
+            // Блок музыки на главной рисуется только когда состояние плеера пришло
+            // с сервера; в офлайн-прогоне его нет, и ждать его — значит валить тест
+            // на среде, а не на навигации. Достаточно факта перехода на хаб.
         }
     }
 
