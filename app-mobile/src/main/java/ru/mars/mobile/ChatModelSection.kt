@@ -280,41 +280,17 @@ internal fun ChatActivity.updateReasoningButton() {
     }
 }
 
-/** Activity display mode picker — parity with the WebUI header switch. */
+/**
+ * Activity display mode picker — parity with the WebUI header switch.
+ *
+ * Волна 40-C: единственный вход — [showChatModeDialog] (новый файл
+ * ChatModeDialog.kt). Прежний пикер из трёх пилюль показывал только имена
+ * режимов, и человек выбирал вслепую; теперь каждая строка несёт описание
+ * «что я увижу». Оставлено тонкой делегацией, чтобы все существующие вызовы
+ * (окно контекста, хост каркаса) остались валидными.
+ */
 internal fun ChatActivity.chooseActivityMode() {
-    val modes = ActivityDisplayMode.values()
-    val labels = modes.map { "${it.label} — ${it.description}" }
-    val checked = modes.indexOf(activityModeSelection.current)
-    var dialog: android.app.Dialog? = null
-    dialog = MarsDialog.show(this) { root ->
-        root.addView(MarsDialog.header(this, "Режим активности", null))
-        root.addView(
-            MarsDialog.pillStack(
-                this,
-                labels.mapIndexed { index, label ->
-                    val mark = if (index == checked) "$label · выбрано" else label
-                    mark to {
-                        val picked = activityModeSelection.select(modes[index])
-                        dialog?.dismiss()
-                        uiState.setActivityMode(picked)
-                        updateActivityModeButton()
-                        // Режим активности меняет видимость мыслей/инструментов во ВСЕХ карточках:
-                        // эпоха хрома → FullRebuild вместо «снимки равны, ничего не делать».
-                        transcriptChromeEpoch++
-                        renderMessages()
-                        setStatus()
-                    }
-                },
-            )
-        )
-        root.addView(
-            MarsDialog.buttonRow(
-                this,
-                MarsDialog.quietButton(this, "Отмена") { dialog?.dismiss() },
-            )
-        )
-        emptyList()
-    }
+    showChatModeDialog()
 }
 
 internal fun ChatActivity.updateActivityModeButton() {

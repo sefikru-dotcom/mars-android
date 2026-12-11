@@ -144,4 +144,134 @@ class ToolGroupPresenterTest {
         assertTrue(model.cards.isEmpty())
         assertFalse(model.chevronExpanded)
     }
+
+    // --- волна 40-C: три режима как разные способы чтения ----------------------
+
+    @Test
+    fun `quiet mode hides the group entirely while the turn runs`() {
+        val model = ToolGroupPresenter.model(
+            tools = tools(3, withResult = false),
+            mode = ActivityDisplayMode.STREAM_QUIET,
+            turnRunning = true,
+        )
+        assertEquals(ToolGroupModel.HIDDEN, model)
+        assertFalse("в «Тишине» во время хода нет ни сводки, ни карточек", model.showsSummary || model.showsCards)
+    }
+
+    @Test
+    fun `quiet mode shows a one-line result plate after the turn`() {
+        val model = ToolGroupPresenter.model(
+            tools = tools(12),
+            mode = ActivityDisplayMode.STREAM_QUIET,
+            stats = TurnStats(steps = 12, durationSec = 41),
+        )
+        assertTrue(model.showsSummary)
+        assertFalse("строка-итог свёрнута, карточки не строятся", model.showsCards)
+        assertEquals("12 шагов · 41с", model.summary)
+    }
+
+    @Test
+    fun `quiet result plate opens on a manual tap`() {
+        val model = ToolGroupPresenter.model(
+            tools = tools(4),
+            mode = ActivityDisplayMode.STREAM_QUIET,
+            manualExpanded = true,
+            stats = TurnStats(steps = 4, durationSec = 9),
+        )
+        assertEquals(ToolGroupState.EXPANDED, model.state)
+        assertEquals(4, model.cards.size)
+        assertEquals("4 шага · 9с", model.summary)
+    }
+
+    @Test
+    fun `quiet summary degrades to steps only without a duration`() {
+        val model = ToolGroupPresenter.model(tools(5), mode = ActivityDisplayMode.STREAM_QUIET)
+        assertEquals("5 шагов", model.summary)
+    }
+
+    @Test
+    fun `window mode names the running tool in the summary`() {
+        val model = ToolGroupPresenter.model(
+            tools = tools(2) + ToolExecution("run", "read_file", "{\"path\":\"x\"}", result = null),
+            mode = ActivityDisplayMode.STREAM_WINDOW,
+        )
+        assertTrue("сводка обязана называть бегущий инструмент: ${model.summary}", model.summary.contains("read_file"))
+        assertTrue(model.summary.contains(ToolGroupPresenter.RUNNING_SUFFIX))
+        assertEquals("read_file", model.runningToolName)
+        assertTrue("в «Окне» раскрыт ровно текущий шаг", model.showsCards)
+        assertEquals("и только он", 1, model.cards.size)
+        assertEquals("read_file", model.cards.single().name)
+    }
+
+    @Test
+    fun `window mode shows no cards once the turn is done`() {
+        val model = ToolGroupPresenter.model(tools(3), mode = ActivityDisplayMode.STREAM_WINDOW)
+        assertFalse("завершённый ход в «Окне» — только сводка", model.showsCards)
+        assertTrue(model.cards.isEmpty())
+    }
+
+    @Test
+    fun `manual collapse in window mode hides the live card too`() {
+        val model = ToolGroupPresenter.model(
+            tools = tools(2) + ToolExecution("run", "read_file", "{}", result = null),
+            mode = ActivityDisplayMode.STREAM_WINDOW,
+            manualExpanded = false,
+        )
+        assertFalse(model.showsCards)
+        assertTrue(model.cards.isEmpty())
+    }
+
+    @Test
+    fun `window summary has no tool name once everything is done`() {
+        val model = ToolGroupPresenter.model(tools(3), mode = ActivityDisplayMode.STREAM_WINDOW)
+        assertEquals("3 инструмента · Готово", model.summary)
+        assertEquals(null, model.runningToolName)
+    }
+
+    @Test
+    fun `full mode keeps every card and names the running tool`() {
+        val model = ToolGroupPresenter.model(
+            tools = tools(2) + ToolExecution("run", "read_file", "{}", result = null),
+            mode = ActivityDisplayMode.STREAM_FULL,
+        )
+        assertEquals(ToolGroupState.EXPANDED, model.state)
+        assertEquals(3, model.cards.size)
+        assertEquals("read_file", model.runningToolName)
+    }
+
+    @Test
+    fun `quiet mode hides even a single tool while the turn runs`() {
+        val model = ToolGroupPresenter.model(
+            tools = tools(1, withResult = false),
+            mode = ActivityDisplayMode.STREAM_QUIET,
+            turnRunning = true,
+        )
+        assertEquals(ToolGroupModel.HIDDEN, model)
+    }
+
+    @Test
+    fun `quiet mode shows the result plate for a single finished tool`() {
+        val model = ToolGroupPresenter.model(tools(1), mode = ActivityDisplayMode.STREAM_QUIET)
+        assertTrue(model.showsSummary)
+        assertFalse(model.showsCards)
+        assertEquals("1 шаг", model.summary)
+    }
+
+    @Test
+    fun `the same tool set renders three different groups`() {
+        val set = tools(2) + ToolExecution("run", "read_file", "{}", result = null)
+        val full = ToolGroupPresenter.model(set, ActivityDisplayMode.STREAM_FULL)
+        val window = ToolGroupPresenter.model(set, ActivityDisplayMode.STREAM_WINDOW)
+        val quiet = ToolGroupPresenter.model(set, ActivityDisplayMode.STREAM_QUIET)
+        // «Всё» — раскрыто всё, «Окно» — сводка + живой текущий шаг,
+        // «Тишина» (ход идёт) — ничего.
+        assertTrue(full.cards.size == 3 && full.state == ToolGroupState.EXPANDED)
+        assertTrue(window.cards.size == 1 && window.showsSummary)
+        assertEquals(ToolGroupModel.HIDDEN, quiet)
+        val shapes = setOf(
+            Triple(full.state, full.cards.size, full.summary),
+            Triple(window.state, window.cards.size, window.summary),
+        )
+        assertEquals("режимы не должны давать одинаковые группы", 2, shapes.size)
+    }
 }
