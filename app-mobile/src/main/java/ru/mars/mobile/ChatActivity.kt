@@ -386,6 +386,12 @@ class ChatActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal lateinit var miniPlayerListenBtn: TextView
     /** Компактный слайдер громкости 0..100 во второй строке полосы. */
     internal lateinit var miniPlayerVolume: SeekBar
+    /** Обложка трека 40dp в полосе (null-URL — видна иконка-заглушка под ней). */
+    internal lateinit var miniPlayerCover: ImageView
+    /** Иконка-заглушка под обложкой: видна, пока у трека нет картинки. */
+    internal lateinit var miniPlayerCoverPlaceholder: ImageView
+    /** Сердечко лайка трека полосы: общий кэш избранного [MusicSession]. */
+    internal lateinit var miniPlayerHeartBtn: ImageButton
     /**
      * Последний снимок полосы: по нему пульт решает, локально ли действие или на чужое
      * устройство. Живёт между кадрами сессии, поэтому тап не пересчитывает состояние сам.

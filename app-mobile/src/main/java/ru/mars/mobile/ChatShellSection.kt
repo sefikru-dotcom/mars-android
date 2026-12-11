@@ -161,6 +161,9 @@ internal fun ChatActivity.buildChatContent(): View {
     miniPlayerRemote = v.miniPlayer.remoteLabel
     miniPlayerListenBtn = v.miniPlayer.listenBtn
     miniPlayerVolume = v.miniPlayer.volume
+    miniPlayerCover = v.miniPlayer.cover
+    miniPlayerCoverPlaceholder = v.miniPlayer.coverPlaceholder
+    miniPlayerHeartBtn = v.miniPlayer.heartBtn
     statusView = v.statusView
     searchPlate = v.search.plate
     searchInput = v.search.input
@@ -243,6 +246,25 @@ internal fun ChatActivity.createScaffoldHost(): ChatScreenScaffold.Host = object
     override fun onMiniPlayerNext() { this@createScaffoldHost.miniPlayerNext() }
     override fun onMiniPlayerListenHere() { this@createScaffoldHost.miniPlayerListenHere() }
     override fun onMiniPlayerVolume(percent: Int) { this@createScaffoldHost.miniPlayerVolumeChanged(percent) }
+
+    /**
+     * Лайк трека полосы. Трек берётся из того же снимка, что показывает полоса
+     * ([miniPlayerState.trackId]): сначала локальный текущий, иначе трек remote-сессии —
+     * ровно тот, чей id «посчитала» политика. Ошибка сети остаётся в статусной строке:
+     * молча «проглотить» неудачный лайк значит показать ложное состояние сердечка —
+     * но сердечко перерисуется из общего кэша [MusicSession.favoriteIds] после ответа.
+     */
+    override fun onMiniPlayerToggleFavorite() {
+        val id = miniPlayerState.trackId ?: return
+        val track = MarsMusicPlayer.currentTrack?.takeIf { it.id == id }
+            ?: MusicSession.currentView().track?.takeIf { it.id == id }
+            ?: return
+        MusicSession.toggleFavorite(track) { ok ->
+            // null — сбой сети: кэш не тронут, сердечко остаётся прежним; говорим об этом.
+            if (ok == null) runOnUiThread { if (isStatusViewReady()) statusView.text = "Не удалось изменить избранное" }
+            else updateMiniPlayerForSession(MusicSession.currentView())
+        }
+    }
 
     override fun navigateTranscriptSearch(forward: Boolean) {
         this@createScaffoldHost.navigateTranscriptSearch(forward)
@@ -672,6 +694,28 @@ internal fun ChatActivity.bindMiniPlayerViews(state: MiniPlayerUiState) {
     miniPlayerPlayBtn.setImageDrawable(
         ContextCompat.getDrawable(this, if (state.showPauseIcon) R.drawable.ic_pause else R.drawable.ic_play)
     )
+    // Обложка: грузим только при РЕАЛЬНОЙ смене URL (иначе каждый кадр стрима/прогресса
+    // дёргал бы загрузчик). Нет обложки — видна иконка-заглушка, полоса не «прыгает».
+    val url = state.artworkUrl
+    if (miniPlayerCover.tag != url) {
+        miniPlayerCover.tag = url
+        if (url == null) {
+            miniPlayerCover.visibility = View.GONE
+            miniPlayerCover.setImageDrawable(null)
+        } else {
+            miniPlayerCover.visibility = View.VISIBLE
+            ImageLoader.load(url, miniPlayerCover)
+        }
+    }
+    miniPlayerCoverPlaceholder.visibility = if (state.artworkUrl == null) View.VISIBLE else View.GONE
+    // Сердечко: состояние берётся из общего кэша избранного (уже посчитано политикой),
+    // подпись — общая политика доступности. Без трека сердечко не показывается вовсе.
+    miniPlayerHeartBtn.setImageResource(if (state.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border)
+    miniPlayerHeartBtn.imageTintList = android.content.res.ColorStateList.valueOf(
+        if (state.isFavorite) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED
+    )
+    miniPlayerHeartBtn.contentDescription = MusicA11yPolicy.heartAction(state.isFavorite)
+    miniPlayerHeartBtn.visibility = if (state.trackId == null) View.GONE else View.VISIBLE
     // Вторая строка: «Играет на X»/«Пауза на X» и «Слушать здесь» — только для чужой сессии.
     miniPlayerRemote.text = state.remoteLabel
     miniPlayerRemote.visibility = if (state.remoteLabel.isEmpty()) View.GONE else View.VISIBLE
