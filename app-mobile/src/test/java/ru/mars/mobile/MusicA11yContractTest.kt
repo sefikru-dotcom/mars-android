@@ -126,10 +126,47 @@ class MusicA11yContractTest {
         )
     }
 
+    /**
+     * Все вызовы функции по имени, с их сбалансированными аргументами.
+     *
+     * Нужен, чтобы проверять ПОДПИСИ КНОПОК, а не любой текст файла: то же слово
+     * «Воспроизведение» законно живёт как заголовок секции настроек музыки
+     * (`MarsDialog.caption(..., "Воспроизведение")`), и поиск по всему тексту
+     * валил бы безобидную правку.
+     */
+    private fun callBlocks(name: String): List<String> {
+        val blocks = mutableListOf<String>()
+        var from = 0
+        while (true) {
+            val start = musicSources.indexOf(name, from)
+            if (start < 0) break
+            val open = musicSources.indexOf('(', start)
+            if (open < 0) break
+            var depth = 0
+            var i = open
+            while (i < musicSources.length) {
+                when (musicSources[i]) {
+                    '(' -> depth++
+                    ')' -> {
+                        depth--
+                        if (depth == 0) break
+                    }
+                }
+                i++
+            }
+            blocks += musicSources.substring(open, minOf(i + 1, musicSources.length))
+            from = i + 1
+        }
+        return blocks
+    }
+
     @Test fun noStaleStateBasedMainLabelRemains() {
-        assertFalse(
-            "Статическая state-подпись «Воспроизведение» на Play/Pause запрещена",
-            musicSources.contains("\"Воспроизведение\""),
+        // Кнопка play/pause обязана брать подпись из политики (MusicA11yPolicy.playPauseAction),
+        // а статическую «Воспроизведение» в подписи кнопки держать запрещено.
+        val staleButtons = callBlocks("circleIconButton").filter { it.contains("\"Воспроизведение\"") }
+        assertTrue(
+            "Статическая state-подпись «Воспроизведение» на Play/Pause запрещена, найдено кнопок: ${staleButtons.size}",
+            staleButtons.isEmpty(),
         )
     }
 
