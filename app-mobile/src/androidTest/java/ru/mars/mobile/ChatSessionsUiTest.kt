@@ -63,7 +63,7 @@ class ChatSessionsUiTest {
             onView(withText("Диалоги")).check(matches(isDisplayed()))
             onView(withText(UiTestHarness.OTHER_TITLE)).check(matches(isDisplayed()))
             // Subagent-ребёнок скрыт под свёрнутым родителем.
-            onView(withText(UiTestHarness.CHILD_TITLE)).check(doesNotExist())
+            onView(withText(org.hamcrest.Matchers.containsString(ru.mars.mobile.SubagentWorkLabelPolicy.FALLBACK_GOAL))).check(doesNotExist())
             // Кнопка раскрытия воркеров у родителя.
             onView(withContentDescription("Развернуть воркеры")).check(matches(isDisplayed()))
         }
@@ -73,10 +73,12 @@ class ChatSessionsUiTest {
     fun menuButton_opensHomeHub() {
         launchAndWaitForList().use {
             // Волна 28: кнопка меню ведёт на «живой хаб» (HomeActivity) вместо шторки.
+            // Сетка «Разделы» переехала в «Ещё»: на главной её нет, поэтому ждём бренд
+            // (подстрокой — letterSpacing бренда ломает точное withText).
             onView(withContentDescription("На главный экран")).perform(click())
-            waitUntilDisplayed(withText("Разделы"))
-            onView(withContentDescription("Музыка")).check(matches(isDisplayed()))
-            onView(withContentDescription("Настройки")).check(matches(isDisplayed()))
+            waitUntilDisplayed(withText(org.hamcrest.Matchers.containsString("МАРС")))
+            // Блоки главной живые: музыка — карточка-блок, настройки — в «Ещё»/шапке.
+            waitUntilDisplayed(withText(org.hamcrest.Matchers.containsString("Музыка")))
         }
     }
 
@@ -84,14 +86,23 @@ class ChatSessionsUiTest {
     fun back_fromSessionList_opensHomeHub() {
         launchAndWaitForList().use {
             // NavBackPolicy волны 28: SESSION_LIST без оверлеев → GO_TO_HOME (хаб).
+            //
+            // Ждём бренд «МАРС», а не «Разделы»: сетка «Разделы» переехала в отдельный
+            // экран «Ещё», и на главной её больше нет. letterSpacing бренда ломает
+            // withText (это уже ловили в 64d3d70), поэтому сверяем подстроку.
             pressBack()
-            waitUntilDisplayed(withText("Разделы"))
+            waitUntilDisplayed(withText(org.hamcrest.Matchers.containsString("МАРС")))
         }
     }
 
     @Test
     fun search_filtersList_andShowsEmptyStateOnNoMatch() {
         launchAndWaitForList().use {
+            // Волна 40-B: строки поиска больше нет на экране по умолчанию — её заменила
+            // лупа в шапке. Поле существует только после раскрытия панели, поэтому
+            // сначала жмём лупу; дальше логика фильтра прежняя.
+            onView(withContentDescription("Поиск диалогов")).perform(click())
+            waitUntilDisplayed(withHint("Поиск диалогов…"))
             // replaceText, а не typeText: IME эмулятора не умеет транслировать кириллицу
             // в key events, и typeText падает с «Failed to get key events for string».
             onView(withHint("Поиск диалогов…")).perform(
@@ -120,7 +131,7 @@ class ChatSessionsUiTest {
     fun expandWorkersButton_revealsSubagentChild_andHidesItAgain() {
         launchAndWaitForList().use {
             onView(withContentDescription("Развернуть воркеры")).perform(click())
-            waitUntilDisplayed(withText(UiTestHarness.CHILD_TITLE))
+            waitUntilDisplayed(withText(org.hamcrest.Matchers.containsString(ru.mars.mobile.SubagentWorkLabelPolicy.FALLBACK_GOAL)))
             // Строка ребёнка подписана темой его работы («Субагент» по умолчанию, если
             // worker_status без goal) — паритет с WebUI. Английское «Subagent» в UI
             // больше не рисуется, поэтому ожидание привязано к политике подписи.
@@ -132,7 +143,7 @@ class ChatSessionsUiTest {
 
             onView(withContentDescription("Свернуть воркеры")).perform(click())
             // Рендер списка пересоздаёт строки — свёрнутый ребёнок исчезает из иерархии.
-            onView(withText(UiTestHarness.CHILD_TITLE)).check(doesNotExist())
+            onView(withText(org.hamcrest.Matchers.containsString(ru.mars.mobile.SubagentWorkLabelPolicy.FALLBACK_GOAL))).check(doesNotExist())
         }
     }
 
@@ -156,7 +167,7 @@ class ChatSessionsUiTest {
             Intents.init()
             try {
                 onView(withContentDescription("Развернуть воркеры")).perform(click())
-                waitUntilDisplayed(withText(UiTestHarness.CHILD_TITLE))
+                waitUntilDisplayed(withText(org.hamcrest.Matchers.containsString(ru.mars.mobile.SubagentWorkLabelPolicy.FALLBACK_GOAL)))
                 Intents.assertNoUnverifiedIntents()
             } finally {
                 Intents.release()
