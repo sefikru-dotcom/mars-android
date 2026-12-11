@@ -357,11 +357,11 @@ class SplashActivity : ComponentActivity() {
     /**
      * Открывает целевой экран по [SplashRoute]; повторный вызов игнорируется.
      *
-     * Ветка [SplashRoute.Destination.CHAT] неоднородна: тап по пуш-уведомлению
+     * Ветка [SplashRoute.Destination.HOME] неоднородна: тап по пуш-уведомлению
      * ([hasPushTarget]) ведёт прямо в конкретный диалог ([ChatActivity] с
      * [ChatActivity.EXTRA_OPEN_SESSION_ID]), а обычный запуск приложения — на
-     * страницу «Диалоги» ([ChatSessionsActivity]), чтобы человек начинал с
-     * выбора диалога, а не с пустого «Нового чата».
+     * главную ([HomeActivity]). Только так выполняется продуктовое правило:
+     * приложение открывается на главной, а чат — по уведомлению.
      *
      * Перекрёстный фейд задаётся явно: без него система берёт дефолтную
      * анимацию перехода темы (на HyperOS — «всплытие» с затемнением), и стык
@@ -372,11 +372,11 @@ class SplashActivity : ComponentActivity() {
         if (navigated) return
         navigated = true
         val target = when (SplashRoute.destinationFor(hasCredential)) {
-            // Тап по пуш-уведомлению ведёт сразу в конкретный диалог; обычный запуск
-            // приложения открывает страницу «Диалоги» ([ChatSessionsActivity]), а не
-            // пустой «Новый чат» — владелец начинает работу с выбора диалога.
-            SplashRoute.Destination.CHAT ->
-                if (hasPushTarget()) ChatActivity::class.java else ChatSessionsActivity::class.java
+            // Тап по пуш-уведомлению ведёт сразу в конкретный диалог; обычный
+            // запуск приложения открывает главную ([HomeActivity]) — хаб.
+            // Список диалогов остаётся уровнем внутри раздела «Чат».
+            SplashRoute.Destination.HOME ->
+                if (hasPushTarget()) ChatActivity::class.java else HomeActivity::class.java
             SplashRoute.Destination.LOGIN -> MainActivity::class.java
         }
         startActivity(targetIntent(target))

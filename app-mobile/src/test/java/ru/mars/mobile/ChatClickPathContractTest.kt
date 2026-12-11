@@ -140,15 +140,20 @@ class ChatClickPathContractTest {
     }
 
     @Test
-    fun `launch - MainActivity routes to ChatActivity when credential exists`() {
-        // Холодный старт: есть сохранённая авторизация -> сразу чат; нет -> форма логина.
+    fun `launch - MainActivity opens the home hub, chat only from a push`() {
+        // Холодный старт: есть сохранённая авторизация -> главная; нет -> форма логина.
+        // Чат — только когда запуск пришёл тапом по уведомлению (push-адресат).
         assertTrue(
-            "MainActivity обязан открывать чат при наличии credentials",
+            "MainActivity обязан маршрутизировать запуск при наличии credentials",
             main.contains("store.read() != null") && main.contains("openChat()")
         )
         assertTrue(
-            "openChat() обязан стартовать ChatActivity",
-            Regex("fun openChat\\(\\)[\\s\\S]{0,300}ChatActivity::class\\.java").containsMatchIn(main)
+            "обычный запуск обязан открывать главную, а не чат",
+            Regex("fun openChat\\(\\)[\\s\\S]{0,400}else\\s+HomeActivity::class\\.java").containsMatchIn(main)
+        )
+        assertTrue(
+            "чат открывается только при push-адресате",
+            Regex("val fromPush[\\s\\S]{0,160}ChatActivity::class\\.java").containsMatchIn(main)
         )
     }
 
