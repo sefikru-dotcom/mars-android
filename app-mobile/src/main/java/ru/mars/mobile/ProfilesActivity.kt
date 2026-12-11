@@ -52,7 +52,7 @@ class ProfilesActivity : ComponentActivity() {
     }
 
     private fun buildView(): View {
-        scaffold = SectionScaffold.create(this, getString(R.string.profiles_screen_title), ::reload)
+        scaffold = SectionScaffold.create(this, getString(R.string.profiles_screen_title), ::reload, bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.SPACES) })
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scaffold.content.addView(
             ScrollView(this).apply {

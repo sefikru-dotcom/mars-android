@@ -67,7 +67,7 @@ class MemoryActivity : ComponentActivity() {
     }
 
     private fun buildView(): View {
-        scaffold = SectionScaffold.create(this, "Память Марса", ::load)
+        scaffold = SectionScaffold.create(this, "Память Марса", ::load, bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.MEMORY) })
 
         // Tab chips: Память / Профиль / SOUL / Контекст + «копировать» одной строкой;
         // шапка, «Назад», спиннер и «Обновить» — общий shell.

@@ -130,6 +130,7 @@ class ProjectsActivity : ComponentActivity() {
             onRefresh = {
                 loadMetrics()
             },
+            bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.PROJECTS) },
         )
 
         updated.visibility = View.VISIBLE

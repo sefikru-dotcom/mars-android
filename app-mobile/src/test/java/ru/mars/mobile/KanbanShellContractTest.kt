@@ -49,8 +49,11 @@ class KanbanShellContractTest {
     @Test
     fun `kanban screen is built on the shared shell`() {
         assertTrue(
-            "Экран обязан создаваться через SectionScaffold с заголовком KanbanPolicy.SCREEN_TITLE и refresh-колбэком reload",
-            kanban.contains("SectionScaffold.create(this, KanbanPolicy.SCREEN_TITLE, ::load)")
+            "Экран обязан создаваться через SectionScaffold с заголовком KanbanPolicy.SCREEN_TITLE, refresh-колбэком load и нижним баром раздела KANBAN",
+            kanban.contains(
+                "SectionScaffold.create(this, KanbanPolicy.SCREEN_TITLE, ::load, " +
+                    "bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.KANBAN) })"
+            )
         )
         assertTrue("Контент обязан добавляться в scaffold.content", kanban.contains("scaffold.content.addView"))
         assertTrue("Корень экрана — scaffold.root", kanban.contains("return scaffold.root"))
