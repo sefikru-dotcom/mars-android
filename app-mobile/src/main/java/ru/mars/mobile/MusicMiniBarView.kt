@@ -2,9 +2,11 @@ package ru.mars.mobile
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -39,6 +41,8 @@ internal class MusicMiniBarView(
     private val onPrevious: () -> Unit,
     private val onVolume: (Int) -> Unit,
     private val onListenHere: () -> Unit,
+    /** Лайк/анлайк трека полосы: реализует хост, полоса только зовёт. */
+    private val onToggleFavorite: (MusicTrack) -> Unit = {},
 ) {
     val root: LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -54,6 +58,12 @@ internal class MusicMiniBarView(
     private val playBtn: ImageButton
     private val listenBtn: TextView
     private val volumeSeek: SeekBar
+    private val cover: ImageView
+    private val coverPlaceholder: ImageView
+    private val heartBtn: ImageButton
+
+    /** Трек, который сейчас в полосе: по нему идёт лайк. */
+    private var currentTrack: MusicTrack? = null
 
     /** Последнее применённое состояние: сравнение по видимости, не по View.visibility. */
     var isShown: Boolean = false
@@ -64,13 +74,26 @@ internal class MusicMiniBarView(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        row.addView(
-            ImageView(context).apply {
-                setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_nav_music))
-                imageTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
-            },
-            LinearLayout.LayoutParams(dp(context, 18), dp(context, 18)).apply { marginEnd = dp(context, 8) },
-        )
+        // Обложка 40dp со скруглением: главный визуальный якорь полосы. Пока картинка
+        // не загружена (или её нет у трека), на её месте — та же иконка ноты, что была
+        // раньше: полоса не «прыгает» при появлении кадра обложки.
+        val coverWrap = FrameLayout(context).apply {
+            clipToOutline = true
+            background = MarsTheme.card(context, MarsTheme.SURFACE_SUBTLE, radiusDp = 8, strokeColor = MarsTheme.BORDER_SUBTLE)
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+        }
+        coverPlaceholder = ImageView(context).apply {
+            setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_music))
+            imageTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
+            scaleType = ImageView.ScaleType.CENTER
+        }
+        coverWrap.addView(coverPlaceholder, FrameLayout.LayoutParams(-1, -1))
+        cover = ImageView(context).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            visibility = View.GONE
+        }
+        coverWrap.addView(cover, FrameLayout.LayoutParams(-1, -1))
+        row.addView(coverWrap, LinearLayout.LayoutParams(dp(context, 40), dp(context, 40)).apply { marginEnd = dp(context, 8) })
 
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         trackLine = TextView(context).apply {
@@ -102,6 +125,18 @@ internal class MusicMiniBarView(
             bg = MarsTheme.ACCENT, iconTint = MarsTheme.TEXT_STRONG, sizeDp = 34,
         ).apply { setOnClickListener { onTogglePlay() } }
         row.addView(playBtn, LinearLayout.LayoutParams(dp(context, 34), dp(context, 34)).apply { marginStart = dp(context, 6) })
+
+        // Сердечко: лайк прямо из полосы. Та же иконка и тот же общий кэш избранного
+        // (MusicSession), что у раскрытого плеера и списка треков.
+        heartBtn = MarsTheme.circleIconButton(
+            context, R.drawable.ic_favorite_border, MusicA11yPolicy.heartAction(false),
+            bg = Color.TRANSPARENT, iconTint = MarsTheme.TEXT_MUTED, sizeDp = 32, strokeColor = 0,
+        ).apply {
+            setOnClickListener {
+                currentTrack?.let { track -> onToggleFavorite(track) }
+            }
+        }
+        row.addView(heartBtn, LinearLayout.LayoutParams(dp(context, 32), dp(context, 32)).apply { marginStart = dp(context, 4) })
 
         val next = MarsTheme.circleIconButton(
             context, R.drawable.ic_skip_next, "Следующий трек",
@@ -165,6 +200,11 @@ internal class MusicMiniBarView(
      */
     fun render(state: MiniPlayerUiState, isPlaying: Boolean) {
         isShown = state.visible
+        currentTrack = state.trackId?.let { id ->
+            // Трек для лайка: сначала локальный текущий, иначе трек remote-сессии —
+            // ровно тот, что показывает state.titleText.
+            MarsMusicPlayer.currentTrack?.takeIf { it.id == id } ?: MusicSession.currentView().track?.takeIf { it.id == id }
+        }
         if (!state.visible) {
             root.visibility = View.GONE
             return
@@ -178,6 +218,25 @@ internal class MusicMiniBarView(
         playBtn.setImageDrawable(ContextCompat.getDrawable(root.context, if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play))
         playBtn.contentDescription = MusicA11yPolicy.playPauseAction(isPlaying)
         if (volumeSeek.progress != state.volumePercent) volumeSeek.progress = state.volumePercent
+        // Обложка: грузим только при РЕАЛЬНОЙ смене URL (иначе каждый кадр прогресса
+        // дёргал бы загрузчик). Нет обложки — видна иконка-заглушка.
+        val url = state.artworkUrl
+        if (cover.tag != url) {
+            cover.tag = url
+            if (url == null) {
+                cover.visibility = View.GONE
+                cover.setImageDrawable(null)
+            } else {
+                cover.visibility = View.VISIBLE
+                ImageLoader.load(url, cover)
+            }
+        }
+        coverPlaceholder.visibility = if (state.artworkUrl == null) View.VISIBLE else View.GONE
+        // Сердечко: состояние из общего кэша избранного, подпись — общая политика.
+        heartBtn.setImageResource(if (state.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border)
+        heartBtn.imageTintList = ColorStateList.valueOf(if (state.isFavorite) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED)
+        heartBtn.contentDescription = MusicA11yPolicy.heartAction(state.isFavorite)
+        heartBtn.visibility = if (state.trackId == null) View.GONE else View.VISIBLE
     }
 
     private fun dp(context: Context, value: Int): Int = MarsTheme.dp(context, value)

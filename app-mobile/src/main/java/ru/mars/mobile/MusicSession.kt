@@ -3,6 +3,10 @@ package ru.mars.mobile
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import ru.mars.network.model.MusicPlayerState
 import ru.mars.network.model.MusicTrack
 import ru.mars.network.repository.MusicRepository
@@ -65,6 +69,61 @@ object MusicSession {
         devices = devices,
         localIsPlaying = MarsMusicPlayer.isPlaying,
     )
+
+    // ─── Избранное: один кэш на процесс ───────────────────────────────────────
+    // Раньше набор жил в MusicActivity. Но сердечко теперь есть и в мини-плеере
+    // чата, и в полосе списка диалогов: два независимых набора разошлись бы молча
+    // (лайк в чате не виден в музыке). Источник истины — здесь, экраны читают.
+
+    @Volatile
+    private var favorites: Set<String> = emptySet()
+
+    /** Идентификаторы лайкнутых треков (снимок; менять только через [refreshFavorites]/[toggleFavorite]). */
+    val favoriteIds: Set<String> get() = favorites
+
+    /** Лайкнут ли трек (null/пусто — нет). */
+    fun isFavorite(videoId: String?): Boolean = videoId != null && favorites.contains(videoId)
+
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Перечитывает избранное с сервера и перерисовывает наблюдателей.
+     * Ошибка сети НЕ сбрасывает кэш: показать «ничего не лайкнуто» при обрыве —
+     * хуже, чем оставить прошлый достоверный снимок.
+     */
+    fun refreshFavorites(onDone: (() -> Unit)? = null) {
+        val repo = repository ?: return
+        ioScope.launch {
+            val favs = runCatching { repo.getFavorites() }.getOrNull()
+            if (favs != null) favorites = favs.map { it.id }.toSet()
+            mainHandler.post {
+                publish()
+                onDone?.invoke()
+            }
+        }
+    }
+
+    /**
+     * Переключает лайк и обновляет общий кэш. Сетевой вызов идёт на IO, а результат
+     * приходит на главный поток: [onResult] получает null при сбое (тогда кэш не
+     * трогаем — UI не должен показывать ложное состояние).
+     */
+    fun toggleFavorite(track: MusicTrack, onResult: (Boolean?) -> Unit = {}) {
+        val repo = repository ?: run {
+            onResult(null)
+            return
+        }
+        ioScope.launch {
+            val result = runCatching { repo.toggleFavorite(track.id, track) }.getOrNull()
+            if (result != null) {
+                favorites = if (result) favorites + track.id else favorites - track.id
+            }
+            mainHandler.post {
+                publish()
+                onResult(result)
+            }
+        }
+    }
 
     /**
      * Запускает сессию: один раз на процесс. Повторный вызов — no-op (Activity может

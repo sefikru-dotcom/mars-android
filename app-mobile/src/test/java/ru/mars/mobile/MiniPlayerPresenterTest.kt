@@ -281,4 +281,47 @@ class MiniPlayerPresenterTest {
         // track returns INSIDE the hide window → must reveal again, not stall
         assertEquals(MiniPlayerAction.REVEAL, MiniPlayerPresenter.motionAction(intended, true))
     }
+
+    // ─── Волна 40: обложка и лайк в полосе ────────────────────────────────────
+
+    @Test fun artworkUrlIsTakenFromTrackThumbnail() {
+        val t = MusicTrack(id = "1", title = "Ночь", artist = "Кино", thumbnail = "https://x/cover.jpg")
+        assertEquals("https://x/cover.jpg", MiniPlayerPresenter.resolve(t, true).artworkUrl)
+    }
+
+    @Test fun blankThumbnailGivesNoArtwork() {
+        val t = MusicTrack(id = "1", title = "Ночь", artist = "Кино", thumbnail = "   ")
+        assertEquals(null, MiniPlayerPresenter.resolve(t, true).artworkUrl)
+        assertEquals(null, MiniPlayerPresenter.resolve(null, true).artworkUrl)
+    }
+
+    @Test fun trackIdIsCarriedForFavoritesToggle() {
+        // Полоса зовёт лайк по id: без него сердечко не знает, что переключать.
+        val t = MusicTrack(id = "abc", title = "Ночь", artist = "Кино")
+        assertEquals("abc", MiniPlayerPresenter.resolve(t, true).trackId)
+        assertEquals(null, MiniPlayerUiState.HIDDEN.trackId)
+    }
+
+    @Test fun remoteStateCarriesArtworkAndTrackIdOfRemoteTrack() {
+        val remote = MusicTrack(id = "r1", title = "Трек ноутбука", artist = "X", thumbnail = "https://x/r.jpg")
+        val view = RemoteSessionView(
+            activeDeviceId = "laptop",
+            activeDeviceName = "Office Ноутбук",
+            isOwnDeviceActive = false,
+            track = remote,
+            isPlaying = true,
+            hasRemotePlayback = true,
+        )
+        val state = MiniPlayerPresenter.resolveFor(view, localTrack = null, localIsPlaying = false)
+        assertEquals("https://x/r.jpg", state.artworkUrl)
+        assertEquals("r1", state.trackId)
+    }
+
+    @Test fun percentOfClampsOutOfRangeVolumes() {
+        assertEquals(100, MiniPlayerPresenter.percentOf(1.0))
+        assertEquals(0, MiniPlayerPresenter.percentOf(0.0))
+        assertEquals(100, MiniPlayerPresenter.percentOf(2.5))
+        assertEquals(0, MiniPlayerPresenter.percentOf(-1.0))
+        assertEquals(80, MiniPlayerPresenter.percentOf(0.8))
+    }
 }

@@ -48,6 +48,15 @@ data class MiniPlayerUiState(
      * ([MusicSession.sendRemoteCommand]), а слайдер меняет чужую громкость.
      */
     val isRemote: Boolean = false,
+    /**
+     * URL обложки текущего трека (null/пусто — обложки нет, полоса рисует иконку).
+     * Один расчёт на все поверхности: и мини-плеер чата, и полоса списка диалогов.
+     */
+    val artworkUrl: String? = null,
+    /** Лайкнут ли текущий трек — рисует сердечко в полосе. */
+    val isFavorite: Boolean = false,
+    /** Id трека полосы (null — показывать некого); по нему идёт лайк. */
+    val trackId: String? = null,
 ) {
     companion object {
         /** State of the hidden strip (no current track). */
@@ -138,8 +147,15 @@ object MiniPlayerPresenter {
             titleText = formatTitle(track.title, track.artist),
             showPauseIcon = isPlaying,
             statusLabel = MusicA11yPolicy.playPauseAction(isPlaying),
+            artworkUrl = artworkOf(track),
+            isFavorite = MusicSession.isFavorite(track.id),
+            trackId = track.id,
         )
     }
+
+    /** URL обложки трека; null/пробелы — обложки нет (та же норма, что у раскрытого плеера). */
+    fun artworkOf(track: MusicTrack?): String? =
+        track?.thumbnail?.trim()?.takeIf { it.isNotEmpty() }
 
     /**
      * Полоса чата с учётом remote-сессии (wave31): раньше она жила только по локальному
@@ -175,6 +191,9 @@ object MiniPlayerPresenter {
                 showListenHere = view.canTransferHere,
                 volumePercent = percentOf(view.volume),
                 isRemote = true,
+                artworkUrl = artworkOf(remoteTrack),
+                isFavorite = MusicSession.isFavorite(remoteTrack?.id),
+                trackId = remoteTrack?.id,
             )
         }
         if (localTrack == null) return MiniPlayerUiState.HIDDEN
