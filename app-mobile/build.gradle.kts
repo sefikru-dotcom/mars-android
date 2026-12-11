@@ -43,8 +43,8 @@ android {
         applicationId = "ru.mars.mobile"
         minSdk = 28
         targetSdk = 34
-        versionCode = 65
-        versionName = "1.14.0-wave40-ui-music-modes"
+        versionCode = 66
+        versionName = "1.14.1-wave40-timer-in-process"
         // Локали: свои строки живут ТОЛЬКО в values/ (ru) — каталогов values-en/
         // и других локалей в модуле нет, поэтому весь UI-текст и так русский.
         // Библиотеки (appcompat, firebase, core) тянут ~84 локали: без среза в APK
