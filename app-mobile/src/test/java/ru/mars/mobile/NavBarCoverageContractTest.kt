@@ -276,9 +276,14 @@ class NavBarCoverageContractTest {
             "список диалогов открывается корнем раздела CHAT (тоже CLEAR_TOP|SINGLE_TOP внутри)",
             nav.contains("AppNavIntents.sessionListIntent(activity)"),
         )
+        // Гвард «тап по активной вкладке не запускает Activity» сохранён, и с волны 40
+        // переход обязан идти через ОБЩИЙ ритм клиента ([ScreenTransitions]): системная
+        // анимация окна даёт каждому экрану свой тайминг, и на стыке двух Activity с
+        // новым GL-фоном это читается как подвисание. Проверка стала строже: нужен и
+        // гвард, и общий helper, и Intent из [NavBarNavigation.intentFor].
         assertTrue(
             "тап по активной вкладке не запускает Activity",
-            nav.contains("tab != active -> activity.startActivity(intentFor(activity, tab))"),
+            nav.contains("tab != active -> ScreenTransitions.start(activity, intentFor(activity, tab))"),
         )
         assertTrue(
             "музыка открывается разделом, а не самодельным Intent",

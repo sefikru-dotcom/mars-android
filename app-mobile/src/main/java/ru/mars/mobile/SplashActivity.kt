@@ -380,7 +380,10 @@ class SplashActivity : ComponentActivity() {
             SplashRoute.Destination.LOGIN -> MainActivity::class.java
         }
         startActivity(targetIntent(target))
-        overridePendingTransition(R.anim.mars_fade_in, R.anim.mars_fade_out)
+        // Тот же helper, что у остальных экранов: он же гасит переход при reduce motion
+        // (раньше системная настройка действовала только на гашение контента заставки, а
+        // окно всё равно «всплывало» системной анимацией).
+        ScreenTransitions.applyFade(this)
         finish()
     }
 

@@ -170,7 +170,19 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
         setBackgroundColor(MarsSpaceShaderPolicy.COLOR_VOID_TOP)
         canvasBackdrop.visibility = GONE
         addView(canvasBackdrop, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        createGlSurface()
+        // GL-поверхность НЕ создаётся здесь намеренно.
+        //
+        // `createGlSurface` поднимает `GLSurfaceView` и его GL-поток: на первом кадре после
+        // attach драйвер создаёт EGL-контекст и компилирует программу шейдера. Если это
+        // происходит в конструкторе (то есть внутри `onCreate` экрана), работа конкурирует
+        // с раскладкой и первым кадром вёрстки за один и тот же бюджет кадра — а на
+        // переходе между экранами таких бюджетов всего несколько. Человек видит это как
+        // «экран показался и подвис».
+        //
+        // Поэтому подключение отложено на кадр ПОСЛЕ первого layout ([ensureGlSurface]):
+        // сначала окно показывает контент (и windowBackground — тот же брендовый кадр),
+        // и только затем поднимается живой слой. Сцена, палитра и шейдер не меняются —
+        // меняется только МОМЕНТ подключения.
     }
 
     // ── Публичный API ───────────────────────────────────────────────────────────────────
@@ -366,6 +378,32 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
 
     // ── GL ─────────────────────────────────────────────────────────────────────────────
 
+    /**
+     * Поднять GL-поверхность, если её ещё нет.
+     *
+     * Вызывается НЕ из конструктора, а после первого layout ([onAttachedToWindow] через
+     * `post {}`): к этому моменту окно уже показало фон (`windowBackground` — тот же
+     * брендовый кадр) и контент, поэтому создание EGL-контекста и компиляция шейдера не
+     * отбирают бюджет у первого кадра вёрстки. Идемпотентно: повторный вызов после
+     * фоллбэка на Canvas ничего не поднимает.
+     *
+     * Почему это про переходы между экранами: каждая Activity держит СВОЙ фон, то есть
+     * на каждый переход приходится одно создание EGL-контекста и одна компиляция
+     * программы шейдера. Отложив их на кадр после раскладки, мы разводим во времени
+     * «показать экран» и «поднять GPU-слой» — глаз видит отзывчивый переход, а живой
+     * фон догоняет следующим кадром (он непрозрачен и лежит ПОД контентом, поэтому
+     * подмена статичного кадра на живой не заметна).
+     */
+    private fun ensureGlSurface() {
+        if (glView != null || fallingBack) return
+        if (!isAttachedToWindow) return
+        createGlSurface()
+        // Вьюха уже разложена (layout прошёл до `post`), поэтому размер буфера применяем
+        // здесь явно: `onSizeChanged` больше не придёт.
+        if (width > 0 && height > 0) onSizeChanged(width, height, width, height)
+        if (shouldRender()) resumeRendering()
+    }
+
     private fun createGlSurface() {
         val glVersion = reportedGlEsVersion()
         if (glVersion < ES2_VERSION) {
@@ -502,6 +540,14 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
 
     private fun resumeRendering() {
         if (!shouldRender()) return
+        // GL-поверхность ещё не поднята — это нормальный момент между attach и отложенным
+        // подключением. Не «выходим навсегда»: просим подключение и вернёмся сюда же из
+        // [ensureGlSurface]. Иначе спрятанный в `GONE` голосовой слой, который показали
+        // раньше, чем успел выполниться `post`, остался бы без живой сцены.
+        if (glView == null && !fallingBack) {
+            post { ensureGlSurface() }
+            return
+        }
         glResume()
         val scale = animatorScale()
         val animate = MarsSpaceShaderPolicy.shouldAnimate(
@@ -565,6 +611,12 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
         // Голосовой слой приезжает в окно уже скрытым (`GONE`): кадры не нужны, пока его не
         // покажут, иначе GL-поток грел бы телефон под лентой чата.
         if (shouldRender()) resumeRendering() else pauseRendering()
+        // Живой слой подключается ПЕРВЫМ кадром после раскладки: `onAttachedToWindow`
+        // приходит внутри прохода measure/layout, и запуск GL-потока прямо здесь
+        // конкурировал бы с раскладкой этого же экрана за бюджет кадра. `post` выполняется
+        // после прохода — контент уже на экране, и компиляция шейдера не задерживает его
+        // появление. Вызов идемпотентен и сам решает, нужен ли слой вообще.
+        if (!fallingBack && glView == null) post { ensureGlSurface() }
     }
 
     override fun onDetachedFromWindow() {

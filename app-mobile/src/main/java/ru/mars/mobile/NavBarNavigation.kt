@@ -51,7 +51,12 @@ object NavBarNavigation {
         val dp = { v: Int -> MarsTheme.dp(activity, v) }
         val bar = BottomNavBar(activity, active) { tab ->
             when {
-                tab != active -> activity.startActivity(intentFor(activity, tab))
+                // Переход по вкладке идёт через ОДИН ритм клиента ([ScreenTransitions]):
+                // без него система берёт свою анимацию окна (на HyperOS — «всплытие»
+                // с затемнением), и переход между экранами с новым GL-фоном читается
+                // как рывок: первое, что видно у нового окна, — windowBackground, а
+                // вёрстка появляется через несколько кадров.
+                tab != active -> ScreenTransitions.start(activity, intentFor(activity, tab))
                 reselect == Reselect.SCROLL_TOP && tab == NavBarTab.HOME -> onScrollTop?.invoke()
                 // Своя вкладка без действия: переоткрытие дало бы второй экземпляр в стеке.
                 else -> Unit
