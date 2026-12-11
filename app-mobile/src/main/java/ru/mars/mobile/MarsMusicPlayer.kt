@@ -5,9 +5,11 @@ import android.content.pm.PackageManager
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
+import android.media.audiofx.Virtualizer
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -69,6 +71,7 @@ object MarsMusicPlayer {
     /** Session audio effects bound to the current engine's audio session. */
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
+    private var virtualizer: Virtualizer? = null
 
     /** Pure queue logic (order, shuffle, repeat, growth); the UI mirrors and toggles it. */
     val queueManager = MusicQueueManager()
@@ -77,6 +80,8 @@ object MarsMusicPlayer {
     private val retryPolicy = PlaybackRetryPolicy()
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
     private var pendingRetry: Runnable? = null
+    /** Одноразовый дедлайн таймера сна (см. [setSleepTimer]); null = таймер не идёт. */
+    private var sleepPending: Runnable? = null
     /** Position the next prepared stream must seek to (mid-track retry); 0 = start over. */
     private var retryResumeMs = 0
 
@@ -118,6 +123,17 @@ object MarsMusicPlayer {
         private set
     /** Current sound settings (preset, on/off, Bass Boost); survives track changes. */
     @Volatile var audioFxState: AudioFxState = AudioFxState()
+        private set
+
+    /**
+     * Настройки воспроизведения (волна 40): скорость и ручная кривая эквалайзера.
+     * Применяются к живому движку сразу и восстанавливаются из SharedPreferences.
+     */
+    @Volatile var playbackState: MusicPlaybackState = MusicPlaybackState()
+        private set
+
+    /** Момент автопаузы по таймеру сна (System.currentTimeMillis); null = таймер выключен. */
+    @Volatile var sleepDeadlineMs: Long? = null
         private set
 
     /**
@@ -263,6 +279,11 @@ object MarsMusicPlayer {
                 /* handleAudioFocus= */ false,
             )
             player.volume = userVolume
+            // Сохранённая скорость применяется к свежему движку (настройка переживает треки).
+            runCatching {
+                player.playbackParameters =
+                    androidx.media3.common.PlaybackParameters(MusicPlaybackPolicy.sanitizeSpeed(playbackState.speed))
+            }
             // Queue order/shuffle/repeat lives in MusicQueueManager (one item at a time),
             // so the engine's own playlist logic must stay out of it.
             player.repeatMode = Player.REPEAT_MODE_OFF
@@ -347,6 +368,7 @@ object MarsMusicPlayer {
 
     /** Tears the engine down (listener first, so a dying engine cannot call back). */
     private fun releaseEngine() {
+        cancelFade()
         val player = engine ?: return
         engine = null
         runCatching {
@@ -367,6 +389,60 @@ object MarsMusicPlayer {
     }
 
     /**
+     * Обновляет настройки воспроизведения (сохраняются UI-слоем в
+     * [MusicPlaybackSettings]) и применяет к живому движку: скорость — через
+     * PlaybackParameters, ручная кривая эквалайзера — поверх пресета.
+     */
+    @Synchronized
+    fun setPlaybackState(state: MusicPlaybackState) {
+        playbackState = MusicPlaybackPolicy.sanitizePlaybackState(state)
+        applyPlaybackSpeed(playbackState.speed)
+        applyAudioFx(playbackState.eqCurveDb, audioFxState.preset, audioFxState.bassBoost.toShort())
+    }
+
+    /**
+     * Таймер сна: [minutes] минут до автопаузы, 0 — отменить. В отличие от остальных
+     * настроек не персистится (разовое действие, а не конфигурация) и живёт в
+     * процессном объекте одноразовым [Runnable] на главном лупере: Activity может
+     * умереть — таймер всё равно сработает, пока жив процесс. Смерть процесса его
+     * сбрасывает, как и любой другой in-memory таймер.
+     */
+    @Synchronized
+    fun setSleepTimer(minutes: Int) {
+        cancelSleepTimer()
+        val deadline = MusicPlaybackPolicy.sleepDeadlineMillis(minutes, System.currentTimeMillis())
+        sleepDeadlineMs = deadline
+        if (deadline == null) return
+        val fire = Runnable {
+            synchronized(MarsMusicPlayer) {
+                sleepPending = null
+                sleepDeadlineMs = null
+                if (isPlaying) pause()
+                notifyState()
+            }
+        }
+        sleepPending = fire
+        mainHandler.postDelayed(fire, (deadline - System.currentTimeMillis()).coerceAtLeast(0L))
+    }
+
+    private fun cancelSleepTimer() {
+        sleepPending?.let { mainHandler.removeCallbacks(it) }
+        sleepPending = null
+        sleepDeadlineMs = null
+    }
+
+    /** Скорость воспроизведения живого движка (1.0 = норма); для нового движка — при старте. */
+    @Synchronized
+    fun applyPlaybackSpeed(speed: Float) {
+        val clean = MusicPlaybackPolicy.sanitizeSpeed(speed)
+        engine?.let { player ->
+            runCatching {
+                player.playbackParameters = androidx.media3.common.PlaybackParameters(clean)
+            }
+        }
+    }
+
+    /**
      * Applies [preset] to the attached [Equalizer] and [bassBoostStrength] (0..1000) to the
      * attached [BassBoost], honoring [audioFxState].enabled. Fully fail-safe: effects are
      * optional hardware, so every call is guarded (try-catch) and each status is checked
@@ -374,6 +450,21 @@ object MarsMusicPlayer {
      */
     @Synchronized
     fun applyAudioFx(preset: AudioFxPreset, bassBoostStrength: Short) {
+        applyAudioFx(null, preset, bassBoostStrength)
+    }
+
+    /**
+     * Перегрузка с ручной кривой: [customCurveDb] != null — применяем произвольные
+     * уровни полос ([MusicPlaybackPolicy.customBandLevelsMb]) вместо кривой пресета
+     * (ручная правка ползунков поверх пресета, пресет остаётся «в памяти» и
+     * восстанавливается, когда кривая сброшена).
+     */
+    @Synchronized
+    fun applyAudioFx(
+        customCurveDb: IntArray?,
+        preset: AudioFxPreset,
+        bassBoostStrength: Short,
+    ) {
         val enabled = audioFxState.enabled
         equalizer?.let { eq ->
             runCatching {
@@ -382,12 +473,14 @@ object MarsMusicPlayer {
                 }
                 if (!enabled) return@runCatching
                 val range = eq.getBandLevelRange() ?: return@runCatching
-                val levels = AudioFxPolicy.bandLevelsMb(
-                    preset,
-                    eq.getNumberOfBands().toInt(),
-                    range[0].toInt(),
-                    range[1].toInt(),
-                )
+                val bands = eq.getNumberOfBands().toInt()
+                val levels = if (customCurveDb != null) {
+                    MusicPlaybackPolicy.customBandLevelsMb(
+                        customCurveDb, bands, range[0].toInt(), range[1].toInt(),
+                    )
+                } else {
+                    AudioFxPolicy.bandLevelsMb(preset, bands, range[0].toInt(), range[1].toInt())
+                }
                 // setBandLevel is void: a rejected band throws and is caught by runCatching.
                 for (band in levels.indices) {
                     eq.setBandLevel(band.toShort(), levels[band])
@@ -404,6 +497,16 @@ object MarsMusicPlayer {
                 if (wanted) bb.setStrength(strength) // void: failure throws into runCatching
             }
         }
+        virtualizer?.let { virt ->
+            runCatching {
+                val strength = AudioFxPolicy.sanitizeStrength(audioFxState.virtualizerStrength).toShort()
+                val wanted = enabled && strength > 0 && virt.getStrengthSupported()
+                if (virt.getEnabled() != wanted && virt.setEnabled(wanted) != AudioEffect.SUCCESS) {
+                    return@runCatching
+                }
+                if (wanted) virt.setStrength(strength)
+            }
+        }
     }
 
     /**
@@ -415,15 +518,18 @@ object MarsMusicPlayer {
         if (sessionId == 0) return // AudioEffect.ERROR_BAD_VALUE: invalid session
         equalizer = runCatching { Equalizer(0, sessionId) }.getOrNull()
         bassBoost = runCatching { BassBoost(0, sessionId) }.getOrNull()
-        applyAudioFx(audioFxState.preset, audioFxState.bassBoost.toShort())
+        virtualizer = runCatching { Virtualizer(0, sessionId) }.getOrNull()
+        applyAudioFx(playbackState.eqCurveDb, audioFxState.preset, audioFxState.bassBoost.toShort())
     }
 
     /** Releases session effects alongside the engine they are bound to. */
     private fun releaseAudioFx() {
         equalizer?.let { effect -> runCatching { effect.release() } }
         bassBoost?.let { effect -> runCatching { effect.release() } }
+        virtualizer?.let { effect -> runCatching { effect.release() } }
         equalizer = null
         bassBoost = null
+        virtualizer = null
     }
 
     @Synchronized fun togglePlay() { if (isPlaying) pause() else play() }
@@ -445,6 +551,7 @@ object MarsMusicPlayer {
             // restarts the song; MediaPlayer.start() did the same from PlaybackCompleted.
             if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
             player.playWhenReady = true // renders now, or the moment buffering finishes
+            startFadeIn(player)
             isPlaying = true
             notifyState()
         }
@@ -454,10 +561,77 @@ object MarsMusicPlayer {
         val player = engine ?: return
         runCatching {
             lastKnownPositionMs = currentPosition
-            player.playWhenReady = false // position kept, no engine exception path
+            // ExoPlayer не имеет встроенного кроссфейда; честная замена — короткий
+            // фейд-аут перед паузой, чтобы не было щелчка на границе (волна 40).
+            startFadeOut(player)
             isPlaying = false
             notifyState()
         }
+    }
+
+    // --- Фейд громкости при старте/паузе (ramp 250 мс, см. MusicPlaybackPolicy.FADE_MS) ---
+
+    private var fadeRunnable: Runnable? = null
+
+    /** Плавный старт громкости 0→userVolume после play(). */
+    private fun startFadeIn(player: ExoPlayer) {
+        cancelFade()
+        val target = userVolume
+        val fadeMs = MusicPlaybackPolicy.FADE_MS.toLong()
+        val startMs = SystemClock.uptimeMillis()
+        val step = object : Runnable {
+            override fun run() {
+                synchronized(MarsMusicPlayer) {
+                    fadeRunnable = null
+                    val elapsed = (SystemClock.uptimeMillis() - startMs).toInt()
+                    val v = MusicPlaybackPolicy.fadeVolume(elapsed) * target
+                    runCatching { player.volume = v }
+                    if (elapsed < fadeMs) {
+                        fadeRunnable = this
+                        mainHandler.postDelayed(this, 16)
+                    } else {
+                        runCatching { player.volume = target }
+                    }
+                }
+            }
+        }
+        runCatching { player.volume = 0f }
+        fadeRunnable = step
+        mainHandler.postDelayed(step, 16)
+    }
+
+    /** Плавное затухание userVolume→0 перед установкой playWhenReady=false. */
+    private fun startFadeOut(player: ExoPlayer) {
+        cancelFade()
+        val from = runCatching { player.volume }.getOrDefault(userVolume)
+        val fadeMs = MusicPlaybackPolicy.FADE_MS.toLong()
+        val startMs = SystemClock.uptimeMillis()
+        val step = object : Runnable {
+            override fun run() {
+                synchronized(MarsMusicPlayer) {
+                    fadeRunnable = null
+                    val elapsed = (SystemClock.uptimeMillis() - startMs).toInt()
+                    val v = from * (1f - MusicPlaybackPolicy.fadeVolume(elapsed))
+                    runCatching { player.volume = v }
+                    if (elapsed < fadeMs) {
+                        fadeRunnable = this
+                        mainHandler.postDelayed(this, 16)
+                    } else {
+                        runCatching {
+                            player.playWhenReady = false
+                            player.volume = userVolume // на паузе восстанавливаем — фейд только на границе
+                        }
+                    }
+                }
+            }
+        }
+        fadeRunnable = step
+        mainHandler.postDelayed(step, 16)
+    }
+
+    private fun cancelFade() {
+        fadeRunnable?.let { mainHandler.removeCallbacks(it) }
+        fadeRunnable = null
     }
 
     /** Auto/manual advance: honors shuffle and repeat; stops when the queue is exhausted. */
