@@ -140,6 +140,7 @@ class InsightsActivity : ComponentActivity() {
             InsightsPolicy.SCREEN_TITLE,
             onRefresh = ::refreshActiveTab,
             headerStyle = SectionScaffold.HeaderStyle.COMPACT,
+            bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.ANALYTICS) },
         )
         scaffold.content.addView(buildTabs(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,

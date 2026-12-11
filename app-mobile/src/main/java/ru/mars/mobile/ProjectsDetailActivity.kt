@@ -37,6 +37,7 @@ class ProjectsDetailActivity : ComponentActivity() {
             this,
             project?.title?.takeIf { it.isNotBlank() } ?: "Проект",
             onRefresh = { /* данные карточки статичны: обновление на экране хаба */ },
+            bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.PROJECTS) },
         )
         scaffold.statusLine.visibility = View.GONE
 

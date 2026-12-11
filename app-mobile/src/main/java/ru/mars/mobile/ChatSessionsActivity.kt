@@ -1321,8 +1321,14 @@ class ChatSessionsActivity : ComponentActivity() {
     private fun buildView(): View {
         // Волна 28: левый бар убран — экран списка = только контент поверх общей
         // вуали (фон-кадр под ним, как на чате и хабе).
-        val root = FrameLayout(this).apply { setBackgroundColor(MarsTheme.SCREEN_VEIL) }
-        root.addView(buildListContent(), FrameLayout.LayoutParams(-1, -1))
+        // Волна 38: бар быстрых переходов стоит и здесь — корень вертикальный,
+        // чтобы бар лёг ПОД списком, а не поверх последней строки.
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(MarsTheme.SCREEN_VEIL)
+        }
+        root.addView(buildListContent(), LinearLayout.LayoutParams(-1, 0, 1f))
+        NavBarNavigation.attach(this, root, AppDestination.CHAT)
         return MarsSpaceBackgroundView.wrap(this, root)
     }
 
@@ -1338,8 +1344,10 @@ class ChatSessionsActivity : ComponentActivity() {
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            // Нижний safe-area забирает бар (NavBarNavigation): второй отступ снизу
+            // давал бы двойную полосу под списком.
             view.setPadding(dp(MarsTheme.GUTTER_DP), systemBars.top + dp(MarsTheme.SPACE_SM_DP),
-                dp(MarsTheme.GUTTER_DP), systemBars.bottom + dp(MarsTheme.SPACE_MD_DP))
+                dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_MD_DP))
             insets
         }
         ViewCompat.requestApplyInsets(root)

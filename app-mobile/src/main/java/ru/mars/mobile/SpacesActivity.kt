@@ -73,7 +73,7 @@ class SpacesActivity : ComponentActivity() {
     }
 
     private fun buildView(): View {
-        scaffold = SectionScaffold.create(this, SpacesPolicy.SCREEN_TITLE, ::reload)
+        scaffold = SectionScaffold.create(this, SpacesPolicy.SCREEN_TITLE, ::reload, bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.SPACES) })
         body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             // Вложенный скролл только у списка: шапка и live-строка экрана остаются

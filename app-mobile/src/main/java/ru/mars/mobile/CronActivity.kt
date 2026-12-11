@@ -53,7 +53,7 @@ class CronActivity : ComponentActivity() {
     }
 
     private fun buildView(): View {
-        scaffold = SectionScaffold.create(this, "Планировщик", ::loadJobs)
+        scaffold = SectionScaffold.create(this, "Планировщик", ::loadJobs, bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.SCHEDULER) })
         val content = scaffold.content
 
         // Компактная тихая кнопка создания — без визуально крупных элементов.

@@ -58,7 +58,7 @@ class SkillsActivity : ComponentActivity() {
     }
 
     private fun buildView(): View {
-        scaffold = SectionScaffold.create(this, "Скиллы Марса", ::load)
+        scaffold = SectionScaffold.create(this, "Скиллы Марса", ::load, bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.SKILLS) })
         val root = scaffold.root
         val content = scaffold.content
 

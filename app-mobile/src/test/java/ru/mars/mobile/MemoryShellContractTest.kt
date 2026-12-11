@@ -63,8 +63,11 @@ class MemoryShellContractTest {
     @Test
     fun `memory screen is built on the shared shell`() {
         assertTrue(
-            "Экран обязан создаваться через SectionScaffold с заголовком «Память Марса» и refresh-колбэком load",
-            memory.contains("SectionScaffold.create(this, \"Память Марса\", ::load)")
+            "Экран обязан создаваться через SectionScaffold с заголовком «Память Марса», refresh-колбэком load и нижним баром раздела MEMORY",
+            memory.contains(
+                "SectionScaffold.create(this, \"Память Марса\", ::load, " +
+                    "bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.MEMORY) })"
+            )
         )
         assertTrue("Контент обязан добавляться в scaffold.content", memory.contains("scaffold.content.addView"))
         assertTrue("Корень экрана — scaffold.root", memory.contains("return scaffold.root"))

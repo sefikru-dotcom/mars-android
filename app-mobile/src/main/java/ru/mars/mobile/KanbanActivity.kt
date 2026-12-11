@@ -304,7 +304,7 @@ class KanbanActivity : ComponentActivity() {
     private fun buildView(): View {
         // Волна 3: safe-area, шапка («Назад», заголовок, спиннер, «Обновить») и
         // статус-строка — общий shell разделов; экран добавляет только контент.
-        scaffold = SectionScaffold.create(this, KanbanPolicy.SCREEN_TITLE, ::load)
+        scaffold = SectionScaffold.create(this, KanbanPolicy.SCREEN_TITLE, ::load, bottomBar = { root -> NavBarNavigation.attach(this, root, AppDestination.KANBAN) })
 
         // Бейдж «доска только для чтения»: только серверный флаг read_only=true
         // (старый мост без маршрутов записи). При обычной доске бейджа нет —

@@ -89,8 +89,11 @@ class SettingsActivity : ComponentActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            // Нижний safe-area забирает бар быстрых переходов (NavBarNavigation),
+            // поэтому корень отдаёт только верхний: второй отступ снизу давал
+            // двойную полосу, а второй слушатель на content затирал её вовсе.
             view.setPadding(dp(MarsTheme.GUTTER_DP), systemBars.top + dp(MarsTheme.SPACE_SM_DP),
-                dp(MarsTheme.GUTTER_DP), systemBars.bottom + dp(MarsTheme.SPACE_LG_DP))
+                dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_LG_DP))
             insets
         }
         ViewCompat.requestApplyInsets(root)
@@ -132,13 +135,8 @@ class SettingsActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_LG_DP))
         }
-        // Волна 36-G: нижний safe-area для контента внутри ScrollView — последняя
-        // карточка («О приложении») не должна прижиматься к home-indicator.
-        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, systemBars.bottom + dp(MarsTheme.SPACE_LG_DP))
-            insets
-        }
+        // Волна 38: нижний safe-area внутри ScrollView больше не дублируется —
+        // его забирает бар быстрых переходов, иначе на экране был двойной отступ.
 
         // SECTION: Сервер и подключение
         content.addView(buildSectionHeader("СЕРВЕР И СВЯЗЬ"))
@@ -296,6 +294,7 @@ class SettingsActivity : ComponentActivity() {
 
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        NavBarNavigation.attach(this, root, AppDestination.SETTINGS)
         return MarsSpaceBackgroundView.wrap(this, root)
     }
 
