@@ -31,6 +31,11 @@ import ru.mars.network.credential.AndroidKeyStoreCredentialStore
 import ru.mars.network.model.MusicTrack
 import ru.mars.network.model.SessionItem
 import ru.mars.network.repository.SessionRepository
+import ru.mars.mobile.HomeBlocksView.buildBackupBlock
+import ru.mars.mobile.HomeBlocksView.buildProjectsBlock
+import ru.mars.mobile.HomeBlocksView.buildVitalsBlock
+import ru.mars.mobile.HomeStatusBlocks.buildMusicBlock
+import ru.mars.mobile.HomeStatusBlocks.buildServerBlock
 
 /**
  * «Живой хаб» — стартовый экран приложения вместо левого бара (волна 28).
@@ -51,6 +56,15 @@ class HomeActivity : ComponentActivity() {
     private lateinit var nowCardBox: LinearLayout
     private lateinit var sectionsGrid: LinearLayout
     private lateinit var statusLine: TextView
+    /** Контейнер живых блоков (Сервер, Хост, Проекты, Бэкапы, Музыка). */
+    private lateinit var blocksBox: LinearLayout
+    /** Снимок связи с сервером — считается по ФАКТУ загрузки списка диалогов. */
+    private var serverLink: HomeStatusBlocks.ServerLink =
+        HomeStatusBlocks.ServerLink(reachable = null, lastSyncMillis = null, sessionCount = 0)
+    /** Парсированные метрики дашборда для блоков «Хост/Проекты/Бэкапы». */
+    private var hostVitals: HomeBlocksPolicy.HostVitals? = null
+    private var projectsVitals: HomeBlocksPolicy.ProjectsVitals? = null
+    private var backupVitals: HomeBlocksPolicy.BackupVitals? = null
 
     private var sessions: List<SessionItem> = emptyList()
     private var healthyServices: Int? = null
@@ -189,6 +203,7 @@ class HomeActivity : ComponentActivity() {
         root.addView(header)
 
         val scroll = ScrollView(this).apply {
+            id = SCROLL_ID
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
         }
@@ -196,6 +211,12 @@ class HomeActivity : ComponentActivity() {
 
         nowCardBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(nowCardBox)
+
+        // Живые блоки состояния: что происходит на сервере, на хосте, в проектах,
+        // в бэкапах и что играет. Идут ПЕРВЫМИ после карточки «Сейчас»: главная
+        // отвечает на «всё ли в порядке», а не только на «куда пойти».
+        blocksBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(blocksBox)
 
         content.addView(TextView(this).apply {
             text = "Разделы"
@@ -231,7 +252,43 @@ class HomeActivity : ComponentActivity() {
         body.addView(scroll.apply { addView(content) }, FrameLayout.LayoutParams(-1, -1))
         body.addView(fabBox, FrameLayout.LayoutParams(-1, -1))
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        // Нижний бар быстрых переходов: Главная / Чат / Музыка / Ещё.
+        // Рисуется ПОД контентом (не поверх), поэтому последний ряд плиток и
+        // воздух под FAB остаются видимыми; safe-area снизу учитывает сам бар.
+        val navBar = BottomNavBar(
+            context = this,
+            activeTab = NavBarPolicy.activeTabFor(null),
+            onTabSelected = { tab -> onNavTabSelected(tab) },
+        )
+        val barView = navBar.build()
+        root.addView(barView, LinearLayout.LayoutParams(-1, dp(NAV_BAR_HEIGHT_DP)))
         return root
+    }
+
+    /**
+     * Переход по вкладке нижнего бара.
+     *
+     * Главная уже открыта, поэтому её вкладка только прокручивает экран наверх —
+     * повторное открытие HomeActivity создало бы второй экземпляр хаба в стеке.
+     * «Ещё» открывает самую широкую точку входа разделов — существующий экран
+     * разделов не нужен: открываем хаб-список через историю, а пока это «Настройки»
+     * как самый общий раздел с выходами во всё остальное.
+     */
+    private fun onNavTabSelected(tab: NavBarTab) {
+        when (tab) {
+            NavBarTab.HOME -> scrollTop()
+            NavBarTab.CHAT -> startActivity(AppNavIntents.sessionListIntent(this))
+            NavBarTab.MUSIC -> startActivity(AppNavIntents.sectionIntent(this, AppDestination.MUSIC))
+            NavBarTab.MORE -> startActivity(AppNavIntents.sectionIntent(this, AppDestination.SETTINGS))
+        }
+    }
+
+    /** Прокрутка главной к началу: повторный тап по активной вкладке. */
+    private fun scrollTop() {
+        (findViewById<View>(SCROLL_ID))?.let { view ->
+            (view as? ScrollView)?.smoothScrollTo(0, 0)
+        }
     }
 
     // --- Данные ---------------------------------------------------------------------------------
@@ -246,9 +303,18 @@ class HomeActivity : ComponentActivity() {
         loadSessionsJob?.cancel()
         loadSessionsJob = lifecycleScope.launch {
             val fresh = withContext(Dispatchers.IO) {
-                runCatching { SessionRepository().getSessions(ChatActivity.BASE_URL, c) }.getOrDefault(emptyList())
+                runCatching { SessionRepository().getSessions(ChatActivity.BASE_URL, c) }
             }
-            sessions = fresh
+            // Состояние связи — по ФАКТУ ответа, а не по наличию токена:
+            // успешный пустой список это «связь есть, диалогов нет», сбой сети —
+            // «нет связи». Смешивать их нельзя, иначе пустота читается как авария.
+            val ok = fresh.isSuccess
+            sessions = fresh.getOrDefault(emptyList())
+            serverLink = HomeStatusBlocks.linkFrom(
+                succeeded = ok,
+                count = sessions.size,
+                nowMillis = System.currentTimeMillis(),
+            )
             rerender()
         }
     }
@@ -267,10 +333,18 @@ class HomeActivity : ComponentActivity() {
                         )
                     ).saveProjectsJson(raw)
                 }
+                val json = runCatching { JSONObject(raw) }.getOrNull()
                 val parsed = runCatching { ProjectsMetricsParser.parse(JSONObject(raw)) }.getOrNull()
                 if (parsed != null) {
                     totalServices = parsed.services.size
                     healthyServices = parsed.services.count { it.active }
+                }
+                if (json != null) {
+                    // Сырые метрики разбираются отдельными чистыми политиками: экран
+                    // только раскладывает готовые снимки в карточки.
+                    hostVitals = runCatching { HomeBlocksPolicy.parseHostVitals(json) }.getOrNull()
+                    projectsVitals = runCatching { HomeBlocksPolicy.parseProjectsVitals(json) }.getOrNull()
+                    backupVitals = runCatching { HomeBlocksPolicy.parseBackupVitals(json) }.getOrNull()
                 }
                 rerender()
             }
@@ -294,7 +368,28 @@ class HomeActivity : ComponentActivity() {
 
     private fun rerender() {
         rerenderNowCard()
+        renderBlocks()
         renderSections()
+    }
+
+    /**
+     * Живые блоки состояния. Порядок — по важности для владельца:
+     * связь с сервером → хост → проекты → бэкапы → музыка.
+     *
+     * Блок показывается только при наличии данных: пустая карточка «Хост» без
+     * цифр хуже, чем её отсутствие. Музыка — исключение: она всегда рисуется,
+     * потому что «ничего не играет» само по себе информация и точка входа в раздел.
+     */
+    private fun renderBlocks() {
+        blocksBox.removeAllViews()
+        blocksBox.addView(buildServerBlock(serverLink))
+        hostVitals?.let { blocksBox.addView(buildVitalsBlock(it)) }
+        projectsVitals?.let { blocksBox.addView(buildProjectsBlock(it)) }
+        backupVitals?.let { blocksBox.addView(buildBackupBlock(it)) }
+        val remoteLabel = if (remoteSession.hasRemotePlayback) {
+            RemoteSessionPolicy.remoteChipLabel(remoteSession).ifBlank { null }
+        } else null
+        blocksBox.addView(buildMusicBlock(MarsMusicPlayer.currentTrack, MarsMusicPlayer.isPlaying, remoteLabel))
     }
 
     private fun rerenderNowCard() {
@@ -534,5 +629,11 @@ class HomeActivity : ComponentActivity() {
 
         /** Воздух между последним рядом и FAB (кнопка живёт поверх контента). */
         private const val FAB_CLEARANCE_DP = 24
+
+        /** Высота нижнего бара быстрых переходов (совпадает с BottomNavBar). */
+        private const val NAV_BAR_HEIGHT_DP = 56
+
+        /** id прокручиваемого контента: нужен для возврата наверх с вкладки «Главная». */
+        private const val SCROLL_ID = 0x4D415253 // "MARS"
     }
 }

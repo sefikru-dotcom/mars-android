@@ -25,29 +25,15 @@ object HomeBlocksView {
 
     // --- Карточка-обёртка ---------------------------------------------------------------
 
-    private fun Activity.cardShell(): LinearLayout {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = MarsTheme.card(
-                this@cardShell,
-                MarsTheme.SURFACE,
-                radiusDp = MarsTheme.RADIUS_PANEL_DP,
-                strokeColor = MarsTheme.BORDER_SUBTLE,
-            )
-            setPadding(
-                MarsTheme.dp(this@cardShell, 14),
-                MarsTheme.dp(this@cardShell, 12),
-                MarsTheme.dp(this@cardShell, 14),
-                MarsTheme.dp(this@cardShell, 12),
-            )
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply {
-                bottomMargin = MarsTheme.dp(this@cardShell, 8)
-            }
+    /**
+     * Общая оболочка карточки — из [HomeStatusBlocks.cardShell]: одна геометрия
+     * на все блоки главной. Локальная копия разъезжалась бы по отступам с
+     * блоками «Сервер»/«Музыка» на 2 dp, и это видно только рядом.
+     */
+    private fun Activity.cardShell(): LinearLayout =
+        HomeStatusBlocks.run { cardShell() }.apply {
+            (layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = 0
         }
-    }
 
     private fun Activity.titleText(text: String): TextView {
         return TextView(this).apply {
