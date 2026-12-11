@@ -24,8 +24,6 @@ import androidx.core.graphics.drawable.DrawableCompat
  */
 class MoreActivity : ComponentActivity() {
 
-    private var navBar: BottomNavBar? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(buildView())
@@ -33,22 +31,17 @@ class MoreActivity : ComponentActivity() {
 
     private fun buildView(): View {
         val dp = { v: Int -> MarsTheme.dp(this, v) }
-        val parts = SectionScaffold.create(this, "Ещё", onRefresh = { recreate() })
-        navBar = attachBottomNavBar(parts.root, AppDestination.SETTINGS) { tab ->
-            when (tab) {
-                NavBarTab.HOME -> finish()
-                NavBarTab.CHAT -> {
-                    startActivity(AppNavIntents.sessionListIntent(this))
-                    finish()
-                }
-                NavBarTab.MUSIC -> {
-                    startActivity(AppNavIntents.sectionIntent(this, AppDestination.MUSIC))
-                    finish()
-                }
-                // Уже здесь: повторный тап по активной вкладке ничего не делает.
-                NavBarTab.MORE -> Unit
-            }
-        }
+        // Бар приходит через оболочку разделов тем же путём, что у остальных
+        // экранов (NavBarNavigation): иначе «Ещё» вело бы себя иначе, чем
+        // остальные разделы.
+        val parts = SectionScaffold.create(
+            this,
+            "Ещё",
+            onRefresh = { recreate() },
+            bottomBar = { root ->
+                NavBarNavigation.attach(this, root, AppDestination.SETTINGS)
+            },
+        )
         parts.progress.visibility = View.GONE
 
         val scroll = ScrollView(this).apply {

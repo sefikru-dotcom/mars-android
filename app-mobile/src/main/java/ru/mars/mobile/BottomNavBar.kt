@@ -223,22 +223,3 @@ class BottomNavBar(
         )
     }
 }
-
-/**
- * Подключает нижний бар к корню экрана: создаёт [BottomNavBar] для раздела
- * [section], добавляет вниз [root] и возвращает. Навигацию выполняет колбэк
- * [onSelect] — сам переход по вкладке здесь не реализован (его подключает
- * архитектор).
- */
-fun ComponentActivity.attachBottomNavBar(
-    root: ViewGroup,
-    section: AppDestination?,
-    onSelect: (NavBarTab) -> Unit,
-): BottomNavBar {
-    val bar = BottomNavBar(this, NavBarPolicy.activeTabFor(section), onSelect)
-    root.addView(
-        bar.build(),
-        ViewGroup.LayoutParams(-1, MarsTheme.dp(this, 56)),
-    )
-    return bar
-}

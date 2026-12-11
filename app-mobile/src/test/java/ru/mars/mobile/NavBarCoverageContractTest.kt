@@ -171,20 +171,32 @@ class NavBarCoverageContractTest {
 
     @Test
     fun `home and more screens already carry the bar and keep their own instance`() {
-        // Главная рисует бар своим кодом (её правит отдельный воркер): важно, что
-        // бар там есть и тап по активной вкладке не открывает второй экземпляр.
+        // Главная и «Ещё» идут ОДНИМ путём с остальными экранами —
+        // NavBarNavigation.attach, а не собственным BottomNavBar: расхождение
+        // дало бы разное поведение одной и той же иконки.
         val home = screen("HomeActivity")
-        assertTrue("главная обязана иметь бар", home.contains("BottomNavBar("))
         assertTrue(
-            "тап по активной вкладке главной прокручивает наверх, а не переоткрывает экран",
-            home.contains("NavBarTab.HOME -> scrollTop()"),
+            "главная обязана иметь бар через NavBarNavigation.attach",
+            home.contains("NavBarNavigation.attach("),
+        )
+        assertTrue(
+            "главная передаёт раздел null (это HOME) и reselect SCROLL_TOP",
+            home.contains("section = null") &&
+                home.contains("NavBarNavigation.Reselect.SCROLL_TOP"),
+        )
+        assertTrue(
+            "тап по активной «Главной» прокручивает наверх — через resume-колбэк, а не переоткрытием",
+            home.contains("onScrollTop = {"),
         )
         // «Ещё» — общий экран разделов, тоже с баром.
         val more = screen("MoreActivity")
-        assertTrue("экран «Ещё» обязан иметь бар", more.contains("attachBottomNavBar("))
         assertTrue(
-            "повторный тап по активной вкладке «Ещё» ничего не делает (нет второго экземпляра)",
-            more.contains("NavBarTab.MORE -> Unit"),
+            "экран «Ещё» обязан передать bottomBar оболочке разделов",
+            more.contains("bottomBar = { root ->"),
+        )
+        assertTrue(
+            "«Ещё» подсвечивает вкладку MORE",
+            more.contains("AppDestination.SETTINGS"),
         )
     }
 
