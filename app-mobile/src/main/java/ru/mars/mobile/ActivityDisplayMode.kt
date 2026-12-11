@@ -6,18 +6,36 @@ import android.content.SharedPreferences
  * Streaming activity display modes — parity with the WebUI header switch
  * (`stream_full` / `stream_window` / `stream_quiet` from `api/settings`).
  *
- * - [STREAM_FULL]: every thought and tool call stays expanded live.
- * - [STREAM_WINDOW] (default): only the currently running tool is expanded;
- *   finished blocks collapse into the compact one-line «Готово» plate.
- * - [STREAM_QUIET]: thoughts and tools stay collapsed; the status line is brief.
+ * Три РЕАЛЬНО разных режима чтения (волна 40-C), а не три копии одного
+ * поведения — вся разница в [ChatModePolicy]:
+ * - [STREAM_FULL] «Всё» — режим инженера: мысли и каждый инструмент развёрнуты
+ *   с аргументами и результатом, статус подробный.
+ * - [STREAM_WINDOW] «Окно» (дефолт) — видно «где сейчас модель»: бегущий
+ *   инструмент раскрыт, прошлые свёрнуты в «Готово», в сводке группы — имя
+ *   бегущего, мысли свёрнуты в чип.
+ * - [STREAM_QUIET] «Тишина» — режим чтения: во время хода ни плашек
+ *   инструментов, ни метрик, только «Марс работает…»; после хода — итог
+ *   «12 шагов · 41с» одной строкой.
  *
  * Kept platform independent (pure enum + storage port) so the mode logic is
  * covered by JVM unit tests; only the SharedPreferences adapter is Android code.
  */
 enum class ActivityDisplayMode(val wire: String, val label: String, val description: String) {
-    STREAM_FULL("stream_full", "Всё", "Мысли и инструменты развёрнуты полностью"),
-    STREAM_WINDOW("stream_window", "Окно", "Текущий блок развёрнут, прошлые сворачиваются в «Готово»"),
-    STREAM_QUIET("stream_quiet", "Тишина", "Мысли и инструменты свёрнуты, статус краткий");
+    STREAM_FULL(
+        "stream_full",
+        "Всё",
+        "Мысли и каждый инструмент раскрыты с аргументами и результатом",
+    ),
+    STREAM_WINDOW(
+        "stream_window",
+        "Окно",
+        "Раскрыт только бегущий шаг, в сводке видно имя инструмента",
+    ),
+    STREAM_QUIET(
+        "stream_quiet",
+        "Тишина",
+        "Только ответ: «Марс работает…» в ходе и «12 шагов · 41с» в конце",
+    );
 
     /** Next mode in the fixed cycle FULL -> WINDOW -> QUIET -> FULL. */
     fun next(): ActivityDisplayMode = when (this) {
@@ -78,4 +96,7 @@ class ActivityModeSelection(private val storage: ActivityModeStorage) {
 
     /** Header-chip label for the current mode («Окно», «Всё», «Тишина»). */
     fun buttonLabel(): String = current.label
+
+    /** One-line description of what the user will see in the current mode (for the mode dialog). */
+    fun buttonDescription(): String = current.description
 }

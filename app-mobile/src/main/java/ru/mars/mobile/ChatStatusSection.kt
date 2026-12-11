@@ -309,6 +309,14 @@ internal fun ChatActivity.handleGoalCommand(text: String) {
 
 internal fun ChatActivity.updateLiveRunPlate() {
     if (!isLiveRunPlateReady()) return
+    // Режим «Тишина» (волна 40-C) — режим чтения: плашка «Выполняю команду… ·
+    // Терминал · bash» над композером — это те же метрики, которых человек в
+    // этом режиме не хочет видеть. Деликатный индикатор «работаю» живёт в
+    // статусной строке («Марс работает…»), а не в отдельной карточке.
+    if (uiState.activityMode == ActivityDisplayMode.STREAM_QUIET) {
+        liveRunPlate.visibility = View.GONE
+        return
+    }
     val runningTool = uiState.messages.lastOrNull()?.tools?.lastOrNull { it.result == null }?.name
     val lastAssistant = uiState.messages.lastOrNull { it.role == "assistant" }
     val plate = LiveRunStatusPresenter.resolve(
@@ -335,37 +343,54 @@ internal fun ChatActivity.updateLiveRunPlate() {
 }
 
 internal fun ChatActivity.setStatus() {
-    val quiet = uiState.activityMode == ActivityDisplayMode.STREAM_QUIET
     // Пока голосовой диалог активен, строка состояния принадлежит ему: человек в режиме
     // «слушаю/думаю/говорю» смотрит именно туда, и «Марс печатает…» вместо «Слушаю…»
     // означало бы, что микрофон открыт непонятно зачем. explicitStatus (обрыв связи,
     // восстановление, readonly) остаётся сильнее — он про то, что блокирует сам диалог.
-    statusView.text = explicitStatus ?: voiceStatusLabel() ?: contextStatusLine ?: when {
-        uiState.todoState?.todos?.isNotEmpty() == true && uiState.status == ChatStatus.TYPING -> {
-            val todos = requireNotNull(uiState.todoState).todos
-            val done = todos.count { it.status == "completed" }
-            val current = todos.firstOrNull { it.status == "in_progress" }
-            "Задачи: $done/${todos.size}" + (current?.let { " — ${it.content}" } ?: "")
-        }
-        quiet && uiState.status == ChatStatus.TYPING -> "Марс работает…"
-        uiState.status != ChatStatus.TYPING && uiState.attention != null ->
-            attentionLabel(requireNotNull(uiState.attention))
-        uiState.status != ChatStatus.TYPING && uiState.hasPendingUserMessage ->
-            "Сообщение в очереди — ждём запуска хода"
-        else -> uiState.phase?.let { "Марс: ${phaseLabel(it)}" } ?: when (uiState.status) {
-            ChatStatus.TYPING -> "Марс печатает…"
-            ChatStatus.RECEIVED -> "Ответ получен"
-            ChatStatus.ERROR -> "Ошибка сети"
-            else -> ""
-        }
-    }
+    //
+    // Режимная часть строки (что показать, когда ничего не блокирует) — чистая
+    // [ChatStatusLinePresenter]: «Всё» даёт подробные счётчики, «Окно» — только фазу,
+    // «Тишина» — «Марс работает…» и итог хода вместо метрик (волна 40-C). Раньше
+    // режим менял здесь одну фразу, и разницы на экране почти не было.
+    val lastAssistant = uiState.messages.lastOrNull { it.role == "assistant" }
+    val modeLine = ChatStatusLinePresenter.line(
+        ChatStatusInput(
+            mode = uiState.activityMode,
+            status = uiState.status,
+            phase = uiState.phase,
+            todoLine = todoLine(),
+            attentionLine = uiState.attention?.let { attentionLabel(it) },
+            hasPendingUserMessage = uiState.hasPendingUserMessage,
+            lastTurnStats = uiState.lastTurnStats,
+            lastTurnFailed = lastAssistant?.status == MessageStatus.ERROR,
+            stepsSoFar = lastAssistant?.tools?.size ?: 0,
+            contextPercent = uiState.contextUsage?.percent,
+            elapsedSec = uiState.elapsedSec(),
+        ),
+    )
+    statusView.text = explicitStatus ?: voiceStatusLabel() ?: contextStatusLine ?: modeLine
     updateLiveRunPlate()
     // Кнопка микрофона живёт по тому же источнику правды, что и строка состояния:
     // один вызов setStatus() обновляет оба, рассинхрона «красная, а уже выключено» нет.
     renderVoiceButton()
 }
 
-/** Human banner for the session's server-side attention (WebUI `_session_attention_summary` parity). */
+/**
+ * Строка задач текущего хода («Задачи: 2/5 — Проверяю сборку») — только когда
+ * доска реально не пуста и ход идёт. Вынесено из [setStatus], чтобы политика
+ * статусной строки осталась чистой и не знала про [ru.mars.network.model.TodoSnapshot].
+ */
+internal fun ChatActivity.todoLine(): String? {
+    val todos = uiState.todoState?.todos ?: return null
+    if (todos.isEmpty() || uiState.status != ChatStatus.TYPING) return null
+    val done = todos.count { it.status == "completed" }
+    val current = todos.firstOrNull { it.status == "in_progress" }
+    return "Задачи: $done/${todos.size}" + (current?.let { " — ${it.content}" } ?: "")
+}
+
+/**
+ * Human banner for the session's server-side attention (WebUI `_session_attention_summary` parity).
+ */
 internal fun ChatActivity.attentionLabel(attention: SessionAttention): String {
     val kind = when (attention.kind) {
         "approval" -> "подтверждения"
@@ -381,8 +406,4 @@ internal fun ChatActivity.attentionLabel(attention: SessionAttention): String {
     }
 }
 
-internal fun ChatActivity.phaseLabel(value: String) = when {
-    value.contains("tool", true) || value.contains("command", true) -> "Выполняет команду…"
-    value.contains("think", true) || value.contains("reason", true) -> "Анализирует задачу…"
-    else -> value
-}
+internal fun ChatActivity.phaseLabel(value: String) = ChatStatusLinePresenter.phaseText(value)

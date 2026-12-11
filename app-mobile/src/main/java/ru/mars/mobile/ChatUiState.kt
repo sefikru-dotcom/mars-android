@@ -51,12 +51,48 @@ data class ChatMessage(
     /** Провайдер фактической модели хода (`model_provider`); null = сервер не сообщил. */
     val modelProvider: String? = null,
     /**
+     * Итог ЭТОГО хода (шаги + длительность), волна 40-C. Заполняется на
+     * `Done`; в режиме «Тишина» из него строится строка-итог под ответом
+     * («12 шагов · 41с»). null — ход ещё идёт или история пришла из
+     * серверного транскрипта (там длительности нет — выдумывать нельзя).
+     */
+    val turnStats: TurnStats? = null,
+    /**
+     * Мысли, скрытые режимом «Тишина» (волна 40-C).
+     *
+     * Почему отдельный список, а не флаг: карточку мыслей строит
+     * [ChatMessageCardRenderer], и единственный способ убрать её из режима
+     * чтения ЦЕЛИКОМ (вместе с заголовком «Размышления Марса», который иначе
+     * занимает строку над ответом) — оставить [thoughts] пустым. Сами тексты
+     * не теряются: они лежат здесь, и смена режима возвращает их в [thoughts]
+     * без запроса к серверу.
+     */
+    val quietThoughts: List<String> = emptyList(),
+    /**
+     * Вызовы инструментов, скрытые режимом «Тишина» во время хода (волна 40-C).
+     *
+     * Тот же приём, что и [quietThoughts]: плашки строит
+     * [ChatMessageCardRenderer] из [tools], поэтому «ни одной плашки, пока
+     * модель работает» достижимо только отсутствием данных. Завершённый ход
+     * возвращает их в [tools] (там их ждёт строка-итог группы), смена режима —
+     * тоже; сервер об этом ничего не узнает, запросов нет.
+     */
+    val quietTools: List<ToolExecution> = emptyList(),
+    /**
      * Доска живых статусов субагентов хода (волна C, фича B): результат редьюсера
      * [ru.mars.network.repository.SubagentStatusPolicy] — childId -> состояние.
      * Пустая карта = детей не было. Живёт на пузыре СВОЕГО хода (новый ход
      * открывает чистую доску); презентация — [SubagentBoardPresenter].
      */
     val subagents: Map<String, SubagentStatus> = emptyMap(),
+)
+
+/** Telemetry of the last finished turn, shown as the one-line summary in quiet mode. */
+data class TurnStats(
+    /** Number of tool calls the turn made. */
+    val steps: Int,
+    /** Wall-clock duration of the turn, seconds. */
+    val durationSec: Long,
 )
 
 class ChatUiState(
@@ -69,6 +105,12 @@ class ChatUiState(
     private val bufferGuard: StreamBufferGuard = StreamBufferGuard(
         maxAccumulatedChars = TranscriptCapPolicy.MAX_BUBBLE_CHARS,
     ),
+    /**
+     * Источник времени для длительности хода ([lastTurnStats]). Инъекция нужна
+     * тестам: «41с» хода нельзя проверить, если часы системные. Продакшен —
+     * системные часы.
+     */
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     var status: ChatStatus = ChatStatus.IDLE
         private set
@@ -89,6 +131,17 @@ class ChatUiState(
     /** Streaming activity display mode (WebUI parity: stream_full / stream_window / stream_quiet). */
     var activityMode: ActivityDisplayMode = ActivityDisplayMode.DEFAULT
         private set
+    /**
+     * Итог последнего завершённого хода (шаги + длительность). Показывается
+     * одной строкой в режиме «Тишина» (см. ChatModePolicy.stepsSummary) —
+     * единственный след работы инструментов в режиме чтения. null, пока
+     * ход не завершался. Сбрасывается на границе хода/сессии.
+     */
+    var lastTurnStats: TurnStats? = null
+        private set
+    /** Момент старта текущего хода (для длительности в [lastTurnStats]); тесты задают явно. */
+    var turnStartedAtMillis: Long = 0
+        private set
     /** Latest context-window fill level from `metering` frames; null until the server reports one. */
     var contextUsage: ChatEvent.ContextUsage? = null
         private set
@@ -98,6 +151,17 @@ class ChatUiState(
         private set
 
     fun setTodoState(snapshot: TodoSnapshot?) { todoState = snapshot }
+
+    /**
+     * Сколько секунд идёт текущий ход; null — ход не идёт или старт неизвестен.
+     * Нужно подробной статусной строке режима «Всё» («… · 12с»): инженер видит,
+     * сколько уже крутится модель. Считается от [turnStartedAtMillis] того же
+     * инжектированного [clock], что и [lastTurnStats], — цифры не разъезжаются.
+     */
+    fun elapsedSec(): Long? {
+        if (status != ChatStatus.TYPING || turnStartedAtMillis <= 0) return null
+        return ((clock() - turnStartedAtMillis).coerceAtLeast(0L)) / 1000L
+    }
 
     /**
      * Session-scoped autonomy mode (the agent runs without blocking confirmations). Mirrors the
@@ -157,6 +221,7 @@ class ChatUiState(
         if (status == ChatStatus.TYPING) return false
         status = ChatStatus.TYPING
         reattachedTurn = true
+        turnStartedAtMillis = clock()
         streamDroppedChars = 0
         clearSubagentBoard()
         messages += ChatMessage("assistant", status = MessageStatus.STREAMING)
@@ -223,7 +288,8 @@ class ChatUiState(
 
     /**
      * Switches the display mode and re-applies the expansion policy to the whole
-     * transcript so the change is immediately visible.
+     * transcript so the change is immediately visible — including moving thoughts
+     * between the visible list and the quiet buffer (волна 40-C).
      */
     fun setActivityMode(mode: ActivityDisplayMode) {
         activityMode = mode
@@ -233,6 +299,7 @@ class ChatUiState(
     fun begin(message: String, attachmentNames: List<String> = emptyList()): Boolean {
         if (message.isBlank() && attachmentNames.isEmpty() || status == ChatStatus.TYPING) return false
         status = ChatStatus.TYPING
+        turnStartedAtMillis = clock()
         streamDroppedChars = 0
         clearSubagentBoard()
         messages += ChatMessage("user", message, attachments = attachmentNames, status = MessageStatus.COMPLETE)
@@ -276,6 +343,7 @@ class ChatUiState(
     fun beginQueuedSend(text: String): Boolean {
         if (text.isBlank() || status == ChatStatus.TYPING) return false
         status = ChatStatus.TYPING
+        turnStartedAtMillis = clock()
         streamDroppedChars = 0
         clearSubagentBoard()
         val echoIndex = messages.indexOfLast {
@@ -332,16 +400,40 @@ class ChatUiState(
                 if (guarded.droppedChars > 0) streamDroppedChars += guarded.droppedChars
                 current.copy(text = guarded.text)
             }
-            is ChatEvent.Thought -> current.copy(
+            is ChatEvent.Thought -> if (activityMode == ActivityDisplayMode.STREAM_QUIET) {
+                // «Тишина»: карточки мыслей нет вообще — ни заголовка, ни чипа.
+                // Текст копится в скрытом буфере [ChatMessage.quietThoughts],
+                // чтобы смена режима вернула его без потерь.
+                current.copy(quietThoughts = current.quietThoughts + event.text)
+            } else current.copy(
                 thoughts = current.thoughts + event.text,
-                thoughtsExpanded = current.thoughtsExpanded || activityMode == ActivityDisplayMode.STREAM_FULL,
+                // Авто-раскрытие мыслей — только «Всё» (ChatModePolicy): в «Окне»
+                // мысли живут свёрнутым чипом «N фрагментов». Ручной разворот
+                // человека держится (thoughtsExpanded || …), режим не сбрасывает
+                // его на каждом кадре.
+                thoughtsExpanded = current.thoughtsExpanded || ChatModePolicy.thoughtsAutoExpanded(activityMode),
             )
-            is ChatEvent.ToolCall -> current.copy(
-                tools = applyToolPolicy(current.tools + ToolExecution(event.id, event.name, event.arguments), activityMode)
-            )
-            is ChatEvent.ToolResult -> current.copy(tools = applyToolPolicy(current.tools.map { tool ->
-                if ((event.id != null && tool.id == event.id) || (event.id == null && tool.name == event.name && tool.result == null)) tool.copy(result = event.result) else tool
-            }, activityMode))
+            is ChatEvent.ToolCall -> if (activityMode == ActivityDisplayMode.STREAM_QUIET) {
+                // «Тишина»: пока модель работает, на экране НИ ОДНОЙ плашки
+                // инструмента. Вызов уходит в скрытый буфер; на `Done` он
+                // вернётся в [tools], где его ждёт строка-итог группы.
+                current.copy(quietTools = current.quietTools + ToolExecution(event.id, event.name, event.arguments))
+            } else {
+                current.copy(
+                    tools = applyToolPolicy(current.tools + ToolExecution(event.id, event.name, event.arguments), activityMode),
+                )
+            }
+            is ChatEvent.ToolResult -> if (activityMode == ActivityDisplayMode.STREAM_QUIET) {
+                current.copy(quietTools = current.quietTools.map { tool ->
+                    if ((event.id != null && tool.id == event.id) || (event.id == null && tool.name == event.name && tool.result == null)) {
+                        tool.copy(result = event.result)
+                    } else tool
+                })
+            } else {
+                current.copy(tools = applyToolPolicy(current.tools.map { tool ->
+                    if ((event.id != null && tool.id == event.id) || (event.id == null && tool.name == event.name && tool.result == null)) tool.copy(result = event.result) else tool
+                }, activityMode))
+            }
             is ChatEvent.Phase -> { phase = event.name; current }
             // Transcript parity with the pre-typed mapper: keep a readable trace of the prompt
             // while the structured payload drives the interactive dialog.
@@ -352,14 +444,43 @@ class ChatUiState(
             is ChatEvent.SteerLeftover -> current.copy(thoughts = current.thoughts + "Направление не доставлено: ${event.text}")
             // Session-level meter (composer indicator) — the transcript itself is untouched.
             is ChatEvent.ContextUsage -> current
-            ChatEvent.Done -> current.copy(
-                status = MessageStatus.COMPLETE,
-                thoughtsExpanded = activityMode == ActivityDisplayMode.STREAM_FULL,
-                tools = current.tools.map { tool ->
-                    if (activityMode == ActivityDisplayMode.STREAM_FULL) tool else tool.copy(expanded = false)
-                },
+            ChatEvent.Done -> {
+                // Итог хода для режима «Тишина» считается ДО завершения: шаги —
+                // число вызовов инструментов хода (в «Тишине» они ждут в
+                // [ChatMessage.quietTools]), длительность — от старта хода.
+                // В «Всё»/«Окне» строка-итог показывается иначе, но состояние
+                // ведётся всегда — смена режима после хода даёт готовый итог.
+                val turnTools = if (activityMode == ActivityDisplayMode.STREAM_QUIET) {
+                    // «Тишина» возвращает скрытые вызовы на экран: после хода в
+                    // карточке ответа появляется строка-итог группы, и без данных
+                    // ей нечего считать.
+                    current.tools + current.quietTools
+                } else {
+                    current.tools
+                }
+                val stats = TurnStats(
+                    steps = turnTools.size,
+                    durationSec = if (turnStartedAtMillis > 0) {
+                        ((clock() - turnStartedAtMillis).coerceAtLeast(0L)) / 1000L
+                    } else 0L,
+                )
+                lastTurnStats = stats
+                current.copy(
+                    status = MessageStatus.COMPLETE,
+                    turnStats = stats,
+                    tools = turnTools.map { tool ->
+                        if (activityMode == ActivityDisplayMode.STREAM_FULL) tool else tool.copy(expanded = false)
+                    },
+                    quietTools = emptyList(),
+                    thoughtsExpanded = ChatModePolicy.thoughtsAutoExpanded(activityMode),
+                )
+            }
+            is ChatEvent.Error -> current.copy(
+                text = current.text + "\nОшибка: " + event.message,
+                status = MessageStatus.ERROR,
+                tools = current.tools + current.quietTools,
+                quietTools = emptyList(),
             )
-            is ChatEvent.Error -> current.copy(text = current.text + "\nОшибка: " + event.message, status = MessageStatus.ERROR)
         }
         when (event) {
             ChatEvent.Done -> complete()
@@ -456,7 +577,7 @@ class ChatUiState(
 
     fun fail() { status = ChatStatus.ERROR; phase = null; reattachedTurn = false; clearActiveTurnFlags(); clearPendingInteractive(); markAssistant(MessageStatus.ERROR) }
     fun cancel() { status = ChatStatus.IDLE; phase = null; reattachedTurn = false; clearPendingInteractive(); markAssistant(MessageStatus.COMPLETE) }
-    fun startNewSession() { activeSessionId = null; sessionTitle = null; messages.clear(); status = ChatStatus.IDLE; phase = null; contextUsage = null; todoState = null; expandedCodeBlocks.clear(); expandedToolGroups.clear(); autonomyEnabled = false; reattachedTurn = false; streamDroppedChars = 0; clearSubagentBoard(); clearActiveTurnFlags(); clearPendingInteractive() }
+    fun startNewSession() { activeSessionId = null; sessionTitle = null; messages.clear(); status = ChatStatus.IDLE; phase = null; contextUsage = null; todoState = null; expandedCodeBlocks.clear(); expandedToolGroups.clear(); autonomyEnabled = false; reattachedTurn = false; streamDroppedChars = 0; lastTurnStats = null; turnStartedAtMillis = 0; clearSubagentBoard(); clearActiveTurnFlags(); clearPendingInteractive() }
     fun setSessions(value: List<SessionItem>) { sessions = value }
 
     /**
@@ -550,7 +671,17 @@ class ChatUiState(
          * прислал метрик (это не «0%», кольцо просто скрыто).
          */
         contextUsage: ChatEvent.ContextUsage? = null,
-    ) { todoState = null; activeSessionId = id; sessionTitle = title; messages.clear(); messages.addAll(TranscriptCapPolicy.capMessages(history)); status = ChatStatus.IDLE; phase = null; this.contextUsage = contextUsage; expandedCodeBlocks.clear(); expandedToolGroups.clear(); autonomyEnabled = false; reattachedTurn = false; streamDroppedChars = 0; clearSubagentBoard(); clearActiveTurnFlags(); clearPendingInteractive() }
+    ) {
+        todoState = null; activeSessionId = id; sessionTitle = title; messages.clear()
+        // История приходит с сервера БЕЗ учёта режима чтения: мысли и вызовы в ней
+        // лежат полными. Прогоняем её через ту же политику, что и живой стрим, —
+        // иначе «Тишина» открывала бы старый длинный ответ с карточкой мыслей и
+        // плашками инструментов, то есть ровно тем, от чего режим избавляет.
+        // Длительности хода в истории нет ([ChatMessage.turnStats] == null) —
+        // строка-итог честно покажет «N шагов» без выдуманных секунд.
+        messages.addAll(TranscriptCapPolicy.capMessages(history).map { if (it.role == "assistant") applyModePolicy(it) else it })
+        status = ChatStatus.IDLE; phase = null; this.contextUsage = contextUsage; expandedCodeBlocks.clear(); expandedToolGroups.clear(); autonomyEnabled = false; reattachedTurn = false; streamDroppedChars = 0; lastTurnStats = null; turnStartedAtMillis = 0; clearSubagentBoard(); clearActiveTurnFlags(); clearPendingInteractive()
+    }
 
     fun toggleThoughts(index: Int) { messages.getOrNull(index)?.let { messages[index] = it.copy(thoughtsExpanded = !it.thoughtsExpanded) } }
     fun toggleTool(messageIndex: Int, toolIndex: Int) { messages.getOrNull(messageIndex)?.let { m -> if (toolIndex in m.tools.indices) messages[messageIndex] = m.copy(tools = m.tools.mapIndexed { i, t -> if (i == toolIndex) t.copy(expanded = !t.expanded) else t }) } }
@@ -578,23 +709,54 @@ class ChatUiState(
     private fun clearActiveTurnFlags() { attention = null; hasPendingUserMessage = false }
 
     /** Re-applies the current [activityMode] expansion policy to one assistant message. */
-    private fun applyModePolicy(message: ChatMessage): ChatMessage = message.copy(
-        thoughtsExpanded = activityMode == ActivityDisplayMode.STREAM_FULL && message.thoughts.isNotEmpty(),
-        tools = applyToolPolicy(message.tools, activityMode),
-    )
+    private fun applyModePolicy(message: ChatMessage): ChatMessage {
+        // «Тишина» прячет мысли ЦЕЛИКОМ (вместе с заголовком карточки), а не
+        // сворачивает их: в режиме чтения между человеком и ответом не должно
+        // быть ни одной служебной строки. Тексты переезжают в [ChatMessage.quietThoughts]
+        // и возвращаются обратно при уходе из режима — без запроса к серверу.
+        val quiet = activityMode == ActivityDisplayMode.STREAM_QUIET
+        val visibleThoughts = if (quiet) emptyList() else message.thoughts + message.quietThoughts
+        val hiddenThoughts = if (quiet) message.quietThoughts + message.thoughts else emptyList()
+        // Вызовы инструментов прячутся только у ЕЩЁ ИДУЩЕГО хода: после него
+        // строка-итог группы («12 шагов · 41с») обязана быть видна.
+        val streaming = message.status == MessageStatus.STREAMING
+        val hideTools = quiet && streaming
+        val visibleTools = if (hideTools) emptyList() else message.tools + message.quietTools
+        val hiddenTools = if (hideTools) message.quietTools + message.tools else emptyList()
+        return message.copy(
+            thoughts = visibleThoughts,
+            quietThoughts = hiddenThoughts,
+            tools = applyToolPolicy(visibleTools, activityMode),
+            quietTools = hiddenTools,
+            // Авто-разворот мыслей — только «Всё»; ручной разворот после смены режима
+            // не сохраняется: смена режима — это смена способа ЧТЕНИЯ, а режим
+            // «Тишина» обязан убрать тело мыслей из транскрипта целиком.
+            thoughtsExpanded = ChatModePolicy.thoughtsAutoExpanded(activityMode) && visibleThoughts.isNotEmpty(),
+        )
+    }
 
     /**
-     * Streaming-window policy for the tool list (WebUI parity):
-     * - STREAM_FULL: every tool stays expanded.
-     * - STREAM_WINDOW: only still-running tools (no result yet) are expanded;
-     *   finished ones collapse into the one-line «Готово» plate.
-     * - STREAM_QUIET: every tool stays collapsed.
+     * Возврат скрытых «Тишиной» вызовов в карточку: нужен на границе хода
+     * (`Done`/`cancel`/`fail`), когда строка-итог группы должна получить данные.
      */
-    private fun applyToolPolicy(tools: List<ToolExecution>, mode: ActivityDisplayMode): List<ToolExecution> = when (mode) {
-        ActivityDisplayMode.STREAM_FULL -> tools.map { it.copy(expanded = true) }
-        ActivityDisplayMode.STREAM_WINDOW -> tools.map { it.copy(expanded = it.result == null) }
-        ActivityDisplayMode.STREAM_QUIET -> tools.map { it.copy(expanded = false) }
-    }
+    private fun restoreQuietTools(message: ChatMessage): ChatMessage =
+        if (message.quietTools.isEmpty()) {
+            message
+        } else {
+            message.copy(tools = message.tools + message.quietTools, quietTools = emptyList())
+        }
+
+    /**
+     * Streaming-window policy for the tool list — единая точка, вызываемая и
+     * на каждом кадре, и при смене режима:
+     * - STREAM_FULL: каждый вызов раскрыт (инженерный режим);
+     * - STREAM_WINDOW: раскрыт только бегущий вызов (result == null);
+     * - STREAM_QUIET: всё свёрнуто — режим чтения не показывает аргументы.
+     * Решение «раскрыт ли один вызов» живёт в [ChatModePolicy.toolExpanded],
+     * чтобы группа и одиночная карточка не разъезжались.
+     */
+    private fun applyToolPolicy(tools: List<ToolExecution>, mode: ActivityDisplayMode): List<ToolExecution> =
+        tools.map { it.copy(expanded = ChatModePolicy.toolExpanded(it, mode)) }
 
     private fun approvalThought(payload: ApprovalPayload): String {
         val detail = payload.description.ifBlank { payload.command.ifBlank { payload.tool.orEmpty() } }
@@ -608,6 +770,11 @@ class ChatUiState(
 
     private fun markAssistant(value: MessageStatus) {
         val i = messages.indexOfLast { it.role == "assistant" }
-        if (i >= 0) messages[i] = messages[i].copy(status = value)
+        if (i >= 0) {
+            val message = messages[i]
+            // Ход больше не идёт: скрытые «Тишиной» вызовы возвращаются в
+            // карточку, иначе строка-итог группы осталась бы пустой.
+            messages[i] = restoreQuietTools(message).copy(status = value)
+        }
     }
 }
