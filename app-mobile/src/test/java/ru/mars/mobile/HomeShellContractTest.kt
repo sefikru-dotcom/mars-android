@@ -1,22 +1,24 @@
 package ru.mars.mobile
 
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Контракт вёрстки хаба (`HomeActivity`).
+ * Контракт вёрстки главной (`HomeActivity`, волна 38 — «презентабельная главная»).
  *
  * Тест читает production-исходник, потому что дефекты этого экрана — не в
- * расчётах, а в разметке: поля, которые «забыли применить», и высота плитки,
- * на которую не сослались. Unit-тест политики (`HomeHubPolicyTest`) такое
- * поймать не может по определению: данные были верные, вёрстка — нет.
+ * расчётах, а в разметке: поля, которые «забыли применить», и блоки, которые
+ * должны стоять в итоговом порядке владельца.
  *
- * Каждая проверка соответствует факту, снятому с живого экрана:
- *  - поля 0 dp вместо 16 (uiautomator: «МАРС» x=0…353.9 при ширине 411 dp);
- *  - плитка с подписью выше соседки на 17 dp (87.2 против 70.1);
- *  - подпись обрывалась без многоточия вплотную к краю.
+ * Проверяемый контракт:
+ *  - поля экрана применяются сразу, а не только по insets;
+ *  - сетка «Разделы» удалена целиком (нет ни заголовка, ни renderSections);
+ *  - порядок блоков сверху вниз: Чат → Проекты → Музыка → Хост;
+ *  - блоков «Сервер»/«Бэкапы» и карточки «Сейчас» на главной нет;
+ *  - нижний бар ставится через единый [NavBarNavigation.attach].
  */
 class HomeShellContractTest {
 
@@ -36,8 +38,6 @@ class HomeShellContractTest {
 
     @Test
     fun `поля экрана применяются сразу, а не только по insets`() {
-        // Слушатель insets — единственный путь, который оставлял нулевые поля,
-        // если система не присылала кадр до первого layout-прохода.
         assertTrue(
             "хаб обязан ставить padding до ожидания insets",
             home.contains("root.setPadding("),
@@ -53,45 +53,7 @@ class HomeShellContractTest {
     }
 
     @Test
-    fun `плитки сетки имеют фиксированную высоту`() {
-        // Ряд «Чат / Локально» расходился на 17 dp из-за wrap_content.
-        assertTrue(
-            "высота плитки должна быть константой",
-            home.contains("TILE_HEIGHT_DP"),
-        )
-        assertTrue(
-            "layoutParams плитки обязан задавать высоту, а не wrap_content",
-            home.contains("LinearLayout.LayoutParams(0, dp(TILE_HEIGHT_DP), 1f)"),
-        )
-        // Проверяем именно укладку плиток: wrap_content в шапке и карточке
-        // «Сейчас» законен — там высота по контенту и есть правильное поведение.
-        val grid = home.substringAfter("private fun renderSections()").substringBefore("private fun buildSectionTile")
-        assertFalse(
-            "wrap_content в ряд плиток снова сделает ряд косым",
-            grid.contains("LayoutParams(0, -2, 1f)"),
-        )
-    }
-
-    @Test
-    fun `подписи плиток обрезаются многоточием`() {
-        assertTrue(
-            "подпись без ellipsize обрывается посреди слова",
-            home.contains("TruncateAt.END"),
-        )
-    }
-
-    @Test
-    fun `кегли плитки берутся из шкалы`() {
-        assertTrue(home.contains("MarsTheme.TEXT_LABEL_SP"))
-        assertTrue(home.contains("MarsTheme.TEXT_CAPTION_SP"))
-        // Дробные кегли — источник 19 размеров вместо шести.
-        assertFalse("12.5f вне шкалы", home.contains("textSize = 12.5f"))
-        assertFalse("10.5f вне шкалы", home.contains("textSize = 10.5f"))
-    }
-
-    @Test
-    fun `шапка и сетка стоят на одном поле`() {
-        // «МАРС» и «Разделы» упирались в край, пока карточки имели 16 dp.
+    fun `шапка и контент стоят на одном поле`() {
         val gutterUses = Regex("MarsTheme\\.GUTTER_DP").findAll(home).count()
         assertTrue(
             "поле экрана должно применяться и к корню, и к insets-ветке (нашли $gutterUses)",
@@ -100,18 +62,66 @@ class HomeShellContractTest {
     }
 
     @Test
-    fun `кликабельные элементы имеют отклик на нажатие`() {
-        // `card()` — обычный GradientDrawable без состояния нажатия. Плитка и
-        // карточка «Сейчас» были кликабельны, но не подсвечивались: элемент
-        // выглядел мёртвым. Отклик даёт только RippleDrawable.
-        val clickableBlocks = home.split("isClickable = true").drop(1)
-        assertTrue("в хабе должны быть кликабельные элементы", clickableBlocks.isNotEmpty())
-        for (block in clickableBlocks) {
-            val before = home.substring(0, home.indexOf(block)).takeLast(400)
-            assertTrue(
-                "кликабельный элемент обязан рисоваться clickableCard/button с ripple",
-                before.contains("MarsTheme.clickableCard(") || before.contains("MarsTheme.button("),
-            )
+    fun `сетки разделов на главной нет`() {
+        assertFalse("заголовок «Разделы» удалён вместе с сеткой", home.contains("\"Разделы\""))
+        assertFalse("renderSections удалён", home.contains("renderSections"))
+        assertFalse("плитки TILE_HEIGHT_DP удалены", home.contains("TILE_HEIGHT_DP"))
+        assertFalse("AppSectionsPolicy не строит сетку на главной", home.contains("AppSectionsPolicy.sections"))
+    }
+
+    @Test
+    fun `мусорные блоки убраны с главной`() {
+        assertFalse("блока «Сервер» нет", home.contains("buildServerBlock"))
+        assertFalse("блока «Бэкапы» нет", home.contains("buildBackupBlock"))
+        // Именно ВЫЗОВЫ карточки «Сейчас»: KDoc объясняет, почему дубль удалён,
+        // и упоминание класса в комментарии — не использование.
+        assertFalse("карточки «Сейчас» нет (дубль блока «Чат»)", home.contains("HomeHubPolicy.decide"))
+        assertFalse("HomeNowCard не рисуется", home.contains("HomeNowCard"))
+        assertFalse("nowCardBox удалён", home.contains("nowCardBox"))
+        assertFalse("statusLine удалён вместе с карточкой", home.contains("statusLine"))
+    }
+
+    @Test
+    fun `порядок блоков сверху вниз Чат Проекты Музыка Хост`() {
+        val render = home.substringAfter("private fun renderBlocks()")
+        val chat = render.indexOf("HomeChatSection")
+        val projects = render.indexOf("HomeProjectsSection")
+        val music = render.indexOf("buildMusicBlock")
+        val host = render.indexOf("buildVitalsBlock")
+        assertTrue("все четыре блока должны рендериться", chat >= 0 && projects >= 0 && music >= 0 && host >= 0)
+        assertTrue("Чат первым", chat < projects && chat < music && chat < host)
+        assertTrue("Проекты вторым", projects < music && projects < host)
+        assertTrue("Музыка третьей", music < host)
+        assertTrue("Хост последним", host > chat && host > projects && host > music)
+    }
+
+    @Test
+    fun `нижний бар ставится единым NavBarNavigation attach`() {
+        assertTrue(home.contains("NavBarNavigation.attach("))
+        assertTrue(home.contains("NavBarNavigation.Reselect.SCROLL_TOP"))
+    }
+
+    @Test
+    fun `кегли экрана берутся из шкалы`() {
+        assertTrue(home.contains("MarsTheme.TEXT_HEADLINE_SP"))
+        assertFalse("12.5f вне шкалы", home.contains("textSize = 12.5f"))
+        assertFalse("10.5f вне шкалы", home.contains("textSize = 10.5f"))
+    }
+
+    @Test
+    fun `однострочные подписи блоков обрезаются многоточием`() {
+        // Правило проекта: isSingleLine без ellipsize обрывает слово посреди.
+        listOf(
+            "HomeChatSection.kt",
+            "HomeProjectsSection.kt",
+            "HomeStatusBlocks.kt",
+            "HomeBlocksView.kt",
+        ).forEach { file ->
+            val src = source("src/main/java/ru/mars/mobile/$file")
+            val singleLines = Regex("isSingleLine = true").findAll(src).count()
+            val ellipses = Regex("TextUtils\\.TruncateAt\\.END").findAll(src).count()
+            assertTrue("$file: подписи есть", singleLines > 0)
+            assertEquals("$file: на каждую однострочную подпись — ellipsize", singleLines, ellipses)
         }
     }
 }
