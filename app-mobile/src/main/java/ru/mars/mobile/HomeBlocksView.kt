@@ -1,6 +1,7 @@
 package ru.mars.mobile
 
 import android.app.Activity
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
@@ -9,51 +10,55 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Построение живых информативных блоков главной (Хост / Проекты / Бэкапы).
- * Функции-расширения на Activity строят View — интеграцию в разметку экрана
- * (куда addView) делает вызывающий экран.
+ * Построение блока «Хост» главной (RAM, диск, нагрузка — каждая полоской
+ * с процентом). Это единственный оставшийся блок метрик: «Сервер» и
+ * «Бэкапы» с главной убраны как мусор, «Хост» спущен в самый низ.
  *
- * Все размеры и цвета — только из шкалы [MarsTheme]: кегли TEXT_*_SP,
- * отступы SPACE_*_DP, радиусы RADIUS_*_DP, статусы STATUS_*. Полоски и точки —
- * View, не глифы. Нативный ProgressBar не используется: ширина заливки задаётся
- * через weight (weightSum=100).
+ * Разбор метрик — чистая [HomeBlocksPolicy.parseHostVitals]; здесь только
+ * разметка в языке [MarsTheme]. Полоски — View, не глифы: ширина заливки
+ * задаётся через weight (weightSum=100).
  */
 object HomeBlocksView {
 
     private const val BAR_HEIGHT_DP = 4
-    private const val DOT_SIZE_DP = 8
 
-    // --- Карточка-обёртка ---------------------------------------------------------------
+    /** Карточка «Хост»: RAM, диск, нагрузка — каждая полоской с процентом. */
+    fun Activity.buildVitalsBlock(v: HomeBlocksPolicy.HostVitals): View {
+        val card = HomeStatusBlocks.run { cardShell() }
+        card.addView(titleText("Хост"))
+        card.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(1, MarsTheme.dp(this@buildVitalsBlock, MarsTheme.SPACE_SM_DP))
+        })
+        card.addView(metricRow("RAM", v.memPct, v.memText).apply {
+            setPadding(0, 0, 0, MarsTheme.dp(this@buildVitalsBlock, MarsTheme.SPACE_SM_DP))
+        })
+        card.addView(metricRow("Диск", v.diskPct, v.diskText).apply {
+            setPadding(0, 0, 0, MarsTheme.dp(this@buildVitalsBlock, MarsTheme.SPACE_SM_DP))
+        })
+        card.addView(bodyText("Нагрузка: ${v.loadText}", MarsTheme.TEXT))
+        return card
+    }
 
-    /**
-     * Общая оболочка карточки — из [HomeStatusBlocks.cardShell]: одна геометрия
-     * на все блоки главной. Локальная копия разъезжалась бы по отступам с
-     * блоками «Сервер»/«Музыка» на 2 dp, и это видно только рядом.
-     */
-    private fun Activity.cardShell(): LinearLayout =
-        HomeStatusBlocks.run { cardShell() }.apply {
-            (layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = 0
-        }
+    // --- Карточка и тексты ---------------------------------------------------------------
 
-    private fun Activity.titleText(text: String): TextView {
-        return TextView(this).apply {
+    private fun Activity.titleText(text: String): TextView =
+        TextView(this).apply {
             this.text = text
             setTextColor(MarsTheme.TEXT)
             textSize = MarsTheme.TEXT_TITLE_SP
+            typeface = Typeface.DEFAULT_BOLD
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.END
         }
-    }
 
-    private fun Activity.bodyText(text: String, color: Int = MarsTheme.TEXT_MUTED): TextView {
-        return TextView(this).apply {
+    private fun Activity.bodyText(text: String, color: Int = MarsTheme.TEXT_MUTED): TextView =
+        TextView(this).apply {
             this.text = text
             setTextColor(color)
             textSize = MarsTheme.TEXT_BODY_SP
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.END
         }
-    }
 
     // --- Полоска-индикатор ---------------------------------------------------------------
 
@@ -114,6 +119,7 @@ object HomeBlocksView {
             setTextColor(MarsTheme.TEXT)
             textSize = MarsTheme.TEXT_LABEL_SP
             isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.END
         })
         row.addView(head)
@@ -128,97 +134,5 @@ object HomeBlocksView {
         }
         row.addView(metricBar(pct))
         return row
-    }
-
-    // --- Блоки ---------------------------------------------------------------------------
-
-    /** Карточка «Хост»: RAM, диск, нагрузка — каждая полоской с процентом. */
-    fun Activity.buildVitalsBlock(v: HomeBlocksPolicy.HostVitals): View {
-        val card = cardShell()
-        card.addView(titleText("Хост"))
-        card.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(1, MarsTheme.dp(this@buildVitalsBlock, MarsTheme.SPACE_SM_DP))
-        })
-        card.addView(metricRow("RAM", v.memPct, v.memText).apply {
-            setPadding(0, 0, 0, MarsTheme.dp(this@buildVitalsBlock, MarsTheme.SPACE_SM_DP))
-        })
-        card.addView(metricRow("Диск", v.diskPct, v.diskText).apply {
-            setPadding(0, 0, 0, MarsTheme.dp(this@buildVitalsBlock, MarsTheme.SPACE_SM_DP))
-        })
-        card.addView(bodyText("Нагрузка: ${v.loadText}", MarsTheme.TEXT))
-        return card
-    }
-
-    /** Карточка «Проекты»: крупно «N из M работают», ниже упавшие с красной точкой. */
-    fun Activity.buildProjectsBlock(v: HomeBlocksPolicy.ProjectsVitals): View {
-        val card = cardShell()
-        card.addView(titleText("Проекты"))
-        card.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(1, MarsTheme.dp(this@buildProjectsBlock, MarsTheme.SPACE_SM_DP))
-        })
-        val headline = if (v.healthy == v.total) "Все ${v.total} работают" else "${v.healthy} из ${v.total} работают"
-        card.addView(bodyText(headline, MarsTheme.TEXT))
-        if (v.broken.isNotEmpty()) {
-            card.addView(View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(1, MarsTheme.dp(this@buildProjectsBlock, MarsTheme.SPACE_SM_DP))
-            })
-            v.broken.forEach { name ->
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, MarsTheme.dp(this@buildProjectsBlock, 2), 0, MarsTheme.dp(this@buildProjectsBlock, 2))
-                }
-                val dot = MarsTheme.statusDot(this, MarsTheme.STATUS_ERROR)
-                row.addView(dot, LinearLayout.LayoutParams(
-                    MarsTheme.dp(this, DOT_SIZE_DP), MarsTheme.dp(this, DOT_SIZE_DP)))
-                row.addView(TextView(this).apply {
-                    text = name
-                    setTextColor(MarsTheme.TEXT_EM)
-                    textSize = MarsTheme.TEXT_LABEL_SP
-                    isSingleLine = true
-                    ellipsize = TextUtils.TruncateAt.END
-                    setPadding(MarsTheme.dp(this@buildProjectsBlock, MarsTheme.SPACE_SM_DP), 0, 0, 0)
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                })
-                card.addView(row)
-            }
-        }
-        return card
-    }
-
-    /** Карточка «Бэкапы»: дата последнего, число служб, предупреждение если старше 2 дней. */
-    fun Activity.buildBackupBlock(v: HomeBlocksPolicy.BackupVitals): View {
-        val card = cardShell()
-        card.addView(titleText("Бэкапы"))
-        card.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(1, MarsTheme.dp(this@buildBackupBlock, MarsTheme.SPACE_SM_DP))
-        })
-        card.addView(bodyText("Последний: ${v.lastWhen} · ${v.services} служб", MarsTheme.TEXT))
-        if (v.ageDays != null && v.ageDays > 2) {
-            card.addView(View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(1, MarsTheme.dp(this@buildBackupBlock, 4))
-            })
-            card.addView(bodyText("Бэкап старше 2 дней (${v.ageDays} дн.)", MarsTheme.STATUS_WARNING))
-        }
-        return card
-    }
-
-    /** Заголовок секции: кегль TEXT_LABEL_SP, TEXT_MUTED, bold, letterSpacing. */
-    fun Activity.buildSectionHeader(text: String): View {
-        return TextView(this).apply {
-            this.text = text
-            setTextColor(MarsTheme.TEXT_MUTED)
-            textSize = MarsTheme.TEXT_LABEL_SP
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            letterSpacing = 0.04f
-            isSingleLine = true
-            ellipsize = TextUtils.TruncateAt.END
-            setPadding(
-                0,
-                MarsTheme.dp(this@buildSectionHeader, MarsTheme.SPACE_LG_DP),
-                0,
-                MarsTheme.dp(this@buildSectionHeader, MarsTheme.SPACE_SM_DP),
-            )
-        }
     }
 }
