@@ -129,10 +129,12 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal var volumeIcon: ImageView? = null
     /** Кнопка «Медиатека» в шапке (волна 39): заменила прежний «динамик». */
     internal lateinit var libraryBtn: ImageButton
-    /** Persisted sound settings (preset, on/off, Bass Boost); pure logic in [AudioFxPolicy]. */
+    /** Persisted sound settings (preset, on/off, Bass Boost, Virtualizer); pure logic in [AudioFxPolicy]. */
     internal lateinit var audioFx: AudioFxSettings
     /** Persisted stream profile; the player owns the live URL/rebind contract. */
     internal lateinit var streamQuality: StreamQualitySettings
+    /** Persisted playback settings (скорость, ручная кривая EQ, таймер сна); pure logic in [MusicPlaybackPolicy]. */
+    internal lateinit var playback: MusicPlaybackSettings
     /** Единственная шестерёнка шапки: настройки звука и качества потока (волна 39). */
     internal lateinit var settingsBtn: ImageButton
     /** In-flight radio fetch; guards against double taps (same debounce as [lyricsJob]). */
@@ -195,9 +197,13 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         streamQuality = StreamQualitySettings(
             PrefsStreamQualityStorage(getSharedPreferences("mars-music-preferences", MODE_PRIVATE))
         )
+        playback = MusicPlaybackSettings(
+            PrefsMusicPlaybackStorage(getSharedPreferences("mars-music-playback", MODE_PRIVATE))
+        )
         // The process-scoped player re-applies the saved preset to every fresh audio session.
         MarsMusicPlayer.setAudioFx(audioFx.state)
         MarsMusicPlayer.setStreamQuality(streamQuality.value)
+        MarsMusicPlayer.setPlaybackState(playback.state)
         setContentView(buildView())
         // Экран — лишь наблюдатель процессной сессии: кадры сервера, список устройств
         // и пульт живут в [MusicSession], здесь только перерисовка. Подписка
@@ -209,6 +215,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         updateQueueIcons()
         updateEqIcon()
         updateQualityIcon()
+        startSleepTimerTicker()
         refreshFavoriteIds()
     }
 
@@ -540,9 +547,10 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     // (образец — ChatActivity). false = шапка экрана ещё не достроена.
     internal fun isEqReady(): Boolean = ::settingsBtn.isInitialized && ::audioFx.isInitialized
     internal fun isQualityReady(): Boolean = ::settingsBtn.isInitialized && ::streamQuality.isInitialized
-    /** Обе настройки живут на одной шестерёнке (волна 39). */
+    /** Обе настройки живут на одной шестерёнке (волна 39); плюс настройки воспроизведения (волна 40). */
     internal fun isSettingsReady(): Boolean =
-        ::settingsBtn.isInitialized && ::audioFx.isInitialized && ::streamQuality.isInitialized
+        ::settingsBtn.isInitialized && ::audioFx.isInitialized && ::streamQuality.isInitialized &&
+            ::playback.isInitialized
 
     companion object {
         private const val BASE_URL = "https://marscore.ru/music"

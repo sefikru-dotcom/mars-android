@@ -20,14 +20,16 @@ enum class AudioFxPreset(val title: String, val curveDb: IntArray) {
 }
 
 /**
- * Снимок настроек звука: выбранный пресет, включена ли обработка и уровень
- * Bass Boost (0..1000, шкала android.media.audiofx.BassBoost). Неизменяемый;
+ * Снимок настроек звука: выбранный пресет, включена ли обработка, уровень
+ * Bass Boost (0..1000, шкала android.media.audiofx.BassBoost) и сила Virtualizer
+ * (0..1000, 0 = выключен — осторожный дефолт). Неизменяемый;
  * все переходы валидирует [AudioFxPolicy].
  */
 data class AudioFxState(
     val preset: AudioFxPreset = AudioFxPreset.FLAT,
     val enabled: Boolean = false,
     val bassBoost: Int = 0,
+    val virtualizerStrength: Int = 0,
 )
 
 /**
@@ -55,7 +57,10 @@ object AudioFxPolicy {
 
     /** Приводит восстановленное/изменённое состояние к валидному (сила в диапазоне). */
     fun sanitizeState(state: AudioFxState): AudioFxState =
-        state.copy(bassBoost = sanitizeStrength(state.bassBoost))
+        state.copy(
+            bassBoost = sanitizeStrength(state.bassBoost),
+            virtualizerStrength = sanitizeStrength(state.virtualizerStrength),
+        )
 
     /**
      * Уровни полос эквалайзера в миллибелах для [preset]: пятиконтрольная кривая
@@ -104,6 +109,7 @@ class PrefsAudioFxStorage(private val prefs: SharedPreferences) : AudioFxStorage
         preset = AudioFxPolicy.presetByName(prefs.getString(KEY_PRESET, null)),
         enabled = prefs.getBoolean(KEY_ENABLED, false),
         bassBoost = AudioFxPolicy.sanitizeStrength(prefs.getInt(KEY_BASS_BOOST, 0)),
+        virtualizerStrength = AudioFxPolicy.sanitizeStrength(prefs.getInt(KEY_VIRTUALIZER, 0)),
     )
 
     override fun save(state: AudioFxState) {
@@ -112,6 +118,7 @@ class PrefsAudioFxStorage(private val prefs: SharedPreferences) : AudioFxStorage
             .putString(KEY_PRESET, cleaned.preset.name)
             .putBoolean(KEY_ENABLED, cleaned.enabled)
             .putInt(KEY_BASS_BOOST, cleaned.bassBoost)
+            .putInt(KEY_VIRTUALIZER, cleaned.virtualizerStrength)
             .apply()
     }
 
@@ -119,6 +126,7 @@ class PrefsAudioFxStorage(private val prefs: SharedPreferences) : AudioFxStorage
         const val KEY_PRESET = "preset"
         const val KEY_ENABLED = "enabled"
         const val KEY_BASS_BOOST = "bass_boost"
+        const val KEY_VIRTUALIZER = "virtualizer_strength"
     }
 }
 
@@ -141,6 +149,10 @@ class AudioFxSettings(private val storage: AudioFxStorage) {
     /** Уровень Bass Boost (клампится в 0..1000); возвращает обновлённое состояние. */
     fun setBassBoost(strength: Int): AudioFxState =
         update { it.copy(bassBoost = AudioFxPolicy.sanitizeStrength(strength)) }
+
+    /** Сила Virtualizer (клампится в 0..1000, 0 = выключен); возвращает обновлённое состояние. */
+    fun setVirtualizer(strength: Int): AudioFxState =
+        update { it.copy(virtualizerStrength = AudioFxPolicy.sanitizeStrength(strength)) }
 
     private fun update(transform: (AudioFxState) -> AudioFxState): AudioFxState {
         state = AudioFxPolicy.sanitizeState(transform(state))
