@@ -76,6 +76,9 @@ object ChatScreenScaffold {
         /** Громкость 0..100 со слайдера полосы: локальная или активного устройства. */
         fun onMiniPlayerVolume(percent: Int)
 
+        /** Лайк текущего трека полосы: локальный трек или трек активного устройства. */
+        fun onMiniPlayerToggleFavorite()
+
         /** Панель поиска: шаг по совпадениям вперёд/назад. */
         fun navigateTranscriptSearch(forward: Boolean)
 
@@ -179,7 +182,7 @@ object ChatScreenScaffold {
         fun cancelStream()
     }
 
-    /** Мини-плеер: полоса, заголовок трека, кнопка play/pause, remote-строка, «Слушать здесь», громкость. */
+    /** Мини-плеер: полоса, заголовок трека, обложка, сердечко, кнопка play/pause, remote-строка, «Слушать здесь», громкость. */
     class MiniPlayerViews(
         val box: LinearLayout,
         val title: TextView,
@@ -187,6 +190,12 @@ object ChatScreenScaffold {
         val remoteLabel: TextView,
         val listenBtn: TextView,
         val volume: SeekBar,
+        /** Обложка трека 40dp (null-URL — видна иконка-заглушка под ней). */
+        val cover: ImageView,
+        /** Иконка-заглушка под обложкой (нота), видна пока обложки нет. */
+        val coverPlaceholder: ImageView,
+        /** Сердечко лайка трека полосы. */
+        val heartBtn: ImageButton,
     )
 
     /** Панель поиска по диалогу: плашка, поле и счётчик «N из M». */
@@ -284,9 +293,14 @@ object ChatScreenScaffold {
             // Вторая копия здесь удваивала альфу (0.42 → 0.66) и гасила кадр планеты
             // до состояния «чёрный экран»; стеклянные карточки просвечивали пустотой.
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            setPadding(dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_MD_DP))
+            setPadding(dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.GUTTER_DP), dp(MarsTheme.SPACE_SM_DP))
         }
 
+        // Системные insets применяются РОВНО ОДИН раз и только здесь: нижний safe-area
+        // принадлежит корню (правило проекта). Ни скролл транскрипта, ни композер своего
+        // нижнего отступа от insets не берут — второй слушатель затирал бы этот.
+        // Поля выставлены в теле apply ВЫШЕ слушателя (грабля волны 33): иначе до
+        // первого кадра окно липло бы к краям.
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(
@@ -297,8 +311,13 @@ object ChatScreenScaffold {
             )
             insets
         }
+        ViewCompat.requestApplyInsets(root)
 
         // Шапка
+        // Панель поиска собирается НИЖЕ шапки, а лупа в шапке уже должна знать её
+        // состояние (тап toggle-ит панель). Держим ссылку в локальной переменной:
+        // к моменту тапа она уже проставлена, а nullable делает это явным.
+        var searchPlateRef: LinearLayout? = null
         val header = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(2), 0, dp(MarsTheme.SPACE_SM_DP)) // оптическая компенсация
@@ -362,6 +381,29 @@ object ChatScreenScaffold {
         }
         header.addView(newChatBtn, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
 
+        // Вход в поиск по текущему диалогу — компактная лупа в шапке (жалоба 3 владельца:
+        // «сделать просто лупу сверху вместо непонятной кнопки со стрелкой»). По тапу
+        // раскрывается существующая панель searchPlate над транскриптом, повторный тап —
+        // закрывает её (closeTranscriptSearch снимает подсветку и счётчик); механика
+        // (счётчик «N из M», вверх/вниз, фокус и клавиатура) не меняется.
+        // Описание отлично от описания поля («Поиск по диалогу»): два одинаковых
+        // contentDescription сделали бы Espresso-матчер неоднозначным.
+        val searchHeaderBtn = MarsTheme.circleIconButton(
+            context,
+            R.drawable.ic_search,
+            "Искать в диалоге",
+            bg = MarsTheme.SURFACE,
+            iconTint = MarsTheme.TEXT,
+            sizeDp = 40
+        ).apply {
+            setOnClickListener {
+                // Панель создаётся ниже: смотрим её состояние на момент тапа, а не сборки.
+                if (searchPlateRef?.visibility == View.VISIBLE) host.closeTranscriptSearch()
+                else host.openTranscriptSearch()
+            }
+        }
+        header.addView(searchHeaderBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+
         root.addView(header)
 
         // Кольцо контекста — вход в окно контекста и живёт в кнопке-капсуле ВНИЗУ
@@ -373,6 +415,14 @@ object ChatScreenScaffold {
         }
         // Подпись контекста — краткая метка рядом с кольцом в той же капсуле:
         // «25% · 50.0k/200.0k · сжатие при 160.0k · 80%» (текст решает ContextBudgetPolicy).
+        // Потолок ширины — не литерал, а бюджет от реальной ширины экрана
+        // ([ComposerBottomBarPolicy]): подпись сжимается, ряд кнопок никогда не выезжает
+        // за правый край (владелец: «кнопки отправки и контекста вылезают за рамки»).
+        val captionBudgetDp = ComposerBottomBarPolicy.captionBudgetDp(
+            screenWidthDp = context.resources.configuration.screenWidthDp,
+            screenGutterDp = MarsTheme.GUTTER_DP * 2 + MarsTheme.SPACE_LG_DP * 2,
+            composerPaddingDp = 0,
+        )
         val contextCaption = TextView(context).apply {
             textSize = MarsTheme.TEXT_CAPTION_SP
             setTextColor(MarsTheme.TEXT_MUTED_ON_GLASS)
@@ -380,7 +430,7 @@ object ChatScreenScaffold {
             ellipsize = android.text.TextUtils.TruncateAt.END
             includeFontPadding = false
             gravity = Gravity.CENTER_VERTICAL
-            maxWidth = dp(150)
+            maxWidth = dp(captionBudgetDp)
             setOnClickListener { host.showContextUsageDetails() }
         }
         // Полоса контекста ПОД ШАПКОЙ больше не показывается (пункт 5 владельца):
@@ -426,11 +476,26 @@ object ChatScreenScaffold {
         }
         miniPlayerBox.addView(miniPlayerRow, LinearLayout.LayoutParams(-1, -2))
 
-        val miniIcon = ImageView(context).apply {
+        // Обложка 40dp со скруглением — по образцу MusicMiniBarView: главный визуальный
+        // якорь полосы. Пока картинки нет, на её месте — иконка ноты (заглушка), чтобы
+        // полоса не «прыгала» при появлении кадра обложки.
+        val miniCoverWrap = FrameLayout(context).apply {
+            clipToOutline = true
+            background = MarsTheme.card(context, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+        }
+        val miniCoverPlaceholder = ImageView(context).apply {
             setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_music))
             imageTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
+            scaleType = ImageView.ScaleType.CENTER
         }
-        miniPlayerRow.addView(miniIcon, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
+        miniCoverWrap.addView(miniCoverPlaceholder, FrameLayout.LayoutParams(-1, -1))
+        val miniCover = ImageView(context).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            visibility = View.GONE
+        }
+        miniCoverWrap.addView(miniCover, FrameLayout.LayoutParams(-1, -1))
+        miniPlayerRow.addView(miniCoverWrap, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
 
         // Колонка названия: трек и (при чужом воспроизведении) строка «Играет на X».
         val miniTitleColumn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -488,6 +553,23 @@ object ChatScreenScaffold {
             setOnClickListener { host.onMiniPlayerNext() }
         }
         miniPlayerRow.addView(miniNextBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
+
+        // Сердечко лайка прямо из полосы чата — тот же общий кэш избранного
+        // (MusicSession.toggleFavorite), что у полосы списка диалогов и раскрытого плеера.
+        // Хост решает, какой трек лайкать (локальный или remote), поэтому в каркасе
+        // только колбэк с текущим треком полосы.
+        val miniHeartBtn = MarsTheme.circleIconButton(
+            context,
+            R.drawable.ic_favorite_border,
+            MusicA11yPolicy.heartAction(false),
+            bg = Color.TRANSPARENT,
+            iconTint = MarsTheme.TEXT_MUTED,
+            sizeDp = 34,
+            strokeColor = 0
+        ).apply {
+            setOnClickListener { host.onMiniPlayerToggleFavorite() }
+        }
+        miniPlayerRow.addView(miniHeartBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
 
         // Вторая строка: «Слушать здесь» (только при чужой сессии) и громкость.
         val miniVolumeRow = LinearLayout(context).apply {
@@ -622,6 +704,8 @@ object ChatScreenScaffold {
         ).apply { setOnClickListener { host.closeTranscriptSearch() } }
         searchPlate.addView(searchCloseBtn, LinearLayout.LayoutParams(dp(34), dp(34)))
         root.addView(searchPlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) })
+        // Ссылка для лупы в шапке: тап открывает/закрывает ту же панель.
+        searchPlateRef = searchPlate
 
         // Чипы вложений
         val attachmentChips = LinearLayout(context).apply {
@@ -630,11 +714,16 @@ object ChatScreenScaffold {
         }
         root.addView(attachmentChips)
 
-        // Скролл транскрипта
+        // Скролл транскрипта.
+        // Вертикальные поля — ступени шкалы, а НЕ 4/8: с прежними значениями первая карточка
+        // упиралась в шапку, а последняя — в строку чипов, и история читалась «обрубленной
+        // сверху и снизу» (жалоба 2 владельца). 12 сверху даёт воздух под статус-строкой,
+        // 12 снизу — воздух над чипами/композером. Системные insets здесь НЕ учитываются:
+        // нижний safe-area уже забрал корень (единственный владелец, правило проекта).
         val scroll = ScrollView(context).apply {
             isFillViewport = true
             clipToPadding = false
-            setPadding(0, dp(MarsTheme.SPACE_XS_DP), 0, dp(MarsTheme.SPACE_SM_DP))
+            setPadding(0, dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_MD_DP))
         }
         // Feed live scroll positions into the policies so scrolling back down re-pins the
         // viewport and hides the scroll-to-bottom FAB.
@@ -845,15 +934,18 @@ object ChatScreenScaffold {
         root.addView(liveRunPlate, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         // Двухуровневая стеклянная капсула композера (паритет с WebUI).
-        // Вложенной прямоугольной подложки у поля ввода больше НЕТ: капсула — единственная
-        // рамка композера («овал и в овале квадрат» убран). Отступы капсулы 14/10/14/8
-        // держат текст и курсор внутри ровной зоны: скругление капсулы — полный овал,
-        // поэтому первые и последние символы строки не наезжают на её борта.
+        // Радиус — ступень шкалы RADIUS_PANEL_DP, а НЕ полный овал: овал (radius = половине
+        // высоты) на многострочном поле срезает первую и последнюю строки по бокам, и поле
+        // читается как «овал с текстом на скруглениях». Drawable приходит из дизайн-системы,
+        // радиус переопределяется здесь: копия из кэша уже mutate-нута, правка не утекает
+        // на другие поверхности с той же спекой.
         val composer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_LG_DP), dp(MarsTheme.SPACE_SM_DP))
             clipToPadding = false
-            background = MarsTheme.composerCapsule(context)
+            background = MarsTheme.composerCapsule(context).apply {
+                (this as? GradientDrawable)?.cornerRadius = dp(MarsTheme.RADIUS_PANEL_DP).toFloat()
+            }
         }
 
         // Верхний уровень: плашка цитаты/ответа (если активна)
@@ -901,18 +993,19 @@ object ChatScreenScaffold {
         composer.addView(composerQuoteView, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_XS_DP) })
 
         // Поле ввода: многострочное, чистое, отзывчивое.
-        // Подложки у поля НЕТ (`background = null`): внутри овальной капсулы композера
+        // Подложки у поля НЕТ (`background = null`): внутри капсулы композера
         // больше не рисуется второй прямоугольник — рамка у композера одна.
-        // Симметричные отступы 10/8 держат символы, курсор и выносные элементы высоких
-        // глифов внутри ровной зоны: при 1–5 строках ввод физически не выходит за
-        // скругление капсулы.
+        // Вертикальные отступы поля 12/10 (были 10/8): капсула композера теперь карточная
+        // (RADIUS_CARD_DP=12), и при 5 строках её высота ~5*24+22 ≈ 142dp — первая и
+        // последняя строки с отступом 8dp визуально упирались в верхний/нижний край
+        // почти без воздуха. 12/10 дают честный зазор сверху и снизу на любой высоте.
         val input = EditText(context).apply {
             hint = ComposerLayoutPresenter.HINT
             setTextColor(MarsTheme.TEXT_STRONG)
             setHintTextColor(MarsTheme.TEXT_MUTED)
             textSize = MarsTheme.TEXT_BODY_SP
             background = null
-            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
+            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP))
             // Текст прижат к верхнему левому углу: капсула растёт вниз, а не «центрирует»
             // первую строку по мере набора.
             gravity = Gravity.TOP or Gravity.START
@@ -936,12 +1029,13 @@ object ChatScreenScaffold {
             includeFontPadding = true
             // Ровный межстрочный ритм: 1.05 множителя + 2dp добавки на строку.
             setLineSpacing(dp(2).toFloat(), 1.05f) // оптическая компенсация
-            // Пиксельный потолок высоты: пять строк + вертикальные отступы поля (8 + 8).
+            // Пиксельный потолок высоты: пять строк + вертикальные отступы поля (12 + 8).
             // Держит капсулу в рамках даже если платформа проигнорирует maxLines
-            // (не наезжает на нижнюю панель кнопок).
+            // (не наезжает на нижнюю панель кнопок). Вертикальные отступы должны совпадать
+            // с setPadding выше — иначе потолок посчитан для другой геометрии поля.
             maxHeight = ComposerInputTypePolicy.maxHeightPx(
                 lineHeightPx = paint.fontMetricsInt.let { it.descent - it.ascent },
-                verticalPaddingPx = dp(MarsTheme.SPACE_SM_DP) + dp(MarsTheme.SPACE_SM_DP),
+                verticalPaddingPx = dp(MarsTheme.SPACE_MD_DP) + dp(MarsTheme.SPACE_SM_DP),
             )
             imeOptions = ComposerInputTypePolicy.IME_OPTIONS
             setOnEditorActionListener { _, action, _ ->
@@ -1112,7 +1206,13 @@ object ChatScreenScaffold {
         composerBottomBar.addView(legacyControlsStrip, LinearLayout.LayoutParams(0, -2))
 
         // Слева — единственная кнопка-капсула «Контекст»: кольцо заполнения + краткая
-        // подпись. Тап открывает окно контекста и параметров диалога.
+        // подпись. Тап открывает окно контекста и параметры диалога.
+        // Ширина подписи ограничена БЮДЖЕТОМ (ComposerGeometryPolicy), а не «на глазок»:
+        // на 411dp капсула (кольцо + подпись) вместе с рядом действий раньше выходила за
+        // правый край, и LinearLayout молча обрезал «отправку» — она «вылезала за рамки».
+        // Бюджет считается из ширины экрана минус поля и минус фиксированный ряд кнопок,
+        // поэтому переполнение становится невозможным на любой ширине, а подпись
+        // сокращается многоточием внутри своего потолка.
         val contextCapsule = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1129,6 +1229,9 @@ object ChatScreenScaffold {
             LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) },
         )
         composerBottomBar.addView(contextCapsule, LinearLayout.LayoutParams(-2, -2))
+        // Визуал капсулы 30dp (кольцо 24 + поля 3/3), но зона нажатия — 48dp: расширение
+        // уходит в отступы панели (8dp над рядом и 8dp под ним), не задевая поле ввода.
+        MarsTheme.expandTouchTarget(contextCapsule)
 
         // Воздух между кнопкой контекста и группой действий.
         composerBottomBar.addView(View(context), LinearLayout.LayoutParams(0, dp(1), 1f))
@@ -1139,8 +1242,10 @@ object ChatScreenScaffold {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        // Вход в поиск по диалогу: панель раскрывается над транскриптом (под статус-строкой).
-        // Кнопка скрыта с панели (вход теперь в окне контекста), обработчик сохранён.
+        // Вход в поиск по диалогу: ВИДИМАЯ лупа в шапке экрана (ниже) открывает панель
+        // поиска над транскриптом (под статус-строкой). С панели композера кнопка убрана —
+        // владелец: «сделать просто лупу сверху вместо непонятной кнопки» ( жалоба 3).
+        // Поле ComposerViews и обработчик сохранены ради проводки Activity.
         val searchEntryBtn = MarsTheme.circleIconButton(
             context,
             R.drawable.ic_search,
@@ -1155,7 +1260,10 @@ object ChatScreenScaffold {
         }
         actionsRow.addView(searchEntryBtn, LinearLayout.LayoutParams(dp(34), dp(34)))
 
-        // Единый размер и тональность трёх кнопок справа: 36dp, один шаг 6dp, один тон.
+        // Единый размер и тональность трёх кнопок справа: 36dp, один шаг 4dp
+        // ([ComposerBottomBarPolicy.ACTION_GAP_DP]), один тон. Шаг 4 вместо 6 — это 8dp
+        // бюджета ширины на 411dp@1.3: раньше сумма капсулы контекста и ряда действий
+        // переполняла строку, и LinearLayout молча обрезал «отправку».
         // Скрепка и микрофон — тёмное стекло с тонкой гранью ([MarsTheme.COMPOSER_ACTION_BG]):
         // акцент в композере один, поэтому второстепенные действия не красятся в рубин.
         val attachBtn = MarsTheme.circleIconButton(
@@ -1172,7 +1280,7 @@ object ChatScreenScaffold {
         actionsRow.addView(
             attachBtn,
             LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                marginStart = dp(MarsTheme.SPACE_SM_DP)
+                marginStart = dp(MarsTheme.SPACE_XS_DP)
                 gravity = Gravity.CENTER_VERTICAL
             },
         )
@@ -1202,7 +1310,7 @@ object ChatScreenScaffold {
         actionsRow.addView(
             voiceButton,
             LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                marginStart = dp(MarsTheme.SPACE_SM_DP)
+                marginStart = dp(MarsTheme.SPACE_XS_DP)
                 gravity = Gravity.CENTER_VERTICAL
             },
         )
@@ -1258,7 +1366,7 @@ object ChatScreenScaffold {
         actionsRow.addView(
             sendButton,
             LinearLayout.LayoutParams(dp(36), dp(36)).apply {
-                marginStart = dp(MarsTheme.SPACE_SM_DP)
+                marginStart = dp(MarsTheme.SPACE_XS_DP)
                 gravity = Gravity.CENTER_VERTICAL
             },
         )
@@ -1279,6 +1387,9 @@ object ChatScreenScaffold {
                 remoteLabel = miniPlayerRemote,
                 listenBtn = miniListenBtn,
                 volume = miniPlayerVolume,
+                cover = miniCover,
+                coverPlaceholder = miniCoverPlaceholder,
+                heartBtn = miniHeartBtn,
             ),
             statusView = statusView,
             search = SearchViews(searchPlate, searchInput, searchCounter),

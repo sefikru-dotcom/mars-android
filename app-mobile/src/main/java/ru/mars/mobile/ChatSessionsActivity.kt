@@ -108,6 +108,16 @@ class ChatSessionsActivity : ComponentActivity() {
     private var filterQuery: String = ""
 
     /**
+     * Раскрытая панель поиска по диалогам. По умолчанию `false`: строку поиска заменила
+     * лупа в шапке (жалоба 3 владельца), поэтому по умолчанию поле места не занимает.
+     * Флаг — единственное состояние входа; логика фильтра живёт в [filterQuery].
+     */
+    private var searchExpanded: Boolean = false
+
+    /** Панель поиска (GONE по умолчанию): нужна, чтобы открыть/закрыть её и вернуть фокус. */
+    private var sessionSearchBox: LinearLayout? = null
+
+    /**
      * Серверные совпадения (`GET /api/sessions/search`) — ДОПОЛНЕНИЕ к локальному
      * фильтру, а не его замена: локальный даёт мгновенный отзыв по загруженному
      * списку, серверный находит диалоги вне него. Живут отдельной секцией под
@@ -483,6 +493,40 @@ class ChatSessionsActivity : ComponentActivity() {
             delay(RENDER_DEBOUNCE_MS)
             renderSessionList()
         }
+    }
+
+    /**
+     * Тап по лупе в шапке: раскрывает/сворачивает строку поиска по диалогам.
+     *
+     * Почему сворачивание снимает фильтр: закрытая панель не показывает ни поле, ни
+     * счётчик совпадений — оставленный в силе запрос выглядел бы как «список сам себя
+     * обрезал». Пользователь ждёт от закрытия «показать всё», поэтому очистка идёт тем же
+     * путём, что у прежней строки: filterQuery = "", отмена отложенных джобов и рендер.
+     * Фокус и клавиатура при раскрытии — как у [openTranscriptSearch] в чате.
+     */
+    private fun toggleSessionSearch() {
+        val box = sessionSearchBox ?: return
+        searchExpanded = !searchExpanded
+        if (searchExpanded) {
+            box.visibility = View.VISIBLE
+            filterInput.requestFocus()
+            val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.showSoftInput(filterInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            return
+        }
+        // Сворачивание: поле очищается (логика фильтра — прежняя, через TextWatcher),
+        // клавиатура убирается, панель перестаёт занимать высоту.
+        filterInput.setText("")
+        filterQuery = ""
+        searchJob?.cancel()
+        if (remoteMatches.isNotEmpty()) {
+            remoteMatches = emptyList()
+        }
+        val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+        imm?.hideSoftInputFromWindow(filterInput.windowToken, 0)
+        filterInput.clearFocus()
+        box.visibility = View.GONE
+        scheduleRender()
     }
 
     // --- Глобальный поиск (A2) --------------------------------------------------------------------
@@ -1421,6 +1465,23 @@ class ChatSessionsActivity : ComponentActivity() {
         }
         header.addView(newChatBtn, LinearLayout.LayoutParams(
             dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)))
+        // Лупа в шапке: строка поиска по диалогам больше не занимает отдельную полосу
+        // (владелец: «поисковая строка занимает лишнее место — сделать просто лупу сверху»).
+        // По тапу панель раскрывается и поле получает фокус с клавиатурой; повторный тап
+        // сворачивает её, снимая фильтр (иначе список остался бы отфильтрованным без
+        // видимой причины). Сама логика фильтрации/серверного поиска не менялась.
+        val searchToggleBtn = MarsTheme.circleIconButton(
+            this,
+            R.drawable.ic_search,
+            "Поиск диалогов",
+            bg = MarsTheme.SURFACE,
+            iconTint = MarsTheme.TEXT,
+            sizeDp = 40
+        ).apply {
+            setOnClickListener { toggleSessionSearch() }
+        }
+        header.addView(searchToggleBtn, LinearLayout.LayoutParams(
+            dp(MarsTheme.TOUCH_TARGET_DP), dp(MarsTheme.TOUCH_TARGET_DP)))
         root.addView(header)
 
         // Индикатор офлайна: видимая, но не блокирующая полоса над списком. Список из
@@ -1466,6 +1527,9 @@ class ChatSessionsActivity : ComponentActivity() {
         root.addView(miniBar.root, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(MarsTheme.SPACE_SM_DP) })
 
         // Поиск по диалогам (title/preview — семантика фильтра прежней шторки).
+        // Панель СКРЫТА по умолчанию: вход — лупа в шапке (toggleSessionSearch), поэтому
+        // строка не занимает места, пока её не открыли. Внутри всё прежнее: то же поле,
+        // те же обработчики (локальный фильтр + отложенный серверный поиск).
         val searchBox = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1473,7 +1537,9 @@ class ChatSessionsActivity : ComponentActivity() {
             setPadding(dp(MarsTheme.SPACE_MD_DP), 0, dp(MarsTheme.SPACE_MD_DP), 0)
             // Поле поиска — интерактивная цель: измеренная высота была 38.5 dp.
             minimumHeight = dp(MarsTheme.TOUCH_TARGET_DP)
+            visibility = View.GONE
         }
+        sessionSearchBox = searchBox
         searchBox.addView(ImageView(this).apply {
             setImageDrawable(ContextCompat.getDrawable(this@ChatSessionsActivity, R.drawable.ic_search))
             imageTintList = android.content.res.ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
