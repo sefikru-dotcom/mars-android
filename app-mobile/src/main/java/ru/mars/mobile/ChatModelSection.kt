@@ -102,62 +102,49 @@ internal fun ChatActivity.chooseModel() {
             statusView.text = "Каталог моделей недоступен"
             return@launch
         }
-        val labels = entries.map { it.label }.toTypedArray()
         // Checked row through the catalog-aware matcher: the session's model may be the
         // bare id (`claude-sonnet-5.5`) while the catalog row is `@provider:model`, and
         // a plain `id ==` left the picker with nothing selected.
         val checked = entries.indexOfFirst { modelSelection.matchesCatalogModel(it.model, modelSelection.displayedChoice()) }
-        var dialog: android.app.Dialog? = null
-        dialog = MarsDialog.show(this@chooseModel) { root ->
-            root.addView(MarsDialog.header(this@chooseModel, "Модель Марса", null))
-            root.addView(
-                MarsDialog.pillStack(
-                    this@chooseModel,
-                    labels.mapIndexed { index, label ->
-                        val mark = if (index == checked) "$label · выбрано" else label
-                        mark to {
-                            // The pick itself becomes the wire choice (explicit_model_pick=true).
-                            // Do NOT re-bind it through setSessionModel(): that wrote the same id
-                            // back as server truth with explicitPick=false, so the very next
-                            // chat/start lost the flag and the server repaired the model to the
-                            // profile default (haiku).
-                            val picked = modelSelection.select(entries[index].model)
-                            dialog?.dismiss()
-                            if (picked != null) {
-                                updateModelButton()
-                                statusView.text = "Модель: ${picked.modelId}"
-                                // The effort ladder is per-model: re-read it after a model change.
-                                refreshReasoningStatus()
-                                // An opened chat's model IS session state: the WebUI writes it with
-                                // POST /api/session/update, so the phone does the same — otherwise the
-                                // next browser turn would run on the model the server still holds.
-                                val sid = currentSessionId
-                                if (sid != null) {
-                                    lifecycleScope.launch {
-                                        withContext(Dispatchers.IO) {
-                                            SessionRepository().updateSessionModel(
-                                                ChatActivity.BASE_URL,
-                                                c,
-                                                sid,
-                                                picked.modelId,
-                                                picked.providerId,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+        val selectedId = entries.getOrNull(checked)?.model?.id
+        val groups = ModelPickerPolicy.groupByProvider(
+            entries,
+            selectedId,
+            idOf = { it.model.id },
+            labelOf = { it.label },
+            providerOf = { it.model.providerId ?: it.model.provider ?: "" },
+        )
+        ModelPickerDialog.show(this@chooseModel, ModelPickerDialog.ModelPickerSpec(groups, selectedId)) { pickedId ->
+            // The pick itself becomes the wire choice (explicit_model_pick=true).
+            // Do NOT re-bind it through setSessionModel(): that wrote the same id
+            // back as server truth with explicitPick=false, so the very next
+            // chat/start lost the flag and the server repaired the model to the
+            // profile default (haiku).
+            val entry = entries.firstOrNull { it.model.id == pickedId } ?: return@show
+            val picked = modelSelection.select(entry.model)
+            if (picked != null) {
+                updateModelButton()
+                statusView.text = "Модель: ${picked.modelId}"
+                // The effort ladder is per-model: re-read it after a model change.
+                refreshReasoningStatus()
+                // An opened chat's model IS session state: the WebUI writes it with
+                // POST /api/session/update, so the phone does the same — otherwise the
+                // next browser turn would run on the model the server still holds.
+                val sid = currentSessionId
+                if (sid != null) {
+                    lifecycleScope.launch {
+                        withContext(Dispatchers.IO) {
+                            SessionRepository().updateSessionModel(
+                                ChatActivity.BASE_URL,
+                                c,
+                                sid,
+                                picked.modelId,
+                                picked.providerId,
+                            )
                         }
-                    },
-                )
-            )
-            root.addView(
-                MarsDialog.buttonRow(
-                    this@chooseModel,
-                    MarsDialog.quietButton(this@chooseModel, "Отмена") { dialog?.dismiss() },
-                ),
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) },
-            )
-            emptyList()
+                    }
+                }
+            }
         }
     }
 }
