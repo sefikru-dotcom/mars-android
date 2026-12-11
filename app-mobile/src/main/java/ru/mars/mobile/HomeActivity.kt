@@ -58,6 +58,8 @@ class HomeActivity : ComponentActivity() {
     private lateinit var statusLine: TextView
     /** Контейнер живых блоков (Сервер, Хост, Проекты, Бэкапы, Музыка). */
     private lateinit var blocksBox: LinearLayout
+    /** Прокрутка контента: нужна вкладке «Главная» для возврата наверх. */
+    private var scrollView: ScrollView? = null
     /** Снимок связи с сервером — считается по ФАКТУ загрузки списка диалогов. */
     private var serverLink: HomeStatusBlocks.ServerLink =
         HomeStatusBlocks.ServerLink(reachable = null, lastSyncMillis = null, sessionCount = 0)
@@ -203,10 +205,10 @@ class HomeActivity : ComponentActivity() {
         root.addView(header)
 
         val scroll = ScrollView(this).apply {
-            id = SCROLL_ID
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
         }
+        scrollView = scroll
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         nowCardBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -286,9 +288,7 @@ class HomeActivity : ComponentActivity() {
 
     /** Прокрутка главной к началу: повторный тап по активной вкладке. */
     private fun scrollTop() {
-        (findViewById<View>(SCROLL_ID))?.let { view ->
-            (view as? ScrollView)?.smoothScrollTo(0, 0)
-        }
+        scrollView?.smoothScrollTo(0, 0)
     }
 
     // --- Данные ---------------------------------------------------------------------------------
@@ -632,8 +632,5 @@ class HomeActivity : ComponentActivity() {
 
         /** Высота нижнего бара быстрых переходов (совпадает с BottomNavBar). */
         private const val NAV_BAR_HEIGHT_DP = 56
-
-        /** id прокручиваемого контента: нужен для возврата наверх с вкладки «Главная». */
-        private const val SCROLL_ID = 0x4D415253 // "MARS"
     }
 }
