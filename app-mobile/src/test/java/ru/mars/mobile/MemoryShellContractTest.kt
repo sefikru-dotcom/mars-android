@@ -42,17 +42,20 @@ class MemoryShellContractTest {
     fun `scaffold applies gutters immediately, not only via insets`() {
         // Листенер insets не срабатывал, и контент ВСЕХ 14 экранов на scaffold
         // начинался с x=0 при ширине 411 dp (замер «Памяти»: заголовок x=56 при
-        // контенте x=0). Поля обязаны стоять сразу после создания root.
+        // контенте x=0). Поля обязаны стоять сразу после создания контейнера.
+        //
+        // Волна 39: контейнер с полями — промежуточная колонка, а не корень:
+        // нижний бар вставляется в корень и обязан идти во всю ширину экрана.
         val scaffold = source("src/main/java/ru/mars/mobile/SectionScaffold.kt")
-        val rootBlock = scaffold.substringAfter("val root = LinearLayout(activity).apply {")
+        val columnBlock = scaffold.substringAfter("val column = LinearLayout(activity).apply {")
             .substringBefore("}")
         assertTrue(
-            "root обязан получить поля сразу, а не только в insets-листенере",
-            rootBlock.contains("MarsTheme.GUTTER_DP"),
+            "колонка контента обязана получить поля сразу, а не только в insets-листенере",
+            columnBlock.contains("MarsTheme.GUTTER_DP"),
         )
         assertTrue(
             "requestApplyInsets обязателен: без него insets-ветка может не сработать",
-            scaffold.contains("requestApplyInsets()"),
+            scaffold.contains("requestApplyInsets(column)"),
         )
         assertFalse(
             "поле литералом 16 вместо токена",

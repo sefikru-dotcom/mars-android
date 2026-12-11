@@ -616,7 +616,9 @@ class ChatSessionsActivity : ComponentActivity() {
                 }, LinearLayout.LayoutParams(dp32, dp32).apply { marginEnd = dp4 })
             }
             row.addView(android.widget.Button(this).apply {
-                text = session.title ?: "Новый диалог"
+                // Волна 39: у воркера заголовок — тема его работы
+                // (`worker_status.goal`), а не одинаковое у всех «Subagent Session».
+                text = SessionRowTitle.of(session)
                 textSize = MarsTheme.TEXT_BODY_SP
                 setTextColor(MarsTheme.TEXT_STRONG)
                 background = null
@@ -741,6 +743,20 @@ class ChatSessionsActivity : ComponentActivity() {
                 })
             }
 
+            // Волна 39: счётчик воркеров у раскрываемого родителя — как в WebUI
+            // («2 воркера»). Без него свернутая карточка не говорит, что внутри
+            // дерево, и воркеры выглядят пропавшими.
+            if (SessionRowTitle.showsWorkers(node.children.size)) {
+                card.addView(TextView(this).apply {
+                    text = SessionRowTitle.workersLabel(node.children.size)
+                    textSize = MarsTheme.TEXT_CAPTION_SP
+                    setTextColor(MarsTheme.TEXT_MUTED)
+                    isSingleLine = true
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(dp4, 0, dp40, 0)
+                })
+            }
+
             // Active-turn/attention badge: which sessions are live or waiting for the user.
             val turn = session.activeTurn
             val turnAttention = turn.attention
@@ -799,7 +815,8 @@ class ChatSessionsActivity : ComponentActivity() {
             setOnClickListener { openSession(session.id) }
         }
         card.addView(TextView(this).apply {
-            text = session.title ?: "Новый диалог"
+            // Та же политика, что у локальной строки: у воркера заголовок — тема работы.
+            text = SessionRowTitle.of(session)
             textSize = MarsTheme.TEXT_BODY_SP
             setTextColor(MarsTheme.TEXT_STRONG)
             isSingleLine = true

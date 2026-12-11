@@ -38,9 +38,16 @@ class HomeShellContractTest {
 
     @Test
     fun `поля экрана применяются сразу, а не только по insets`() {
+        // Волна 39: поля контента переехали с корня на промежуточную колонку —
+        // корень обязан остаться БЕЗ полей, иначе нижний бар становится на 32dp
+        // уже экрана. Требование «поля ставятся сразу, а не только по insets»
+        // сохранено и проверяется на блоке колонки: внутри `apply` вызова
+        // `column.setPadding(...)` нет, есть `setPadding(...)`.
+        val columnBlock = home.substringAfter("val column = LinearLayout(this).apply {")
+            .substringBefore("ViewCompat.setOnApplyWindowInsetsListener")
         assertTrue(
-            "хаб обязан ставить padding до ожидания insets",
-            home.contains("root.setPadding("),
+            "колонка контента обязана ставить padding до ожидания insets",
+            columnBlock.contains("setPadding("),
         )
         assertTrue(
             "поля обязаны браться из шкалы, а не литералом",
@@ -49,6 +56,16 @@ class HomeShellContractTest {
         assertTrue(
             "insets обязаны быть запрошены явно",
             home.contains("requestApplyInsets"),
+        )
+    }
+
+    @Test
+    fun `корень главной не отдаёт боковые поля — бар во всю ширину`() {
+        val rootBlock = home.substringAfter("val root = LinearLayout(this).apply {")
+            .substringBefore("}")
+        assertFalse(
+            "корень с боковыми полями делал нижний бар уже контента",
+            rootBlock.contains("setPadding"),
         )
     }
 
