@@ -80,6 +80,8 @@ object MarsMusicPlayer {
     private val retryPolicy = PlaybackRetryPolicy()
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
     private var pendingRetry: Runnable? = null
+    /** Одноразовый дедлайн таймера сна (см. [setSleepTimer]); null = таймер не идёт. */
+    private var sleepPending: Runnable? = null
     /** Position the next prepared stream must seek to (mid-track retry); 0 = start over. */
     private var retryResumeMs = 0
 
@@ -124,14 +126,13 @@ object MarsMusicPlayer {
         private set
 
     /**
-     * Настройки воспроизведения (волна 40): скорость, ручная кривая эквалайзера,
-     * таймер сна. Скорость и кривая применяются к живому движку сразу, таймер
-     * отсчитывает UI-слой (живёт до смерти процесса — честное ограничение).
+     * Настройки воспроизведения (волна 40): скорость и ручная кривая эквалайзера.
+     * Применяются к живому движку сразу и восстанавливаются из SharedPreferences.
      */
     @Volatile var playbackState: MusicPlaybackState = MusicPlaybackState()
         private set
 
-    /** Момент автопаузы по таймеру сна (ms); null = таймер выключен. */
+    /** Момент автопаузы по таймеру сна (System.currentTimeMillis); null = таймер выключен. */
     @Volatile var sleepDeadlineMs: Long? = null
         private set
 
@@ -390,15 +391,44 @@ object MarsMusicPlayer {
     /**
      * Обновляет настройки воспроизведения (сохраняются UI-слоем в
      * [MusicPlaybackSettings]) и применяет к живому движку: скорость — через
-     * PlaybackParameters, ручная кривая эквалайзера — поверх пресета. Таймер сна
-     * здесь только запоминается как дедлайн; отсчёт и автопауза — задача UI-слоя.
+     * PlaybackParameters, ручная кривая эквалайзера — поверх пресета.
      */
     @Synchronized
-    fun setPlaybackState(state: MusicPlaybackState, nowMs: Long = System.currentTimeMillis()) {
+    fun setPlaybackState(state: MusicPlaybackState) {
         playbackState = MusicPlaybackPolicy.sanitizePlaybackState(state)
         applyPlaybackSpeed(playbackState.speed)
         applyAudioFx(playbackState.eqCurveDb, audioFxState.preset, audioFxState.bassBoost.toShort())
-        sleepDeadlineMs = MusicPlaybackPolicy.sleepDeadlineMillis(playbackState.sleepTimerMinutes, nowMs)
+    }
+
+    /**
+     * Таймер сна: [minutes] минут до автопаузы, 0 — отменить. В отличие от остальных
+     * настроек не персистится (разовое действие, а не конфигурация) и живёт в
+     * процессном объекте одноразовым [Runnable] на главном лупере: Activity может
+     * умереть — таймер всё равно сработает, пока жив процесс. Смерть процесса его
+     * сбрасывает, как и любой другой in-memory таймер.
+     */
+    @Synchronized
+    fun setSleepTimer(minutes: Int) {
+        cancelSleepTimer()
+        val deadline = MusicPlaybackPolicy.sleepDeadlineMillis(minutes, System.currentTimeMillis())
+        sleepDeadlineMs = deadline
+        if (deadline == null) return
+        val fire = Runnable {
+            synchronized(MarsMusicPlayer) {
+                sleepPending = null
+                sleepDeadlineMs = null
+                if (isPlaying) pause()
+                notifyState()
+            }
+        }
+        sleepPending = fire
+        mainHandler.postDelayed(fire, (deadline - System.currentTimeMillis()).coerceAtLeast(0L))
+    }
+
+    private fun cancelSleepTimer() {
+        sleepPending?.let { mainHandler.removeCallbacks(it) }
+        sleepPending = null
+        sleepDeadlineMs = null
     }
 
     /** Скорость воспроизведения живого движка (1.0 = норма); для нового движка — при старте. */

@@ -114,17 +114,10 @@ class MusicPlaybackPolicyTest {
     // --- Состояние и персистентный слой ---
 
     @Test fun sanitizePlaybackStateCleansEveryField() {
-        val dirty = MusicPlaybackState(
-            speed = 42f,
-            eqCurveDb = intArrayOf(99, -99),
-            virtualizerStrength = 5000,
-            sleepTimerMinutes = -5,
-        )
+        val dirty = MusicPlaybackState(speed = 42f, eqCurveDb = intArrayOf(99, -99))
         val clean = MusicPlaybackPolicy.sanitizePlaybackState(dirty)
         assertEquals(1.5f, clean.speed)
         assertArrayEquals(intArrayOf(15, -15, 0, 0, 0), clean.eqCurveDb)
-        assertEquals(1000, clean.virtualizerStrength)
-        assertEquals(0, clean.sleepTimerMinutes)
     }
 
     private class FakePlaybackStorage(initial: MusicPlaybackState = MusicPlaybackState()) : MusicPlaybackStorage {
@@ -161,17 +154,10 @@ class MusicPlaybackPolicyTest {
         assertNull(storage.saved.eqCurveDb)
     }
 
-    @Test fun setSleepTimerPersistsAndClamps() {
-        val settings = MusicPlaybackSettings(FakePlaybackStorage())
-        settings.setSleepTimer(60)
-        assertEquals(60, settings.state.sleepTimerMinutes)
-        settings.setSleepTimer(-10)
-        assertEquals(0, settings.state.sleepTimerMinutes)
-    }
-
-    @Test fun setVirtualizerClampsToHardwareScale() {
-        val settings = MusicPlaybackSettings(FakePlaybackStorage())
-        settings.setVirtualizer(4242)
-        assertEquals(1000, settings.state.virtualizerStrength)
+    /** Таймер сна — разовое действие в плеере, а не персистентная настройка. */
+    @Test fun playbackStateHasNoSleepTimerField() {
+        val fields = MusicPlaybackState::class.java.declaredFields.map { it.name }
+        assertFalse("sleepTimerMinutes" in fields)
+        assertFalse("virtualizerStrength" in fields) // живёт в AudioFxState
     }
 }

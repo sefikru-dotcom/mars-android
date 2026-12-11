@@ -161,4 +161,34 @@ class AudioFxPolicyTest {
         settings.setBassBoost(800)
         assertEquals(AudioFxState(AudioFxPreset.VOCAL, true, 800), settings.state)
     }
+
+    // --- Virtualizer (волна 40): ширина стерео рядом с Bass Boost ---
+
+    @Test fun virtualizerDefaultsToOff() {
+        // Осторожный дефолт: расширение стерео выключено, пока человек сам не включит.
+        assertEquals(0, AudioFxState().virtualizerStrength)
+        assertEquals(0, AudioFxSettings(FakeStorage()).state.virtualizerStrength)
+    }
+
+    @Test fun setVirtualizerClampsAndPersists() {
+        val storage = FakeStorage()
+        val settings = AudioFxSettings(storage)
+        assertEquals(400, settings.setVirtualizer(400).virtualizerStrength)
+        assertEquals(1000, settings.setVirtualizer(9000).virtualizerStrength)
+        assertEquals(1000, storage.saved.virtualizerStrength)
+    }
+
+    @Test fun virtualizerSurvivesOtherMutations() {
+        val settings = AudioFxSettings(FakeStorage())
+        settings.setVirtualizer(600)
+        settings.setPreset(AudioFxPreset.ROCK)
+        settings.setEnabled(true)
+        settings.setBassBoost(250)
+        assertEquals(AudioFxState(AudioFxPreset.ROCK, true, 250, 600), settings.state)
+    }
+
+    @Test fun restoredVirtualizerIsSanitized() {
+        val dirt = AudioFxState(AudioFxPreset.FLAT, true, 0, virtualizerStrength = 7777)
+        assertEquals(1000, AudioFxSettings(FakeStorage(dirt)).state.virtualizerStrength)
+    }
 }

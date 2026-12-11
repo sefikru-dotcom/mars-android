@@ -224,7 +224,8 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         updateQueueIcons()
         updateEqIcon()
         updateQualityIcon()
-        startSleepTimerTicker()
+        // Таймер сна больше не требует UI-тикера: он живёт одноразовым Runnable
+        // в процессном объекте плеера и срабатывает даже после смерти Activity.
         refreshFavoriteIds()
     }
 

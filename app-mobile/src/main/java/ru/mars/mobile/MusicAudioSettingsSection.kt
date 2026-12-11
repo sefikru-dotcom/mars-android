@@ -3,9 +3,6 @@ package ru.mars.mobile
 import android.app.Dialog
 import android.content.res.ColorStateList
 import android.graphics.Typeface
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -45,7 +42,7 @@ private fun MusicActivity.musicSettingsBadge(): String {
     val parts = mutableListOf<String>()
     if (audioFx.state.enabled) parts.add("звук вкл")
     if (playback.state.speed != 1.0f) parts.add("скорость ${formatSpeed(playback.state.speed)}")
-    if (playback.state.sleepTimerMinutes > 0) parts.add("сон ${playback.state.sleepTimerMinutes} мин")
+    MarsMusicPlayer.sleepDeadlineMs?.let { parts.add("таймер сна") }
     if (streamQuality.value.isExplicit) parts.add(streamQuality.value.label)
     return if (parts.isEmpty()) "по умолчанию" else parts.joinToString(" · ")
 }
@@ -105,7 +102,7 @@ private fun MusicActivity.renderSoundBody(body: LinearLayout) {
     val curve = play.eqCurveDb ?: state.preset.curveDb.copyOf(MusicPlaybackPolicy.EQ_BANDS)
     MusicPlaybackPolicy.EQ_BANDS.let { bands ->
         for (band in 0 until bands) {
-            body.addView(eqBandRow(body, band, curve[band], state.enabled))
+            body.addView(eqBandRow(band, curve[band], state.enabled))
         }
     }
 
@@ -138,7 +135,6 @@ private fun MusicActivity.renderSoundBody(body: LinearLayout) {
 
 /** Строка одного ползунка эквалайзера: подпись «60 Гц · +3 дБ» + SeekBar −15..+15 дБ. */
 private fun MusicActivity.eqBandRow(
-    body: LinearLayout,
     band: Int,
     valueDb: Int,
     enabled: Boolean,
@@ -245,8 +241,14 @@ private fun MusicActivity.renderPlaybackBody(body: LinearLayout) {
     }
 
     body.addView(MarsDialog.caption(this, "Таймер сна"))
+    // Дедлайн живёт в процессном плеере (одноразовый Runnable), а не в настройке:
+    // диалог лишь отражает его остаток и заводит/снимает.
+    val sleepLeft = MusicPlaybackPolicy.sleepRemainingMs(
+        MarsMusicPlayer.sleepDeadlineMs, System.currentTimeMillis(),
+    )
+    val activeMinutes = sleepLeft?.let { ((it + 59_999) / 60_000).toInt() } ?: 0
     MusicPlaybackPolicy.SLEEP_TIMER_MINUTES.forEach { minutes ->
-        val selected = play.sleepTimerMinutes == minutes
+        val selected = activeMinutes == minutes
         val pill = MarsDialog.pill(
             this,
             if (minutes == 0) "Выключен" else "$minutes мин",
@@ -254,14 +256,13 @@ private fun MusicActivity.renderPlaybackBody(body: LinearLayout) {
             fg = if (selected) MarsTheme.ACCENT_TEXT else MarsTheme.TEXT_EM,
             border = if (selected) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER_MUTED,
         ) {
-            playback.setSleepTimer(minutes)
-            onPlaybackChanged()
+            MarsMusicPlayer.setSleepTimer(minutes)
+            updateEqIcon()
             renderSettingsBody(body)
         }
         body.addView(pill, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
     }
-    // Подсказка про честное ограничение: таймер живёт в процессе, при смерти
-    // процесса он сбрасывается — поэтому прогресс показываем в шапке диалога.
+    // Честное ограничение: таймер живёт в процессе и сбрасывается его смертью.
     body.addView(MarsDialog.caption(this, "Таймер сбрасывается при закрытии приложения"))
 }
 
@@ -300,7 +301,7 @@ private fun MusicActivity.updateSettingsIcon() {
         audioFx.state.virtualizerStrength > 0 ||
         playback.state.speed != 1.0f ||
         playback.state.eqCurveDb != null ||
-        playback.state.sleepTimerMinutes > 0 ||
+        MarsMusicPlayer.sleepDeadlineMs != null ||
         streamQuality.value.isExplicit
     settingsBtn.imageTintList = ColorStateList.valueOf(
         if (touched) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED
@@ -368,27 +369,3 @@ private fun speedLabel(speed: Float): String =
 
 /** Число скорости с русской десятичной запятой (без глифа-множителя). */
 private fun formatSpeed(speed: Float): String = speed.toString().replace('.', ',')
-
-/**
- * Тикер таймера сна (волна 40): раз в 10 секунд сверяет дедлайн с часами и
- * ставит плеер на паузу по достижении. Живёт в Activity — при смерти процесса
- * таймер сбрасывается (честное ограничение, подписано в диалоге).
- */
-internal fun MusicActivity.startSleepTimerTicker() {
-    val handler = Handler(Looper.getMainLooper())
-    val tick = object : Runnable {
-        override fun run() {
-            val deadline = MarsMusicPlayer.sleepDeadlineMs
-            if (deadline != null && SystemClock.elapsedRealtime() >= 0 &&
-                System.currentTimeMillis() >= deadline
-            ) {
-                if (MarsMusicPlayer.isPlaying) MarsMusicPlayer.pause()
-                playback.setSleepTimer(0)
-                MarsMusicPlayer.setPlaybackState(playback.state)
-                updateEqIcon()
-            }
-            handler.postDelayed(this, 10_000)
-        }
-    }
-    handler.postDelayed(tick, 10_000)
-}

@@ -123,7 +123,5 @@ object MusicPlaybackPolicy {
         state.copy(
             speed = sanitizeSpeed(state.speed),
             eqCurveDb = state.eqCurveDb?.let { sanitizeEqCurve(it) },
-            virtualizerStrength = AudioFxPolicy.sanitizeStrength(state.virtualizerStrength),
-            sleepTimerMinutes = state.sleepTimerMinutes.coerceAtLeast(0),
         )
 }
