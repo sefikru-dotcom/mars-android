@@ -19,7 +19,7 @@ object HomeStatusBlocks {
 
     /**
      * Карточка «Музыка»: обложка трека, название, артист, транспорт
-     * (prev/play-pause/next), слайдер громкости и тап по карточке → экран
+     * (prev/play-pause/next/сердечко), ползунок трека и тап по карточке → экран
      * «Музыка».
      *
      * Весь рендер и чистая логика вынесены в [MusicHomeBlockView] /
@@ -27,13 +27,16 @@ object HomeStatusBlocks {
      * из [HomeActivity] не менял сигнатуру. Параметр — снимок remote-сессии, а
      * не готовая подпись: решение «играет на другом устройстве» принимает
      * политика, иначе UI пришлось бы дублировать ту же ветку.
+     *
+     * Волна 41: шкалы громкости здесь больше нет — на её месте ползунок трека,
+     * как в мини-полосе чата и списка диалогов. Громкость живёт в раскрытом плеере.
      */
     fun Activity.buildMusicBlock(
         track: MusicTrack?,
         isPlaying: Boolean,
         remoteSession: RemoteSessionView,
     ): android.view.View =
-        MusicHomeBlockView.run { buildMusicCard(track, isPlaying, remoteSession, MusicSession.localVolume) }
+        MusicHomeBlockView.run { buildMusicCard(track, isPlaying, remoteSession) }
 
     // --- мелкие помощники разметки ------------------------------------------------------------
 

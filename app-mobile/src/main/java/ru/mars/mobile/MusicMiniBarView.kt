@@ -16,21 +16,29 @@ import androidx.core.content.ContextCompat
 import ru.mars.network.model.MusicTrack
 
 /**
- * Переиспользуемая полоса мини-плеера для ЭКРАНОВ СПИСКА (список диалогов, хаб-уровень).
+ * ЕДИНСТВЕННАЯ полоса мини-плеера Марса — общая для ЭКРАНА ДИАЛОГА и СПИСКА ДИАЛОГОВ.
+ * До волны 41 мини-полоса была нарисована дважды (этот файл и своя сборка в
+ * [ChatScreenScaffold]) и успела разойтись: сердечко стояло между play и «следующий»,
+ * порядок кнопок был другой, а место ползунка трека занимала громкость.
+ * Один компонент — один порядок и одно поведение.
  *
- * Зачем отдельный компонент: до этой правки полоса жила только в экране диалога
- * ([ChatScreenScaffold]). Открыв список диалогов — первый экран после запуска — Стеф
- * не видел ни следа того, что на ноутбуке играет музыка. Волна 31 показала состояние
- * только в одном месте, и это читалось как «ничего не работает».
+ * Экран музыки использует не мини-полосу, а полноценную панель ([MusicPlayerBarSection])
+ * со своей строкой времени и громкостью: там место есть, здесь его нет.
  *
- * Решения о текстах и видимости принимает ТА ЖЕ чистая логика — [MiniPlayerPresenter],
- * поэтому полоса в списке и полоса в диалоге показывают одно и то же состояние и не
- * расходятся молча. Здесь только раскладка.
+ * Порядок кнопок (слева направо, как на экране музыки): обложка, название,
+ * пред, play/pause, след, сердечко. Сердечко — ПОСЛЕ «следующий», а не между
+ * play и next: так оно не разрывает транспорт и не читается как часть перехода.
+ *
+ * Нижняя строка — «Слушать здесь» (только при чужой сессии) и ПОЛЗУНОК ТРЕКА,
+ * а не громкость: громкость живёт в раскрытом плеере музыки, где ей есть место.
+ *
+ * Решения о текстах и видимости принимает [MiniPlayerPresenter] — тот же для всех
+ * поверхностей, поэтому полосы не расходятся молча.
  *
  * Действия вызывающей стороны:
  * - [onOpenMusic] — тап по полосе (не по кнопкам);
  * - [onTogglePlay], [onNext], [onPrevious] — локально или пультом (решает вызывающий);
- * - [onVolume] — 0..100;
+ * - [onSeek] — перемотка 0..100 (только если известна длительность);
  * - [onListenHere] — «Слушать здесь».
  */
 internal class MusicMiniBarView(
@@ -39,7 +47,8 @@ internal class MusicMiniBarView(
     private val onTogglePlay: () -> Unit,
     private val onNext: () -> Unit,
     private val onPrevious: () -> Unit,
-    private val onVolume: (Int) -> Unit,
+    /** Перемотка трека: значение 0..100 от ползунка прогресса. */
+    private val onSeek: (Int) -> Unit,
     private val onListenHere: () -> Unit,
     /** Лайк/анлайк трека полосы: реализует хост, полоса только зовёт. */
     private val onToggleFavorite: (MusicTrack) -> Unit = {},
@@ -57,7 +66,7 @@ internal class MusicMiniBarView(
     private val remoteLine: TextView
     private val playBtn: ImageButton
     private val listenBtn: TextView
-    private val volumeSeek: SeekBar
+    private lateinit var progressSeek: SeekBar
     private val cover: ImageView
     private val coverPlaceholder: ImageView
     private val heartBtn: ImageButton
@@ -68,6 +77,24 @@ internal class MusicMiniBarView(
     /** Последнее применённое состояние: сравнение по видимости, не по View.visibility. */
     var isShown: Boolean = false
         private set
+
+    /**
+     * Тикер прогресса полосы. До волны 41 позицию двигал только [MusicActivity] своим
+     * таймером (500 мс), поэтому в чате и списке диалогов ползунок замирал на первом
+     * кадре. Держим тикер в САМОМ компоненте: он один на все три поверхности и не
+     * требует, чтобы каждая Activity завела свой. Пока полоса скрыта — не тикает.
+     */
+    private val progressTicker = object : Runnable {
+        override fun run() {
+            if (root.visibility != View.VISIBLE) return
+            val duration = MarsMusicPlayer.duration
+            if (duration > 0 && !progressSeek.isPressed) {
+                val percent = MiniPlayerPresenter.percentOfMs(MarsMusicPlayer.currentPosition, duration)
+                if (progressSeek.progress != percent) progressSeek.progress = percent
+            }
+            root.postDelayed(this, TICK_MS)
+        }
+    }
 
     init {
         val row = LinearLayout(context).apply {
@@ -126,6 +153,14 @@ internal class MusicMiniBarView(
         ).apply { setOnClickListener { onTogglePlay() } }
         row.addView(playBtn, LinearLayout.LayoutParams(dp(context, 34), dp(context, 34)).apply { marginStart = dp(context, 6) })
 
+        // Порядок транспорта: пред, play, след — и ТОЛЬКО ПОСЛЕ «следующий» сердечко.
+        // Раньше лайк стоял между play и next и читался как часть перехода (жалоба волны 40).
+        val next = MarsTheme.circleIconButton(
+            context, R.drawable.ic_skip_next, "Следующий трек",
+            bg = MarsTheme.SURFACE_SUBTLE, iconTint = MarsTheme.TEXT_MUTED, sizeDp = 32,
+        ).apply { setOnClickListener { onNext() } }
+        row.addView(next, LinearLayout.LayoutParams(dp(context, 32), dp(context, 32)).apply { marginStart = dp(context, 6) })
+
         // Сердечко: лайк прямо из полосы. Та же иконка и тот же общий кэш избранного
         // (MusicSession), что у раскрытого плеера и списка треков.
         heartBtn = MarsTheme.circleIconButton(
@@ -136,17 +171,14 @@ internal class MusicMiniBarView(
                 currentTrack?.let { track -> onToggleFavorite(track) }
             }
         }
-        row.addView(heartBtn, LinearLayout.LayoutParams(dp(context, 32), dp(context, 32)).apply { marginStart = dp(context, 4) })
-
-        val next = MarsTheme.circleIconButton(
-            context, R.drawable.ic_skip_next, "Следующий трек",
-            bg = MarsTheme.SURFACE_SUBTLE, iconTint = MarsTheme.TEXT_MUTED, sizeDp = 32,
-        ).apply { setOnClickListener { onNext() } }
-        row.addView(next, LinearLayout.LayoutParams(dp(context, 32), dp(context, 32)).apply { marginStart = dp(context, 6) })
+        row.addView(heartBtn, LinearLayout.LayoutParams(dp(context, 32), dp(context, 32)).apply { marginStart = dp(context, 6) })
 
         root.addView(row, LinearLayout.LayoutParams(-1, -2))
 
-        // Вторая строка: «Слушать здесь» (только при чужой сессии) + громкость.
+        // Вторая строка: «Слушать здесь» (только при чужой сессии) + ПОЛЗУНОК ТРЕКА.
+        // Громкость в мини-полосе убрана сознательно: она занимала единственное место
+        // прогресса, а менять громкость каждый раз при взгляде на полосу никто не хочет.
+        // Громкость остаётся в раскрытом плеере, где для неё есть отдельная строка.
         val lower = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -167,31 +199,39 @@ internal class MusicMiniBarView(
         }
         lower.addView(listenBtn, LinearLayout.LayoutParams(-2, -2))
 
-        lower.addView(
-            ImageView(context).apply {
-                setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_volume))
-                imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
-            },
-            LinearLayout.LayoutParams(dp(context, 16), dp(context, 16)).apply { marginStart = dp(context, 10) },
-        )
-        volumeSeek = SeekBar(context).apply {
+        // Ползунок трека: позиция 0..100. Тот же SeekBar, что был у громкости, но теперь
+        // показывает прогресс и перематывает. При неизвестной длительности неактивен —
+        // «перематывать некуда» честнее, чем ручка, которая ничего не делает.
+        progressSeek = SeekBar(context).apply {
             max = 100
-            progress = 100
-            contentDescription = "Громкость"
+            progress = 0
+            contentDescription = "Позиция трека"
             progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
             thumbTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
                     // Программное обновление из сессии не командует никому: иначе слайдер
-                    // и сервер зациклят друг друга.
-                    if (fromUser) onVolume(value)
+                    // и плеер зациклят друг друга на каждом кадре прогресса.
+                    if (fromUser) onSeek(value)
                 }
                 override fun onStartTrackingTouch(bar: SeekBar?) = Unit
                 override fun onStopTrackingTouch(bar: SeekBar?) = Unit
             })
         }
-        lower.addView(volumeSeek, LinearLayout.LayoutParams(0, dp(context, 26), 1f).apply { marginStart = dp(context, 6) })
+        lower.addView(progressSeek, LinearLayout.LayoutParams(0, dp(context, 26), 1f).apply { marginStart = dp(context, 10) })
         root.addView(lower, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 2) })
+
+        // Тикер прогресса живёт, пока полоса прикреплена к окну: в detached состоянии
+        // postDelayed держал бы View в памяти после закрытия экрана.
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { v.post(progressTicker) }
+            override fun onViewDetachedFromWindow(v: View) { v.removeCallbacks(progressTicker) }
+        })
+    }
+
+    private companion object {
+        /** Период обновления ползунка прогресса: тот же, что у тикера экрана музыки. */
+        const val TICK_MS = 500L
     }
 
     /**
@@ -217,7 +257,12 @@ internal class MusicMiniBarView(
         listenBtn.visibility = if (state.showListenHere) View.VISIBLE else View.GONE
         playBtn.setImageDrawable(ContextCompat.getDrawable(root.context, if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play))
         playBtn.contentDescription = MusicA11yPolicy.playPauseAction(isPlaying)
-        if (volumeSeek.progress != state.volumePercent) volumeSeek.progress = state.volumePercent
+        // Ползунок трека: программная установка во время перетаскивания не должна
+        // вырывать ручку из-под пальца. Неизвестная длительность — ползунок неактивен.
+        progressSeek.isEnabled = state.seekable
+        if (!progressSeek.isPressed && progressSeek.progress != state.positionPercent) {
+            progressSeek.progress = state.positionPercent
+        }
         // Обложка: грузим только при РЕАЛЬНОЙ смене URL (иначе каждый кадр прогресса
         // дёргал бы загрузчик). Нет обложки — видна иконка-заглушка.
         val url = state.artworkUrl
@@ -251,12 +296,16 @@ internal fun MusicMiniBarView.renderFor(
     localTrack: MusicTrack?,
     localIsPlaying: Boolean,
     localVolume: Float,
+    localPositionMs: Int = MarsMusicPlayer.currentPosition,
+    localDurationMs: Int = MarsMusicPlayer.duration,
 ) {
     val state = MiniPlayerPresenter.resolveFor(
         view = view,
         localTrack = localTrack,
         localIsPlaying = localIsPlaying,
         localVolumePercent = MiniPlayerPresenter.percentOf(localVolume.toDouble()),
+        localPositionMs = localPositionMs,
+        localDurationMs = localDurationMs,
     )
     render(state, localIsPlaying)
 }

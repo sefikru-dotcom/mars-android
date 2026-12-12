@@ -1515,12 +1515,22 @@ class ChatSessionsActivity : ComponentActivity() {
                 if (view.isOwnDeviceActive || !view.hasRemotePlayback) MarsMusicPlayer.previous()
                 else MusicSession.sendRemoteCommand("prev")
             },
-            onVolume = { percent ->
+            onSeek = { percent ->
+                // Перемотка: локально — прямо в плеер, при чужой сессии — пульт.
                 val view = MusicSession.currentView()
-                MusicSession.setVolume(
-                    MiniPlayerPresenter.volumeOf(percent),
-                    onLocal = view.isOwnDeviceActive || !view.hasRemotePlayback,
-                )
+                val durationMs = if (view.hasRemotePlayback && !view.isOwnDeviceActive) {
+                    MiniPlayerPresenter.durationMsOf(view.durationSeconds)
+                } else {
+                    MarsMusicPlayer.duration
+                }
+                if (durationMs > 0) {
+                    val positionMs = (durationMs * (percent.coerceIn(0, 100) / 100.0)).toInt()
+                    if (view.hasRemotePlayback && !view.isOwnDeviceActive) {
+                        MusicSession.sendRemoteCommand("seek", "{\"ms\":$positionMs}")
+                    } else {
+                        MarsMusicPlayer.seekTo(positionMs)
+                    }
+                }
             },
             onListenHere = { MusicSession.requestTransferHere() },
         )

@@ -231,7 +231,9 @@ class ChatAccessibilityContractTest {
         )
         assertTrue(
             "Кнопка мини-плеера обязана сохранять озвученный статус из MiniPlayerPresenter",
-            chatUi.contains("miniPlayerPlayBtn.contentDescription = state.statusLabel")
+            // Волна 41: полосу рисует общий MusicMiniBarView; озвучку статуса держит он же.
+            source("src/main/java/ru/mars/mobile/MusicMiniBarView.kt")
+                .contains("playBtn.contentDescription = MusicA11yPolicy.playPauseAction(isPlaying)"),
         )
     }
 

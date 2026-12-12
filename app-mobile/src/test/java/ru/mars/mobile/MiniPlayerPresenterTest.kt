@@ -324,4 +324,64 @@ class MiniPlayerPresenterTest {
         assertEquals(0, MiniPlayerPresenter.percentOf(-1.0))
         assertEquals(80, MiniPlayerPresenter.percentOf(0.8))
     }
+
+    // Прогресс трека в мини-плеере (волна 41): вместо шкалы громкости полоса показывает
+    // позицию трека. Длительность 0 — перематывать некуда, ползунок неактивен.
+
+    @Test fun positionPercentIsZeroWhenDurationUnknown() {
+        assertEquals(0, MiniPlayerPresenter.percentOfMs(positionMs = 30_000, durationMs = 0))
+        assertEquals(0, MiniPlayerPresenter.percentOfMs(positionMs = 30_000, durationMs = -5))
+    }
+
+    @Test fun positionPercentMapsPositionOntoDuration() {
+        assertEquals(0, MiniPlayerPresenter.percentOfMs(0, 200_000))
+        assertEquals(50, MiniPlayerPresenter.percentOfMs(100_000, 200_000))
+        assertEquals(100, MiniPlayerPresenter.percentOfMs(200_000, 200_000))
+    }
+
+    @Test fun positionPercentClampsOverrunAndNegative() {
+        // Плеер может отчитаться позицией за концом трека — ползунок не должен уехать за 100.
+        assertEquals(100, MiniPlayerPresenter.percentOfMs(500_000, 200_000))
+        assertEquals(0, MiniPlayerPresenter.percentOfMs(-1_000, 200_000))
+    }
+
+    @Test fun localTrackCarriesSeekableProgress() {
+        val s = MiniPlayerPresenter.resolve(
+            track("Ночь", "Кино"),
+            isPlaying = true,
+            positionMs = 60_000,
+            durationMs = 240_000,
+        )
+        assertTrue(s.seekable)
+        assertEquals(25, s.positionPercent)
+    }
+
+    @Test fun localTrackWithUnknownDurationIsNotSeekable() {
+        val s = MiniPlayerPresenter.resolve(track("Ночь", "Кино"), isPlaying = true)
+        assertFalse(s.seekable)
+        assertEquals(0, s.positionPercent)
+    }
+
+    @Test fun remoteViewCarriesDurationForTheSlider() {
+        val remote = MusicTrack(id = "r1", title = "R", artist = "A")
+        val view = RemoteSessionView(
+            activeDeviceId = "laptop",
+            activeDeviceName = "Ноут",
+            isOwnDeviceActive = false,
+            track = remote,
+            isPlaying = true,
+            hasRemotePlayback = true,
+            positionSeconds = 30.0,
+            durationSeconds = 120.0,
+        )
+        val state = MiniPlayerPresenter.resolveFor(view, localTrack = null, localIsPlaying = false)
+        assertTrue(state.seekable)
+        assertEquals(25, state.positionPercent)
+    }
+
+    @Test fun durationMsConversionHandlesZeroAndNegatives() {
+        assertEquals(0, MiniPlayerPresenter.durationMsOf(0.0))
+        assertEquals(0, MiniPlayerPresenter.durationMsOf(-10.0))
+        assertEquals(200_000, MiniPlayerPresenter.durationMsOf(200.0))
+    }
 }

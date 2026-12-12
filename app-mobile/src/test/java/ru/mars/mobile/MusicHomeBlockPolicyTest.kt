@@ -31,8 +31,17 @@ class MusicHomeBlockPolicyTest {
         track: MusicTrack? = track(),
         isPlaying: Boolean = true,
         remoteSession: RemoteSessionView = RemoteSessionView(),
-        localVolume: Float = 1f,
-    ) = MusicHomeBlockPolicy.Input(track, isPlaying, remoteSession, localVolume)
+        durationMs: Int = 200_000,
+        positionMs: Int = 0,
+        isFavorite: Boolean = false,
+    ) = MusicHomeBlockPolicy.Input(
+        track = track,
+        isPlaying = isPlaying,
+        remoteSession = remoteSession,
+        durationMs = durationMs,
+        positionMs = positionMs,
+        isFavorite = isFavorite,
+    )
 
     // --- транспорт ---------------------------------------------------------------------------
 
@@ -49,31 +58,49 @@ class MusicHomeBlockPolicyTest {
         assertTrue(MusicHomeBlockPolicy.resolve(input()).hasTransport)
     }
 
-    // --- громкость ---------------------------------------------------------------------------
+    // --- громкость и прогресс ---------------------------------------------------------------
 
     @Test
-    fun `volume control shown for local playback with track`() {
-        assertTrue(MusicHomeBlockPolicy.hasVolumeControl(RemoteSessionView(), track()))
-        assertTrue(MusicHomeBlockPolicy.hasVolumeControl(remote(own = true), track()))
+    fun `volume control is gone from the home card — progress takes its place`() {
+        // Волна 41: мини-плеер везде одинаков — громкость живёт только в раскрытом плеере,
+        // а карточка показывает ПОЛЗУНОК ТРЕКА. Проверяем, что старых полей больше нет.
+        assertFalse(
+            "У политики не должно остаться решения о громкости",
+            runCatching { MusicHomeBlockPolicy::class.java.getDeclaredMethod("hasVolumeControl", RemoteSessionView::class.java, MusicTrack::class.java) }.isSuccess,
+        )
     }
 
     @Test
-    fun `volume control hidden without track or when foreign device owns session`() {
-        assertFalse(MusicHomeBlockPolicy.hasVolumeControl(RemoteSessionView(), null))
-        assertFalse(MusicHomeBlockPolicy.hasVolumeControl(remote(), track()))
-        assertFalse(MusicHomeBlockPolicy.resolve(input(remoteSession = remote())).hasVolumeControl)
+    fun `progress shown when the track length is known`() {
+        val state = MusicHomeBlockPolicy.resolve(input(durationMs = 200_000, positionMs = 50_000))
+        assertTrue(state.hasProgress)
+        assertEquals(25, state.positionPercent)
     }
 
     @Test
-    fun `volume percent uses local volume for local target`() {
-        val state = MusicHomeBlockPolicy.resolve(input(localVolume = 0.35f))
-        assertEquals(35, state.volumePercent)
+    fun `progress hidden when duration is unknown`() {
+        val state = MusicHomeBlockPolicy.resolve(input(durationMs = 0, positionMs = 50_000))
+        assertFalse("Без длительности перематывать некуда", state.hasProgress)
+        assertEquals(0, state.positionPercent)
     }
 
     @Test
-    fun `volume percent uses remote device volume for foreign session`() {
-        val state = MusicHomeBlockPolicy.resolve(input(remoteSession = remote(volume = 0.42), localVolume = 1f))
-        assertEquals(42, state.volumePercent)
+    fun `progress is hidden without a track`() {
+        val state = MusicHomeBlockPolicy.resolve(input(track = null, durationMs = 200_000))
+        assertFalse(state.hasProgress)
+    }
+
+    @Test
+    fun `progress clamps overrun position`() {
+        val state = MusicHomeBlockPolicy.resolve(input(durationMs = 100_000, positionMs = 400_000))
+        assertEquals(100, state.positionPercent)
+    }
+
+    @Test
+    fun `favorite flag follows the shared favorite cache`() {
+        val state = MusicHomeBlockPolicy.resolve(input(isFavorite = true))
+        assertTrue(state.isFavorite)
+        assertFalse(MusicHomeBlockPolicy.resolve(input(isFavorite = false)).isFavorite)
     }
 
     // --- обложка -----------------------------------------------------------------------------

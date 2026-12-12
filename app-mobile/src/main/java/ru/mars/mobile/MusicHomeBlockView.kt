@@ -2,11 +2,13 @@ package ru.mars.mobile
 
 import android.app.Activity
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
@@ -34,21 +36,27 @@ object MusicHomeBlockView {
     /**
      * @param track локальный трек плеера (null — ничего не играет локально)
      * @param isPlaying играет ли локальный плеер
-     * @param remoteSession снимок remote-сессии (для подписи и режима громкости)
-     * @param localVolume локальная громкость 0..1 для слайдера
+     * @param remoteSession снимок remote-сессии (для подписи «Играет на X»)
+     * @param durationMs длительность трека в миллисекундах (0 — неизвестна)
+     * @param positionMs позиция воспроизведения в миллисекундах
+     * @param isFavorite лайкнут ли трек (общий кэш избранного)
      */
     fun Activity.buildMusicCard(
         track: MusicTrack?,
         isPlaying: Boolean,
         remoteSession: RemoteSessionView,
-        localVolume: Float,
+        durationMs: Int = MarsMusicPlayer.duration,
+        positionMs: Int = MarsMusicPlayer.currentPosition,
+        isFavorite: Boolean = MusicSession.isFavorite(track?.id),
     ): View {
         val state = MusicHomeBlockPolicy.resolve(
             MusicHomeBlockPolicy.Input(
                 track = track,
                 isPlaying = isPlaying,
                 remoteSession = remoteSession,
-                localVolume = localVolume,
+                durationMs = durationMs,
+                positionMs = positionMs,
+                isFavorite = isFavorite,
             )
         )
         val card = cardShellLocal()
@@ -108,11 +116,46 @@ object MusicHomeBlockView {
             row.addView(transportButton(R.drawable.ic_skip_next, "Следующий трек") { MarsMusicPlayer.next() },
                 LinearLayout.LayoutParams(dp(TRANSPORT_SIZE_DP), dp(TRANSPORT_SIZE_DP))
                     .apply { marginStart = dp(MarsTheme.SPACE_XS_DP) })
+            // Сердечко — ПОСЛЕ «следующий», тот же порядок и тот же общий кэш избранного,
+            // что в мини-полосе и раскрытом плеере (волна 41: одна норма на все поверхности).
+            // Иконку обновляем точечно по результату лайка: renderBlocks() защищён
+            // отпечатком блоков и от смены избранного не перерисуется.
+            var heart: ImageButton? = null
+            heart = MarsTheme.circleIconButton(
+                this,
+                if (state.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
+                MusicA11yPolicy.heartAction(state.isFavorite),
+                bg = Color.TRANSPARENT,
+                iconTint = if (state.isFavorite) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED,
+                sizeDp = TRANSPORT_SIZE_DP,
+                strokeColor = 0,
+            ).apply {
+                setOnClickListener {
+                    val target = track ?: return@setOnClickListener
+                    MusicSession.toggleFavorite(target) { nowFavorite ->
+                        val liked = nowFavorite ?: MusicSession.isFavorite(target.id)
+                        val button = heart ?: return@toggleFavorite
+                        button.setImageResource(
+                            if (liked) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
+                        )
+                        button.imageTintList = ColorStateList.valueOf(
+                            if (liked) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED,
+                        )
+                        button.contentDescription = MusicA11yPolicy.heartAction(liked)
+                    }
+                }
+            }
+            row.addView(heart,
+                LinearLayout.LayoutParams(dp(TRANSPORT_SIZE_DP), dp(TRANSPORT_SIZE_DP))
+                    .apply { marginStart = dp(MarsTheme.SPACE_XS_DP) }
+            )
         }
         card.addView(row)
 
-        if (state.hasVolumeControl) {
-            card.addView(volumeRow(state.volumePercent),
+        // Ползунок трека вместо шкалы громкости: громкость живёт в раскрытом плеере,
+        // а здесь единственное место прогресса (жалоба волны 40).
+        if (state.hasProgress) {
+            card.addView(progressRow(state.positionPercent),
                 LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) })
         }
         return card
@@ -134,32 +177,31 @@ object MusicHomeBlockView {
         strokeColor = if (accent) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER_SUBTLE,
     ).apply { setOnClickListener { onClick() } }
 
-    /** Строка слайдера громкости: иконка + SeekBar 0..100. */
-    private fun Activity.volumeRow(volumePercent: Int): LinearLayout {
+    /** Строка ползунка трека: позиция 0..100, перемотка локального плеера. */
+    private fun Activity.progressRow(positionPercent: Int): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        row.addView(ImageView(this).apply {
-            setImageDrawable(ContextCompat.getDrawable(this@volumeRow, R.drawable.ic_volume))
-            imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
-        }, LinearLayout.LayoutParams(dp(16), dp(16)))
         val seek = SeekBar(this).apply {
             max = 100
-            progress = volumePercent
-            contentDescription = "Громкость"
+            progress = positionPercent
+            contentDescription = "Позиция трека"
             progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
             thumbTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
                     // Программные обновления не командуют плееру — только жест пользователя.
-                    if (fromUser) MusicSession.setVolume(MusicVolumePolicy.toFraction(value), onLocal = true)
+                    if (!fromUser) return
+                    val duration = MarsMusicPlayer.duration
+                    if (duration <= 0) return
+                    MarsMusicPlayer.seekTo((duration * (value.coerceIn(0, 100) / 100.0)).toInt())
                 }
                 override fun onStartTrackingTouch(bar: SeekBar?) = Unit
                 override fun onStopTrackingTouch(bar: SeekBar?) = Unit
             })
         }
-        row.addView(seek, LinearLayout.LayoutParams(0, dp(26), 1f).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
+        row.addView(seek, LinearLayout.LayoutParams(0, dp(26), 1f))
         return row
     }
 

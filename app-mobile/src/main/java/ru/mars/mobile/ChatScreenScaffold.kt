@@ -76,6 +76,9 @@ object ChatScreenScaffold {
         /** Громкость 0..100 со слайдера полосы: локальная или активного устройства. */
         fun onMiniPlayerVolume(percent: Int)
 
+        /** Перемотка трека полосы: 0..100 (ползунок прогресса, не громкость). */
+        fun onMiniPlayerSeek(percent: Int)
+
         /** Лайк текущего трека полосы: локальный трек или трек активного устройства. */
         fun onMiniPlayerToggleFavorite()
 
@@ -182,20 +185,14 @@ object ChatScreenScaffold {
         fun cancelStream()
     }
 
-    /** Мини-плеер: полоса, заголовок трека, обложка, сердечко, кнопка play/pause, remote-строка, «Слушать здесь», громкость. */
-    class MiniPlayerViews(
+    /**
+     * Мини-плеер экрана диалога: теперь это ОДИН [MusicMiniBarView], общий с полосой
+     * списка диалогов и экраном музыки. Вид полосы держит сама [MusicMiniBarView];
+     * Activity хранит лишь ссылку на неё (`chatMiniBar`) и состояние анимации показа.
+     */
+    internal class MiniPlayerViews(
         val box: LinearLayout,
-        val title: TextView,
-        val playBtn: ImageButton,
-        val remoteLabel: TextView,
-        val listenBtn: TextView,
-        val volume: SeekBar,
-        /** Обложка трека 40dp (null-URL — видна иконка-заглушка под ней). */
-        val cover: ImageView,
-        /** Иконка-заглушка под обложкой (нота), видна пока обложки нет. */
-        val coverPlaceholder: ImageView,
-        /** Сердечко лайка трека полосы. */
-        val heartBtn: ImageButton,
+        val bar: MusicMiniBarView,
     )
 
     /** Панель поиска по диалогу: плашка, поле и счётчик «N из M». */
@@ -260,7 +257,7 @@ object ChatScreenScaffold {
     )
 
     /** Результат сборки: корень каркаса и все view, которые Activity держит полями. */
-    class Scaffold(
+    internal class Scaffold(
         val root: View,
         val networkBanner: TextView,
         val sessionTitle: TextView,
@@ -285,7 +282,7 @@ object ChatScreenScaffold {
      * источнике зависимостей: `this` Activity стал [context], а действия и подписи —
      * вызовами [Host].
      */
-    fun build(context: Context, host: Host): Scaffold {
+    internal fun build(context: Context, host: Host): Scaffold {
         fun dp(value: Int) = MarsTheme.dp(context, value)
 
         val root = LinearLayout(context).apply {
@@ -477,162 +474,20 @@ object ChatScreenScaffold {
         // и GONE — под шапкой её больше нет.
         root.addView(contextRow, LinearLayout.LayoutParams(-1, 0))
 
-        // Полоса мини-плеера (wave31): две строки — верхняя с треком/пультом, нижняя с
-        // громкостью. Полоса узкая, поэтому слайдер не отнимает место у названия.
-        val miniPlayerBox = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_SM_DP))
-            background = MarsTheme.card(context, MarsTheme.SURFACE_CARD, radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
-            visibility = View.GONE
-            setOnClickListener { host.openMusic() }
-        }
-        val miniPlayerRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        miniPlayerBox.addView(miniPlayerRow, LinearLayout.LayoutParams(-1, -2))
-
-        // Обложка 40dp со скруглением — по образцу MusicMiniBarView: главный визуальный
-        // якорь полосы. Пока картинки нет, на её месте — иконка ноты (заглушка), чтобы
-        // полоса не «прыгала» при появлении кадра обложки.
-        val miniCoverWrap = FrameLayout(context).apply {
-            clipToOutline = true
-            background = MarsTheme.card(context, MarsTheme.SURFACE_SUBTLE, radiusDp = MarsTheme.RADIUS_CHIP_DP, strokeColor = MarsTheme.BORDER_SUBTLE)
-            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
-        }
-        val miniCoverPlaceholder = ImageView(context).apply {
-            setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_music))
-            imageTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
-            scaleType = ImageView.ScaleType.CENTER
-        }
-        miniCoverWrap.addView(miniCoverPlaceholder, FrameLayout.LayoutParams(-1, -1))
-        val miniCover = ImageView(context).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            visibility = View.GONE
-        }
-        miniCoverWrap.addView(miniCover, FrameLayout.LayoutParams(-1, -1))
-        miniPlayerRow.addView(miniCoverWrap, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
-
-        // Колонка названия: трек и (при чужом воспроизведении) строка «Играет на X».
-        val miniTitleColumn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        val miniPlayerTitle = TextView(context).apply {
-            textSize = MarsTheme.TEXT_LABEL_SP
-            setTextColor(MarsTheme.TEXT_STRONG)
-            isSingleLine = true
-            ellipsize = android.text.TextUtils.TruncateAt.END
-        }
-        miniTitleColumn.addView(miniPlayerTitle, LinearLayout.LayoutParams(-1, -2))
-
-        val miniPlayerRemote = TextView(context).apply {
-            textSize = MarsTheme.TEXT_CAPTION_SP
-            setTextColor(MarsTheme.ACCENT_TEXT)
-            isSingleLine = true
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            visibility = View.GONE
-        }
-        miniTitleColumn.addView(miniPlayerRemote, LinearLayout.LayoutParams(-1, -2))
-        miniPlayerRow.addView(miniTitleColumn, LinearLayout.LayoutParams(0, -2, 1f))
-
-        val miniPrevBtn = MarsTheme.circleIconButton(
-            context,
-            R.drawable.ic_skip_prev,
-            "Предыдущий",
-            bg = MarsTheme.SURFACE_SUBTLE,
-            iconTint = MarsTheme.TEXT_MUTED,
-            sizeDp = 34
-        ).apply {
-            // Локально — очередь телефона, при чужой сессии — пульт (решает Activity).
-            setOnClickListener { host.onMiniPlayerPrevious() }
-        }
-        miniPlayerRow.addView(miniPrevBtn, LinearLayout.LayoutParams(dp(34), dp(34)))
-
-        val miniPlayerPlayBtn = MarsTheme.circleIconButton(
-            context,
-            R.drawable.ic_play,
-            "Воспроизведение",
-            bg = MarsTheme.SURFACE_SUBTLE,
-            iconTint = MarsTheme.TEXT_STRONG,
-            sizeDp = 34
-        ).apply {
-            setOnClickListener { host.onMiniPlayerTogglePlay() }
-        }
-        miniPlayerRow.addView(miniPlayerPlayBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
-
-        val miniNextBtn = MarsTheme.circleIconButton(
-            context,
-            R.drawable.ic_skip_next,
-            "Следующий",
-            bg = MarsTheme.SURFACE_SUBTLE,
-            iconTint = MarsTheme.TEXT_MUTED,
-            sizeDp = 34
-        ).apply {
-            setOnClickListener { host.onMiniPlayerNext() }
-        }
-        miniPlayerRow.addView(miniNextBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
-
-        // Сердечко лайка прямо из полосы чата — тот же общий кэш избранного
-        // (MusicSession.toggleFavorite), что у полосы списка диалогов и раскрытого плеера.
-        // Хост решает, какой трек лайкать (локальный или remote), поэтому в каркасе
-        // только колбэк с текущим треком полосы.
-        val miniHeartBtn = MarsTheme.circleIconButton(
-            context,
-            R.drawable.ic_favorite_border,
-            MusicA11yPolicy.heartAction(false),
-            bg = Color.TRANSPARENT,
-            iconTint = MarsTheme.TEXT_MUTED,
-            sizeDp = 34,
-            strokeColor = 0
-        ).apply {
-            setOnClickListener { host.onMiniPlayerToggleFavorite() }
-        }
-        miniPlayerRow.addView(miniHeartBtn, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) })
-
-        // Вторая строка: «Слушать здесь» (только при чужой сессии) и громкость.
-        val miniVolumeRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val miniListenBtn = TextView(context).apply {
-            text = "Слушать здесь"
-            textSize = MarsTheme.TEXT_CAPTION_SP
-            setTextColor(MarsTheme.ACCENT_TEXT)
-            gravity = Gravity.CENTER
-            setPadding(dp(MarsTheme.SPACE_MD_DP), dp(3), dp(MarsTheme.SPACE_MD_DP), dp(3)) // оптическая компенсация
-            background = MarsTheme.button(context, MarsTheme.ACCENT_BG, 8, MarsTheme.ACCENT)
-            isClickable = true
-            isFocusable = true
-            contentDescription = "Слушать здесь: перенести воспроизведение на это устройство"
-            visibility = View.GONE
-            setOnClickListener { host.onMiniPlayerListenHere() }
-        }
-        miniVolumeRow.addView(miniListenBtn, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) })
-
-        val miniVolumeIcon = ImageView(context).apply {
-            setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_volume))
-            imageTintList = ColorStateList.valueOf(MarsTheme.TEXT_MUTED)
-        }
-        miniVolumeRow.addView(miniVolumeIcon, LinearLayout.LayoutParams(dp(16), dp(16)))
-
-        val miniPlayerVolume = SeekBar(context).apply {
-            max = 100
-            progress = 100
-            contentDescription = "Громкость"
-            progressTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
-            thumbTintList = ColorStateList.valueOf(MarsTheme.ACCENT)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
-                    // Программная установка прогресса (обновление из сессии) не командует никому.
-                    if (fromUser) host.onMiniPlayerVolume(value)
-                }
-                override fun onStartTrackingTouch(bar: SeekBar?) {}
-                override fun onStopTrackingTouch(bar: SeekBar?) {}
-            })
-        }
-        miniVolumeRow.addView(
-            miniPlayerVolume,
-            LinearLayout.LayoutParams(0, dp(28), 1f).apply { marginStart = dp(MarsTheme.SPACE_SM_DP) },
+        // Полоса мини-плеера: ТОТ ЖЕ компонент [MusicMiniBarView], что в списке диалогов
+        // и на экране музыки. До волны 41 здесь была третья копия раскладки, из-за чего
+        // порядок кнопок и содержимое нижней строки расходились между экранами.
+        val miniBar = MusicMiniBarView(
+            context = context,
+            onOpenMusic = { host.openMusic() },
+            onTogglePlay = { host.onMiniPlayerTogglePlay() },
+            onNext = { host.onMiniPlayerNext() },
+            onPrevious = { host.onMiniPlayerPrevious() },
+            onSeek = { percent -> host.onMiniPlayerSeek(percent) },
+            onListenHere = { host.onMiniPlayerListenHere() },
+            onToggleFavorite = { host.onMiniPlayerToggleFavorite() },
         )
-        miniPlayerBox.addView(miniVolumeRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }) // оптическая компенсация
+        val miniPlayerBox = miniBar.root
 
         root.addView(miniPlayerBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) })
 
@@ -1385,14 +1240,7 @@ object ChatScreenScaffold {
             activityModeChip = activityModeChip,
             miniPlayer = MiniPlayerViews(
                 box = miniPlayerBox,
-                title = miniPlayerTitle,
-                playBtn = miniPlayerPlayBtn,
-                remoteLabel = miniPlayerRemote,
-                listenBtn = miniListenBtn,
-                volume = miniPlayerVolume,
-                cover = miniCover,
-                coverPlaceholder = miniCoverPlaceholder,
-                heartBtn = miniHeartBtn,
+                bar = miniBar,
             ),
             statusView = statusView,
             search = SearchViews(searchPlate, searchInput, searchCounter),

@@ -33,6 +33,11 @@ data class RemoteSessionView(
     val canTransferHere: Boolean = false,
     /** Нужно ли рисовать сам мини-плеер remote-сценария (есть что показать). */
     val hasRemotePlayback: Boolean = false,
+    /**
+     * Длительность трека активного устройства в секундах (для ползунка прогресса
+     * мини-плеера). 0 — длительность неизвестна, ползунок показывает пустой трек.
+     */
+    val durationSeconds: Double = 0.0,
 )
 
 /**
@@ -82,6 +87,7 @@ object RemoteSessionPolicy {
             positionSeconds = state.positionSeconds,
             canTransferHere = canTransfer,
             hasRemotePlayback = track != null && activeId != null,
+            durationSeconds = state.durationSeconds,
         )
     }
 

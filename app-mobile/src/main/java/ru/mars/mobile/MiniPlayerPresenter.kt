@@ -57,6 +57,22 @@ data class MiniPlayerUiState(
     val isFavorite: Boolean = false,
     /** Id трека полосы (null — показывать некого); по нему идёт лайк. */
     val trackId: String? = null,
+    /**
+     * Позиция воспроизведения 0..100 для полосы прогресса мини-плеера.
+     * 0 при неизвестной длительности — ползунок стоит в начале, но не врёт числом.
+     */
+    val positionPercent: Int = 0,
+    /**
+     * Известна ли длительность трека: false — ползунок прогресса неактивен
+     * (перематывать некуда), но остаётся видимым, чтобы полоса не «прыгала».
+     */
+    val seekable: Boolean = false,
+    /**
+     * Длительность трека полосы в миллисекундах (0 — неизвестна). Нужна хосту перемотки:
+     * процент от ползунка переводится в позицию именно по ней, без второго обращения
+     * к сессии и без расхождения с тем, что показывает полоса.
+     */
+    val durationMs: Int = 0,
 ) {
     companion object {
         /** State of the hidden strip (no current track). */
@@ -140,7 +156,12 @@ object MiniPlayerPresenter {
      * strip; otherwise the header joins the non-blank, trimmed title/artist parts with
      * [SEPARATOR] (single part when the other is blank, [UNKNOWN_TITLE] when both are).
      */
-    fun resolve(track: MusicTrack?, isPlaying: Boolean): MiniPlayerUiState {
+    fun resolve(
+        track: MusicTrack?,
+        isPlaying: Boolean,
+        positionMs: Int = 0,
+        durationMs: Int = 0,
+    ): MiniPlayerUiState {
         if (track == null) return MiniPlayerUiState.HIDDEN
         return MiniPlayerUiState(
             visible = true,
@@ -150,8 +171,21 @@ object MiniPlayerPresenter {
             artworkUrl = artworkOf(track),
             isFavorite = MusicSession.isFavorite(track.id),
             trackId = track.id,
+            positionPercent = percentOfMs(positionMs, durationMs),
+            seekable = durationMs > 0,
+            durationMs = durationMs.coerceAtLeast(0),
         )
     }
+
+    /** Позиция 0..100 для ползунка прогресса; неизвестная длительность даёт 0. */
+    fun percentOfMs(positionMs: Int, durationMs: Int): Int {
+        if (durationMs <= 0) return 0
+        return ((positionMs.coerceAtLeast(0).toDouble() / durationMs) * 100)
+            .toInt().coerceIn(0, 100)
+    }
+
+    /** Длительность трека в секундах → миллисекунды для [percentOfMs]. */
+    fun durationMsOf(seconds: Double): Int = (seconds.coerceAtLeast(0.0) * 1000).toInt()
 
     /** URL обложки трека; null/пробелы — обложки нет (та же норма, что у раскрытого плеера). */
     fun artworkOf(track: MusicTrack?): String? =
@@ -174,14 +208,17 @@ object MiniPlayerPresenter {
         localTrack: MusicTrack?,
         localIsPlaying: Boolean,
         localVolumePercent: Int = 100,
+        localPositionMs: Int = 0,
+        localDurationMs: Int = 0,
     ): MiniPlayerUiState {
         if (localIsPlaying && localTrack != null) {
-            return resolve(localTrack, isPlaying = true)
+            return resolve(localTrack, isPlaying = true, positionMs = localPositionMs, durationMs = localDurationMs)
                 .copy(volumePercent = localVolumePercent.coerceIn(0, 100))
         }
         val remoteControls = view.hasRemotePlayback && !view.isOwnDeviceActive
         if (remoteControls) {
             val remoteTrack = view.track
+            val remoteDurationMs = durationMsOf(view.durationSeconds)
             return MiniPlayerUiState(
                 visible = true,
                 titleText = remoteTrack?.let { formatTitle(it.title, it.artist) } ?: UNKNOWN_TITLE,
@@ -194,10 +231,13 @@ object MiniPlayerPresenter {
                 artworkUrl = artworkOf(remoteTrack),
                 isFavorite = MusicSession.isFavorite(remoteTrack?.id),
                 trackId = remoteTrack?.id,
+                positionPercent = percentOfMs(durationMsOf(view.positionSeconds), remoteDurationMs),
+                seekable = remoteDurationMs > 0,
+                durationMs = remoteDurationMs.coerceAtLeast(0),
             )
         }
         if (localTrack == null) return MiniPlayerUiState.HIDDEN
-        return resolve(localTrack, localIsPlaying)
+        return resolve(localTrack, localIsPlaying, positionMs = localPositionMs, durationMs = localDurationMs)
             .copy(volumePercent = localVolumePercent.coerceIn(0, 100))
     }
 

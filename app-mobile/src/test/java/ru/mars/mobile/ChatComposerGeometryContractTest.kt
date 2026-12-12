@@ -241,19 +241,26 @@ class ChatComposerGeometryContractTest {
 
     @Test
     fun `chat mini player carries cover and heart like the shared bar`() {
+        // Волна 41: полоса чата — это ТОТ ЖЕ MusicMiniBarView, что и в списке диалогов.
+        // Поэтому обложка, заглушка, сердечко и загрузка по смене URL проверяются в
+        // самом компоненте, а каркас обязан лишь построить его.
+        val bar = source("src/main/java/ru/mars/mobile/MusicMiniBarView.kt")
         assertTrue(
-            "В полосе чата есть обложка 40dp со скруглением",
-            scaffold.contains("val miniCoverWrap = FrameLayout(context).apply {") &&
-                scaffold.contains("LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(MarsTheme.SPACE_SM_DP) }"),
+            "Каркас чата строит общий компонент полосы, а не свою копию",
+            scaffold.contains("val miniBar = MusicMiniBarView("),
+        )
+        assertTrue(
+            "В полосе есть обложка 40dp со скруглением",
+            bar.contains("LinearLayout.LayoutParams(dp(context, 40), dp(context, 40))"),
         )
         assertTrue(
             "Заглушка-нота видна, пока обложки нет",
-            scaffold.contains("val miniCoverPlaceholder = ImageView(context).apply {"),
+            bar.contains("coverPlaceholder = ImageView(context).apply {"),
         )
         assertTrue(
             "Сердечко зовёт хост, а не решает лайк само",
-            block(scaffold, "val miniHeartBtn = MarsTheme.circleIconButton(", "miniPlayerRow.addView(miniHeartBtn")
-                .contains("host.onMiniPlayerToggleFavorite()"),
+            block(bar, "heartBtn = MarsTheme.circleIconButton(", "row.addView(heartBtn")
+                .contains("onToggleFavorite(track)"),
         )
         assertTrue(
             "Хост лайкает через общий кэш MusicSession",
@@ -261,11 +268,11 @@ class ChatComposerGeometryContractTest {
         )
         assertTrue(
             "Обложка грузится только при смене URL",
-            shell.contains("if (miniPlayerCover.tag != url)") && shell.contains("ImageLoader.load(url, miniPlayerCover)"),
+            bar.contains("if (cover.tag != url)") && bar.contains("ImageLoader.load(url, cover)"),
         )
         assertTrue(
             "Состояние сердечка приходит из политики (isFavorite), а не из собственного кэша view",
-            shell.contains("if (state.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border"),
+            bar.contains("if (state.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border"),
         )
     }
 }

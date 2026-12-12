@@ -156,14 +156,7 @@ internal fun ChatActivity.buildChatContent(): View {
     networkBanner = v.networkBanner
     sessionTitleView = v.sessionTitle
     miniPlayerBox = v.miniPlayer.box
-    miniPlayerTitle = v.miniPlayer.title
-    miniPlayerPlayBtn = v.miniPlayer.playBtn
-    miniPlayerRemote = v.miniPlayer.remoteLabel
-    miniPlayerListenBtn = v.miniPlayer.listenBtn
-    miniPlayerVolume = v.miniPlayer.volume
-    miniPlayerCover = v.miniPlayer.cover
-    miniPlayerCoverPlaceholder = v.miniPlayer.coverPlaceholder
-    miniPlayerHeartBtn = v.miniPlayer.heartBtn
+    chatMiniBar = v.miniPlayer.bar
     statusView = v.statusView
     searchPlate = v.search.plate
     searchInput = v.search.input
@@ -246,6 +239,7 @@ internal fun ChatActivity.createScaffoldHost(): ChatScreenScaffold.Host = object
     override fun onMiniPlayerNext() { this@createScaffoldHost.miniPlayerNext() }
     override fun onMiniPlayerListenHere() { this@createScaffoldHost.miniPlayerListenHere() }
     override fun onMiniPlayerVolume(percent: Int) { this@createScaffoldHost.miniPlayerVolumeChanged(percent) }
+    override fun onMiniPlayerSeek(percent: Int) { this@createScaffoldHost.miniPlayerSeekChanged(percent) }
 
     /**
      * Лайк трека полосы. Трек берётся из того же снимка, что показывает полоса
@@ -663,6 +657,8 @@ internal fun ChatActivity.renderMiniPlayer(
         localTrack = localTrack,
         localIsPlaying = localIsPlaying,
         localVolumePercent = MiniPlayerPresenter.percentOf(MusicSession.localVolume.toDouble()),
+        localPositionMs = MarsMusicPlayer.currentPosition,
+        localDurationMs = MarsMusicPlayer.duration,
     )
     miniPlayerState = state
     // Decide from the INTENDED visibility, not View.visibility: mid-hide the view is
@@ -676,7 +672,8 @@ internal fun ChatActivity.renderMiniPlayer(
         }
         MiniPlayerAction.REVEAL -> {
             miniPlayerVisible = true
-            bindMiniPlayerViews(state)
+            // showPauseIcon уже учёл сценарий: локальный плеер ИЛИ чужое устройство.
+            chatMiniBar.render(state, state.showPauseIcon)
             // Only a fresh reveal restarts the fade; a status-only change must not.
             applyMiniPlayerMotion(MiniPlayerPresenter.showMotion(isReducedMotion()), appearing = true)
             return
@@ -684,50 +681,15 @@ internal fun ChatActivity.renderMiniPlayer(
         MiniPlayerAction.NONE -> Unit
     }
     if (!state.visible) return
-    bindMiniPlayerViews(state)
+    chatMiniBar.render(state, state.showPauseIcon)
 }
 
-/** Раскладка посчитанного состояния на вьюхи полосы. */
-internal fun ChatActivity.bindMiniPlayerViews(state: MiniPlayerUiState) {
-    miniPlayerTitle.text = state.titleText
-    miniPlayerPlayBtn.contentDescription = state.statusLabel
-    miniPlayerPlayBtn.setImageDrawable(
-        ContextCompat.getDrawable(this, if (state.showPauseIcon) R.drawable.ic_pause else R.drawable.ic_play)
-    )
-    // Обложка: грузим только при РЕАЛЬНОЙ смене URL (иначе каждый кадр стрима/прогресса
-    // дёргал бы загрузчик). Нет обложки — видна иконка-заглушка, полоса не «прыгает».
-    val url = state.artworkUrl
-    if (miniPlayerCover.tag != url) {
-        miniPlayerCover.tag = url
-        if (url == null) {
-            miniPlayerCover.visibility = View.GONE
-            miniPlayerCover.setImageDrawable(null)
-        } else {
-            miniPlayerCover.visibility = View.VISIBLE
-            ImageLoader.load(url, miniPlayerCover)
-        }
-    }
-    miniPlayerCoverPlaceholder.visibility = if (state.artworkUrl == null) View.VISIBLE else View.GONE
-    // Сердечко: состояние берётся из общего кэша избранного (уже посчитано политикой),
-    // подпись — общая политика доступности. Без трека сердечко не показывается вовсе.
-    miniPlayerHeartBtn.setImageResource(if (state.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border)
-    miniPlayerHeartBtn.imageTintList = android.content.res.ColorStateList.valueOf(
-        if (state.isFavorite) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED
-    )
-    miniPlayerHeartBtn.contentDescription = MusicA11yPolicy.heartAction(state.isFavorite)
-    miniPlayerHeartBtn.visibility = if (state.trackId == null) View.GONE else View.VISIBLE
-    // Вторая строка: «Играет на X»/«Пауза на X» и «Слушать здесь» — только для чужой сессии.
-    miniPlayerRemote.text = state.remoteLabel
-    miniPlayerRemote.visibility = if (state.remoteLabel.isEmpty()) View.GONE else View.VISIBLE
-    miniPlayerListenBtn.visibility = if (state.showListenHere) View.VISIBLE else View.GONE
-    // Программная установка прогресса не должна отправить команду: флаг fromUser отсекает это.
-    // Пока палец на слайдере (drag), внешние кадры не дёргают ручку.
-    if (!miniPlayerVolume.isPressed && miniPlayerVolume.progress != state.volumePercent) {
-        miniPlayerVolume.progress = state.volumePercent
-    }
-}
-
-/** Пульт полосы: локальное действие или remote-команда активному устройству. */
+/**
+ * Пульт полосы: локальное действие или remote-команда активному устройству.
+ *
+ * Раскладку и подписи держит [MusicMiniBarView] — здесь только решения о том, КУДА
+ * идёт команда, потому что это знает Activity (локальный плеер или чужая сессия).
+ */
 internal fun ChatActivity.miniPlayerTogglePlay() {
     val state = miniPlayerState
     if (state.isRemote) {
@@ -757,6 +719,25 @@ internal fun ChatActivity.miniPlayerVolumeChanged(percent: Int) {
     val target = MiniPlayerPresenter.volumeOf(percent)
     // При чужой сессии слайдер — пульт; при локальном воспроизведении — плеер телефона.
     MusicSession.setVolume(target, onLocal = !miniPlayerState.isRemote)
+}
+
+/**
+ * Перемотка из полосы: 0..100 → позиция в треке.
+ *
+ * Локально — прямо [MarsMusicPlayer.seekTo]; при чужой сессии — пульт `seek`. Длительность
+ * берём из того же снимка состояния: если она неизвестна, ползунок в полосе неактивен и
+ * сюда попасть нельзя.
+ */
+internal fun ChatActivity.miniPlayerSeekChanged(percent: Int) {
+    val state = miniPlayerState
+    val durationMs = state.durationMs
+    if (durationMs <= 0) return
+    val positionMs = (durationMs * (percent.coerceIn(0, 100) / 100.0)).toInt()
+    if (state.isRemote) {
+        MusicSession.sendRemoteCommand("seek", "{\"ms\":$positionMs}")
+    } else {
+        MarsMusicPlayer.seekTo(positionMs)
+    }
 }
 
 /** Reads Settings.Global.ANIMATOR_DURATION_SCALE — the same source MusicActivity uses. */

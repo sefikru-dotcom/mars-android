@@ -24,7 +24,12 @@ object MusicHomeBlockPolicy {
         val track: MusicTrack?,
         val isPlaying: Boolean,
         val remoteSession: RemoteSessionView = RemoteSessionView(),
-        val localVolume: Float = 1f,
+        /** Длительность текущего трека в миллисекундах (0 — неизвестна). */
+        val durationMs: Int = 0,
+        /** Позиция воспроизведения в миллисекундах. */
+        val positionMs: Int = 0,
+        /** Лайкнут ли трек: по общему кэшу избранного ([MusicSession]). */
+        val isFavorite: Boolean = false,
     )
 
     /** Решение для рендера карточки. */
@@ -34,8 +39,12 @@ object MusicHomeBlockPolicy {
         val hasArtwork: Boolean,
         val hasTransport: Boolean,
         val isPlaying: Boolean,
-        val hasVolumeControl: Boolean,
-        val volumePercent: Int,
+        /** Показывать ли ползунок трека: только при известной длительности. */
+        val hasProgress: Boolean,
+        /** Позиция 0..100 для ползунка трека. */
+        val positionPercent: Int,
+        /** Лайкнут ли трек — рисует сердечко рядом с транспортом. */
+        val isFavorite: Boolean,
     )
 
     /** Локально ли сейчас управляется плеер (своё устройство или нет remote-сессии). */
@@ -45,9 +54,13 @@ object MusicHomeBlockPolicy {
     /** Есть ли локальный трек, которым можно управлять транспортом. */
     fun hasTransport(track: MusicTrack?): Boolean = track != null
 
-    /** Показывать ли слайдер громкости: только при локальном управлении. */
-    fun hasVolumeControl(remoteSession: RemoteSessionView, track: MusicTrack?): Boolean =
-        track != null && isLocalPlayback(remoteSession)
+    /** Показывать ли слайдер прогресса: нужен трек и известная длительность. */
+    fun hasProgress(track: MusicTrack?, durationMs: Int): Boolean =
+        track != null && durationMs > 0
+
+    /** Позиция 0..100 для ползунка прогресса карточки. */
+    fun positionPercent(positionMs: Int, durationMs: Int): Int =
+        MiniPlayerPresenter.percentOfMs(positionMs, durationMs)
 
     /** Есть ли у трека обложка для [ImageLoader.load]. */
     fun hasArtwork(track: MusicTrack?): Boolean =
@@ -87,7 +100,8 @@ object MusicHomeBlockPolicy {
         hasArtwork = hasArtwork(input.track),
         hasTransport = hasTransport(input.track),
         isPlaying = input.isPlaying,
-        hasVolumeControl = hasVolumeControl(input.remoteSession, input.track),
-        volumePercent = volumePercent(input.remoteSession, input.localVolume),
+        hasProgress = hasProgress(input.track, input.durationMs),
+        positionPercent = positionPercent(input.positionMs, input.durationMs),
+        isFavorite = input.isFavorite,
     )
 }

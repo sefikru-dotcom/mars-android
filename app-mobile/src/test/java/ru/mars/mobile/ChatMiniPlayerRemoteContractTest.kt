@@ -114,37 +114,86 @@ class ChatMiniPlayerRemoteContractTest {
     }
 
     @Test
-    fun volumeSliderIsASecondRowAndGoesThroughMusicSession() {
-        val volumeRow = scaffold.substringAfter("val miniVolumeRow = LinearLayout(context)").substringBefore("miniPlayerBox.addView(miniVolumeRow")
-        assertTrue("Слайдер живёт во второй строке полосы", volumeRow.contains("SeekBar(context)"))
-        assertTrue("Диапазон слайдера 0..100", volumeRow.contains("max = 100"))
-        assertTrue(
-            "Слайдер сообщает значение в хост (решение локально/пульт — в Activity)",
-            volumeRow.contains("host.onMiniPlayerVolume(value)"),
+    fun volumeSliderIsGoneFromTheStripAndProgressTakesItsPlace() {
+        // Волна 41: в мини-полосе НЕТ шкалы громкости — на её месте ползунок трека.
+        // Громкость осталась в раскрытом плеере, где для неё есть отдельная строка.
+        val bar = source("src/main/java/ru/mars/mobile/MusicMiniBarView.kt")
+        assertTrue("Полоса обязана иметь ползунок прогресса", bar.contains("progressSeek = SeekBar(context)"))
+        assertTrue("Ползунок прогресса подписан для TalkBack", bar.contains("contentDescription = \"Позиция трека\""))
+        assertFalse(
+            "В мини-полосе не должно остаться слайдера громкости",
+            bar.contains("contentDescription = \"Громкость\""),
         )
         assertTrue(
-            "Слайдер обязан проходить через MusicSession.setVolume с onLocal",
-            shell.contains("MusicSession.setVolume(target, onLocal = !miniPlayerState.isRemote)"),
+            "Перемотка идёт в хост (локально/пульт решает Activity)",
+            bar.contains("if (fromUser) onSeek(value)"),
+        )
+        assertTrue(
+            "Перемотка в чате: локально плеером, при чужой сессии — пультом",
+            shell.contains("internal fun ChatActivity.miniPlayerSeekChanged(percent: Int)") &&
+                shell.contains("MusicSession.sendRemoteCommand(\"seek\"") &&
+                shell.contains("MarsMusicPlayer.seekTo(positionMs)"),
+        )
+    }
+
+    @Test
+    fun stripIsOneSharedComponentOnAllSurfaces() {
+        // Главная причина волны 40: полоса была нарисована трижды и разошлась.
+        // Теперь экран диалога и список диалогов строят ОДИН MusicMiniBarView.
+        assertTrue(
+            "Каркас чата обязан строить общий компонент полосы",
+            scaffold.contains("val miniBar = MusicMiniBarView("),
+        )
+        val sessions = source("src/main/java/ru/mars/mobile/ChatSessionsActivity.kt")
+        assertTrue(
+            "Список диалогов обязан строить тот же компонент",
+            sessions.contains("miniBar = MusicMiniBarView("),
+        )
+        assertFalse(
+            "Третьей копии раскладки в каркасе чата быть не должно",
+            scaffold.contains("val miniPlayerRow = LinearLayout(context)"),
+        )
+        assertTrue(
+            "Activity держит ссылку на общий компонент",
+            activity.contains("internal lateinit var chatMiniBar: MusicMiniBarView"),
+        )
+    }
+
+    @Test
+    fun heartStandsAfterNextAndNotBetweenPlayAndNext() {
+        // Жалоба волны 40: сердечко стояло между паузой и «следующий».
+        val bar = source("src/main/java/ru/mars/mobile/MusicMiniBarView.kt")
+        val transport = bar.substringAfter("playBtn = MarsTheme.circleIconButton(")
+            .substringBefore("root.addView(row,")
+        val nextIndex = transport.indexOf("R.drawable.ic_skip_next")
+        val heartIndex = transport.indexOf("R.drawable.ic_favorite_border")
+        assertTrue("В полосе есть «следующий трек»", nextIndex >= 0)
+        assertTrue("В полосе есть сердечко", heartIndex >= 0)
+        assertTrue(
+            "Сердечко обязано идти ПОСЛЕ «следующий», а не разрывать транспорт",
+            heartIndex > nextIndex,
         )
     }
 
     @Test
     fun stripCarriesNoHexColorsAndNoTypographicGlyphs() {
         // Полоса строится только из MarsTheme.*: литеральных hex-цветов в её коде нет.
-        val miniBlock = scaffold
-            .substringAfter("// Полоса мини-плеера (wave31)")
-            .substringBefore("// Статусная строка")
+        val bar = source("src/main/java/ru/mars/mobile/MusicMiniBarView.kt")
         listOf('\u00B7', '\u2022').forEach { glyph ->
             assertFalse(
                 "Полоса не должна содержать глиф U+%04X".format(glyph.code),
-                miniBlock.contains(glyph),
+                bar.contains(glyph),
             )
         }
         assertFalse(
             "Цвета полосы обязаны приходить из MarsTheme, а не из hex-литералов",
-            miniBlock.contains("0x"),
+            bar.contains("0x"),
         )
-        assertTrue("Иконка громкости — из темы", miniBlock.contains("MarsTheme.TEXT_MUTED"))
+        assertTrue("Цвета полосы — из темы", bar.contains("MarsTheme.ACCENT"))
+        assertFalse(
+            "Третьей копии полосы в каркасе чата нет — там только вызов компонента",
+            scaffold.contains("ColorStateList.valueOf(MarsTheme.ACCENT)\n                )\n            }\n        }\n        miniPlayerRow.addView"),
+        )
     }
 
     @Test

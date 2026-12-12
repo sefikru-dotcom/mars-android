@@ -383,20 +383,12 @@ class ChatActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
      * the strip is built GONE.
      */
     internal var miniPlayerVisible = false
-    internal lateinit var miniPlayerTitle: TextView
-    internal lateinit var miniPlayerPlayBtn: ImageButton
-    /** Вторая строка полосы: «Играет на X»/«Пауза на X» (только при чужой сессии). */
-    internal lateinit var miniPlayerRemote: TextView
-    /** «Слушать здесь» — есть только когда [RemoteSessionView.canTransferHere]. */
-    internal lateinit var miniPlayerListenBtn: TextView
-    /** Компактный слайдер громкости 0..100 во второй строке полосы. */
-    internal lateinit var miniPlayerVolume: SeekBar
-    /** Обложка трека 40dp в полосе (null-URL — видна иконка-заглушка под ней). */
-    internal lateinit var miniPlayerCover: ImageView
-    /** Иконка-заглушка под обложкой: видна, пока у трека нет картинки. */
-    internal lateinit var miniPlayerCoverPlaceholder: ImageView
-    /** Сердечко лайка трека полосы: общий кэш избранного [MusicSession]. */
-    internal lateinit var miniPlayerHeartBtn: ImageButton
+    /**
+     * Полоса мини-плеера — ТОТ ЖЕ [MusicMiniBarView], что в списке диалогов и на экране
+     * музыки. Поля вроде `miniPlayerTitle`/`miniPlayerVolume` больше не нужны: раскладку
+     * и подписи держит компонент, Activity только сообщает ему состояние и анимацию.
+     */
+    internal lateinit var chatMiniBar: MusicMiniBarView
     /**
      * Последний снимок полосы: по нему пульт решает, локально ли действие или на чужое
      * устройство. Живёт между кадрами сессии, поэтому тап не пересчитывает состояние сам.
