@@ -225,21 +225,29 @@ class TestCommittedSplashAssets(unittest.TestCase):
             self.assertEqual(im.size, (1080, 2400))
 
     def test_single_bg_resource_shared_by_both_layers(self):
-        """Оба layer-list ссылаются на @drawable/mars_bg; второго файла нет.
+        """Окно приложения ссылается на @drawable/mars_bg; дубля фона нет.
 
         Это и есть проверка «дубль слит»: раньше mars_bg.jpg и mars_splash_bg.jpg
         были байт-в-байт копиями (md5 a7015cdd…), то есть APK вёз один кадр
         дважды. Яркость/приглушение задаются в XML, а не вторым файлом.
+
+        Заставка в этом списке ОТСУТСТВУЕТ намеренно: её layer-list удалён,
+        потому что растровый кадр под живой 3D-сценой давал вторую планету
+        (см. SplashBrandContractTest). Окно заставки залито @color/mars_background.
         """
         res = os.path.join(REPO, "app-mobile", "src", "main", "res")
-        for layer in ("mars_window_bg.xml", "splash_window_bg.xml"):
-            path = os.path.join(res, "drawable", layer)
-            with open(path, encoding="utf-8") as fh:
-                body = fh.read()
-            self.assertIn("@drawable/mars_bg", body,
-                          "%s не ссылается на общий фон" % layer)
-            self.assertNotIn("@drawable/mars_splash_bg", body,
-                             "%s всё ещё ссылается на удалённый дубль" % layer)
+        window_layer = os.path.join(res, "drawable", "mars_window_bg.xml")
+        with open(window_layer, encoding="utf-8") as fh:
+            body = fh.read()
+        self.assertIn("@drawable/mars_bg", body,
+                      "mars_window_bg.xml не ссылается на общий фон")
+        self.assertNotIn("@drawable/mars_splash_bg", body,
+                         "mars_window_bg.xml всё ещё ссылается на удалённый дубль")
+        # Фон заставки — цвет палитры, а не растровый кадр.
+        self.assertFalse(
+            os.path.exists(os.path.join(res, "drawable", "splash_window_bg.xml")),
+            "splash_window_bg.xml вернулся: под 3D-сценой снова растровая планета",
+        )
         nodpi = os.path.join(res, "drawable-nodpi")
         bgs = sorted(f for f in os.listdir(nodpi) if f.startswith("mars_bg"))
         self.assertEqual(bgs, [gen.BG_ASSET], "дубль фона вернулся: %s" % bgs)

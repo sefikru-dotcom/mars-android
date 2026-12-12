@@ -43,8 +43,8 @@ android {
         applicationId = "ru.mars.mobile"
         minSdk = 28
         targetSdk = 34
-        versionCode = 67
-        versionName = "1.14.2-wave41-unified-mini-player"
+        versionCode = 68
+        versionName = "1.14.3-splash-brand"
         // Локали: свои строки живут ТОЛЬКО в values/ (ru) — каталогов values-en/
         // и других локалей в модуле нет, поэтому весь UI-текст и так русский.
         // Библиотеки (appcompat, firebase, core) тянут ~84 локали: без среза в APK
