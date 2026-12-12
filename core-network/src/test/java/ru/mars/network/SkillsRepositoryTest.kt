@@ -5,10 +5,12 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.mars.network.model.ConsumedDeviceCredential
 import ru.mars.network.model.SkillDetail
 import ru.mars.network.model.SkillItem
+import ru.mars.network.repository.SkillCatalogOutcome
 import ru.mars.network.repository.SkillsRepository
 
 class SkillsRepositoryTest {
@@ -84,6 +86,55 @@ class SkillsRepositoryTest {
             val repo = SkillsRepository()
             assertEquals(emptyList<SkillItem>(), repo.getSkills(server.url("/").toString(), credential))
             assertNull(repo.getSkillContent(server.url("/").toString(), credential, "mars-toolkit"))
+        }
+    }
+
+    /**
+     * Каталог скиллов различает ТРИ исхода, а не два.
+     *
+     * `getSkills` на сбой сети возвращает пустой список — по контракту, без
+     * исключения. Экран из этого делал один текст «каталог пуст ИЛИ недоступен»,
+     * то есть не мог сказать, нужен ли повтор запроса или каталог действительно
+     * пуст. Лечение и диагностика у этих состояний противоположны.
+     */
+    @Test
+    fun loadCatalogReportsFailureSeparatelyFromEmpty() = runBlocking {
+        MockWebServer().use { server ->
+            val repo = SkillsRepository()
+
+            // 1. Успешный ответ с пустым каталогом — это НЕ неудача.
+            server.enqueue(MockResponse().setBody("""{"skills":[]}"""))
+            val empty = repo.loadCatalog(server.url("/").toString(), credential)
+            assertTrue("Пустой каталог — успех", empty is SkillCatalogOutcome.Loaded)
+            assertTrue((empty as SkillCatalogOutcome.Loaded).skills.isEmpty())
+
+            // 2. HTTP 500 — неудача.
+            server.enqueue(MockResponse().setResponseCode(500).setBody("boom"))
+            assertTrue(
+                "Серверная ошибка обязана быть неудачей",
+                repo.loadCatalog(server.url("/").toString(), credential) is SkillCatalogOutcome.Failed,
+            )
+
+            // 3. Нет сети: соединение отклонено.
+            server.shutdown()
+            assertTrue(
+                "Транспортный сбой обязан быть неудачей",
+                repo.loadCatalog(server.url("/").toString(), credential) is SkillCatalogOutcome.Failed,
+            )
+        }
+    }
+
+    /** Нормальный каталог через [SkillsRepository.loadCatalog] отдаёт те же скиллы. */
+    @Test
+    fun loadCatalogReturnsSkills() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(realPayload))
+            val outcome = SkillsRepository().loadCatalog(server.url("/").toString(), credential)
+            assertTrue(outcome is SkillCatalogOutcome.Loaded)
+            assertEquals(
+                listOf("mars-toolkit", "weather-stavropol"),
+                (outcome as SkillCatalogOutcome.Loaded).skills.map { it.name },
+            )
         }
     }
 

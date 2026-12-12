@@ -45,6 +45,9 @@ class CronActivity : ComponentActivity() {
     private lateinit var jobList: LinearLayout
     private lateinit var scaffold: SectionScaffold.Parts
     private lateinit var stateContainer: LinearLayout
+    /** Панель и кнопка создания: в офлайне скрываются — создавать некуда. */
+    private lateinit var createRow: LinearLayout
+    private lateinit var createButton: android.view.View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,13 +60,14 @@ class CronActivity : ComponentActivity() {
         val content = scaffold.content
 
         // Компактная тихая кнопка создания — без визуально крупных элементов.
-        val createRow = LinearLayout(this).apply {
+        createRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
         }
-        createRow.addView(
-            MarsDialog.quietButton(this, "Новая задача", iconRes = R.drawable.ic_add) { showJobForm(null) },
-        )
+        createButton = MarsDialog.quietButton(this, "Новая задача", iconRes = R.drawable.ic_add) {
+            showJobForm(null)
+        }
+        createRow.addView(createButton)
         content.addView(createRow, LinearLayout.LayoutParams(-1, -2))
 
         stateContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -109,6 +113,11 @@ class CronActivity : ComponentActivity() {
     private fun showState(state: SectionScreenState) {
         scaffold.progress.visibility = View.GONE
         scaffold.statusLine.visibility = View.GONE
+        // Создание скрываем, когда список не получен: без связи задача всё равно
+        // не сохранится, а форма обещает обратное. В «пусто» — оставляем: это
+        // законный вход в создание первой задачи.
+        val canCreate = state is SectionScreenState.Empty
+        createRow.visibility = if (canCreate) View.VISIBLE else View.GONE
         stateContainer.removeAllViews()
         val view = when (state) {
             SectionScreenState.Loading -> SectionStateViews.loading(this, "Загрузка задач…")
@@ -123,6 +132,8 @@ class CronActivity : ComponentActivity() {
         scaffold.progress.visibility = View.GONE
         scaffold.statusLine.visibility = View.GONE
         jobList.removeAllViews()
+        // Список получен — создание снова доступно (в офлайне панель была скрыта).
+        createRow.visibility = View.VISIBLE
         if (jobs.isEmpty()) {
             showState(SectionScreenState.Empty("Задачи планировщика отсутствуют"))
             return

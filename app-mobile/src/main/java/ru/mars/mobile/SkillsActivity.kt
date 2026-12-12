@@ -22,11 +22,14 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ru.mars.network.api.MarsApi
 import ru.mars.network.credential.AndroidKeyStoreCredentialStore
 import ru.mars.network.model.ConsumedDeviceCredential
 import ru.mars.network.model.SkillItem
+import ru.mars.network.repository.SkillCatalogOutcome
 import ru.mars.network.repository.SkillMutationResult
 import ru.mars.network.repository.SkillsRepository
 
@@ -38,6 +41,14 @@ import ru.mars.network.repository.SkillsRepository
 class SkillsActivity : ComponentActivity() {
     private lateinit var store: AndroidKeyStoreCredentialStore
     private val repository = SkillsRepository()
+
+    private companion object {
+        /**
+         * Сбой загрузки каталога. Отдельно от пустого каталога: «Повторить»
+         * помогает только здесь, а пустой каталог — это состояние сервера.
+         */
+        const val CATALOG_UNAVAILABLE = "Не удалось загрузить каталог — проверьте сеть"
+    }
 
     private lateinit var searchInput: EditText
     private lateinit var chipsRow: LinearLayout
@@ -120,19 +131,32 @@ class SkillsActivity : ComponentActivity() {
         failure = null
         scaffold.progress.visibility = if (loading) View.VISIBLE else View.GONE
         lifecycleScope.launch {
-            val result = repository.getSkills(MarsApi.BASE_URL, credential)
+            // Волна 42: исход различается явно. Пустой каталог и сбой сети — разные
+            // состояния: «Повторить» помогает только во втором, а в первом нужна
+            // настройка скиллов на сервере. Раньше оба показывали одну фразу
+            // «каталог пуст или недоступен», и человек не знал, что делать.
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching { repository.loadCatalog(MarsApi.BASE_URL, credential) }
+            }
+            val catalog = outcome.getOrNull()
             loading = false
             scaffold.progress.visibility = View.GONE
-            if (result.isEmpty()) {
-                failure = "Каталог скиллов пуст или недоступен"
-                skills = emptyList()
-                loaded = false
-            } else {
-                skills = result
-                loaded = true
-                failure = null
-                if (selectedCategory != SkillsFilterPolicy.ALL && selectedCategory !in SkillsFilterPolicy.categories(result)) {
-                    selectedCategory = SkillsFilterPolicy.ALL
+            when (catalog) {
+                is SkillCatalogOutcome.Loaded -> {
+                    skills = catalog.skills
+                    loaded = true
+                    failure = null
+                    if (selectedCategory != SkillsFilterPolicy.ALL &&
+                        selectedCategory !in SkillsFilterPolicy.categories(catalog.skills)
+                    ) {
+                        selectedCategory = SkillsFilterPolicy.ALL
+                    }
+                }
+                // Сбой загрузки — это ошибка с повтором, а не пустой каталог.
+                SkillCatalogOutcome.Failed, null -> {
+                    skills = emptyList()
+                    loaded = false
+                    failure = CATALOG_UNAVAILABLE
                 }
             }
             renderChips()

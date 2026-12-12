@@ -82,10 +82,15 @@ object HomeChatSection {
 
         if (block.rows.isEmpty()) {
             card.addView(TextView(this).apply {
-                text = "Диалогов пока нет — начните новый чат"
+                // Волна 42: текст пустоты приходит из политики и называет ПРИЧИНУ
+                // (загрузка / нет связи / реально пусто). Раньше здесь всегда стояло
+                // «Диалогов пока нет», и в офлайне это было ложью.
+                text = block.emptyText.ifEmpty { HomeChatPolicy.EMPTY_NO_SESSIONS }
                 textSize = MarsTheme.TEXT_LABEL_SP
                 setTextColor(MarsTheme.TEXT_MUTED)
-                isSingleLine = true
+                // Длинный текст причины на узком экране переносится, а не обрезается
+                // многоточием: причину надо прочитать целиком.
+                maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
                 setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, 0)
             })

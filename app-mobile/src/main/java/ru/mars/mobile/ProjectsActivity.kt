@@ -415,6 +415,12 @@ class ProjectsActivity : ComponentActivity() {
         if (dashProjects.isEmpty()) {
             dashProjects = renderProjectSection(live = null, cached = null, savedAtMs = null)
         }
+        // Волна 42: фолбэк меняет данные экрана — значит вкладку и полосу табов
+        // надо перестроить. Без этого холодный старт без сети оставлял экран
+        // пустым: вкладка собиралась в buildView() по пустым dashProjects, а
+        // статус-строка уже сообщала «проектов: 5».
+        renderTabs()
+        renderActiveTab()
     }
 
     // --- Контракт секций: данные и действия ------------------------------------------------
