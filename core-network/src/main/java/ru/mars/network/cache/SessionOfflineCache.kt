@@ -3,6 +3,7 @@ package ru.mars.network.cache
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import ru.mars.network.model.SessionItem
+import ru.mars.network.repository.SessionListOutcome
 import ru.mars.network.model.SessionMessage
 
 /**
@@ -67,16 +68,25 @@ class SessionOfflineCache(
     }.getOrNull()
 
     /**
-     * Единая точка решения «свежие данные или кэш» для списка сессий:
-     * непустой свежий ответ сохраняется и возвращается; пустой (сбой сети или реально
-     * нет диалогов) заменяется последним кэшем, а без кэша — пустым списком.
+     * Единая точка решения «свежие данные или кэш» для списка сессий.
+     *
+     * Раньше единственным входом был сам список, и пустой ответ сервера был неотличим
+     * от сбоя сети: кэш возвращался в обоих случаях. Из-за этого диалог, удалённый
+     * на сервере, не исчезал с экрана никогда — каждый следующий пустой ответ
+     * подсовывал старый снимок, а тот содержал удалённую строку.
+     *
+     * Теперь решение принимается по [outcome]:
+     * - [SessionListOutcome.Loaded] — сервер ответил, его ответ и есть правда: список
+     *   сохраняется (в том числе пустой — он стирает снимок с удалёнными строками);
+     * - [SessionListOutcome.Failed] — связи нет, показывается последний снимок; без
+     *   снимка — пустой список.
      */
-    fun reconcile(fresh: List<SessionItem>): List<SessionItem> {
-        if (fresh.isNotEmpty()) {
-            saveSessions(fresh)
-            return fresh
+    fun reconcile(outcome: SessionListOutcome): List<SessionItem> = when (outcome) {
+        is SessionListOutcome.Loaded -> {
+            saveSessions(outcome.sessions)
+            outcome.sessions
         }
-        return loadSessions()?.sessions ?: emptyList()
+        SessionListOutcome.Failed -> loadSessions()?.sessions ?: emptyList()
     }
 
     /**

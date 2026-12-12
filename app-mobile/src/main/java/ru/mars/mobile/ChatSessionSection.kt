@@ -25,11 +25,12 @@ internal fun ChatActivity.loadSessions(onFinished: (() -> Unit)? = null) {
     val c = store.read() ?: run { onFinished?.invoke(); return }
     lifecycleScope.launch {
         try {
-            val fresh = SessionRepository().getSessions(ChatActivity.BASE_URL, c)
-            // Пустой ответ (сбой сети — репозиторий не бросает исключение, — или диалогов
-            // действительно нет) сверяется с офлайн-кэшем: на сбое состояние уровня
-            // держит последний сохранённый снимок вместо пустого списка.
-            uiState.setSessions(withContext(Dispatchers.IO) { offlineCache.reconcile(fresh) })
+            // Исход загрузки, а не голый список: пустой УСПЕШНЫЙ ответ означает «диалогов
+            // нет» и обязан стереть снимок с удалёнными строками, а сбой сети — показать
+            // последний сохранённый снимок. Раньше оба случая давали пустой список,
+            // и удалённый на сервере диалог оставался на экране навсегда.
+            val outcome = SessionRepository().loadSessions(ChatActivity.BASE_URL, c)
+            uiState.setSessions(withContext(Dispatchers.IO) { offlineCache.reconcile(outcome) })
         } finally {
             // Throttle обновления списка (защита от шторма) отмечает завершение полёта.
             onFinished?.invoke()

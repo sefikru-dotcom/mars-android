@@ -9,10 +9,11 @@ import ru.mars.network.model.ActiveTurnInfo
 import ru.mars.network.model.SessionAttention
 import ru.mars.network.model.SessionItem
 import ru.mars.network.model.SessionMessage
+import ru.mars.network.repository.SessionListOutcome
 
 /**
  * JVM-тесты офлайн-кэша сессий: round-trip, лимиты, устойчивость к битым данным и
- * падающему хранилищу, reconcile «свежий ответ или кэш», гигиена очистки.
+ * падающему хранилищу, reconcile «свежий ответ или кэш» по исходу загрузки, гигиена очистки.
  */
 class SessionOfflineCacheTest {
 
@@ -287,21 +288,40 @@ class SessionOfflineCacheTest {
         cache.saveSessions(listOf(session("cached")))
         val fresh = listOf(session("fresh"))
 
-        assertEquals(fresh, cache.reconcile(fresh))
+        assertEquals(fresh, cache.reconcile(SessionListOutcome.Loaded(fresh)))
         assertEquals(listOf("fresh"), cache.loadSessions()?.sessions?.map { it.id })
     }
 
     @Test
-    fun `reconcile falls back to cache on empty fresh result`() {
+    fun `reconcile keeps snapshot when load failed`() {
         val cache = newCache()
         cache.saveSessions(listOf(session("cached")))
 
-        assertEquals(listOf("cached"), cache.reconcile(emptyList()).map { it.id })
+        assertEquals(listOf("cached"), cache.reconcile(SessionListOutcome.Failed).map { it.id })
+    }
+
+    @Test
+    fun `reconcile treats loaded empty list as truth and forgets snapshot`() {
+        val cache = newCache()
+        cache.saveSessions(listOf(session("deleted")))
+
+        assertEquals(emptyList<SessionItem>(), cache.reconcile(SessionListOutcome.Loaded(emptyList())))
+        assertEquals(emptyList<String>(), cache.loadSessions()?.sessions?.map { it.id })
+    }
+
+    @Test
+    fun `deleted session never comes back after next failed load`() {
+        val cache = newCache()
+        cache.saveSessions(listOf(session("deleted")))
+        cache.reconcile(SessionListOutcome.Loaded(emptyList()))
+
+        assertEquals(emptyList<SessionItem>(), cache.reconcile(SessionListOutcome.Failed))
     }
 
     @Test
     fun `reconcile without cache and without fresh returns empty`() {
-        assertEquals(emptyList<SessionItem>(), newCache().reconcile(emptyList()))
+        assertEquals(emptyList<SessionItem>(), newCache().reconcile(SessionListOutcome.Loaded(emptyList())))
+        assertEquals(emptyList<SessionItem>(), newCache().reconcile(SessionListOutcome.Failed))
     }
 
     @Test
@@ -310,7 +330,7 @@ class SessionOfflineCacheTest {
         val cache = newCache(store)
         store.map["sessions"] = "битые данные"
 
-        assertEquals(emptyList<SessionItem>(), cache.reconcile(emptyList()))
+        assertEquals(emptyList<SessionItem>(), cache.reconcile(SessionListOutcome.Failed))
     }
 
     // --- удаление и очистка -------------------------------------------------------------------

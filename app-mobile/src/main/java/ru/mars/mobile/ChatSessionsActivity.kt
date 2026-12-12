@@ -39,6 +39,7 @@ import ru.mars.network.repository.LiveEventsRepository
 import ru.mars.network.repository.SessionExportOutcome
 import ru.mars.network.repository.SessionImportOutcome
 import ru.mars.network.repository.SessionMutationOutcome
+import ru.mars.network.repository.SessionListOutcome
 import ru.mars.network.repository.SessionRepository
 import ru.mars.network.repository.SessionShareOutcome
 import java.io.File
@@ -105,6 +106,8 @@ class ChatSessionsActivity : ComponentActivity() {
 
     /** Плоский список диалогов (сеть, при сбое — снимок офлайн-кэша). */
     private var sessions: List<SessionItem> = emptyList()
+    /** Исход последней загрузки списка: пустоту объясняет он, а не снимок сети. */
+    private var sessionsLoadState: HomeChatPolicy.LoadState = HomeChatPolicy.LoadState.LOADING
     private var filterQuery: String = ""
 
     /**
@@ -427,13 +430,21 @@ class ChatSessionsActivity : ComponentActivity() {
                 }
             }
             try {
-                val fresh = SessionRepository().getSessions(ChatActivity.BASE_URL, c)
-                // Пустой ответ (сбой сети или диалогов действительно нет) сверяется с
-                // офлайн-кэшем: на сбое уровень показывает последний сохранённый снимок.
-                sessions = withContext(Dispatchers.IO) { offlineCache.reconcile(fresh) }
-                // Пустой сетевой ответ = показан снимок: запоминаем его возраст для
-                // индикатора. Свежий список возраст сбрасывает — копия больше не нужна.
-                offlineSnapshotAt = if (fresh.isEmpty() && sessions.isNotEmpty()) {
+                // Исход загрузки, а не список: успешный пустой ответ — это «диалогов нет»,
+                // он обязан убрать с экрана удалённые строки. Сбой сети, наоборот, оставляет
+                // последний снимок. Пока оба случая были неразличимы, удалённый диалог
+                // возвращался из кэша при каждом пустом ответе и не исчезал никогда.
+                sessionsLoadState = HomeChatPolicy.LoadState.LOADING
+                val outcome = SessionRepository().loadSessions(ChatActivity.BASE_URL, c)
+                sessionsLoadState = if (outcome == SessionListOutcome.Failed) {
+                    HomeChatPolicy.LoadState.FAILED
+                } else {
+                    HomeChatPolicy.LoadState.LOADED
+                }
+                sessions = withContext(Dispatchers.IO) { offlineCache.reconcile(outcome) }
+                // Возраст снимка показывается только когда список взят из кэша,
+                // то есть при сбое загрузки. Свежий ответ возраст сбрасывает.
+                offlineSnapshotAt = if (outcome == SessionListOutcome.Failed && sessions.isNotEmpty()) {
                     withContext(Dispatchers.IO) { offlineCache.loadSessions()?.savedAtEpochMillis }
                 } else {
                     null
@@ -602,7 +613,7 @@ class ChatSessionsActivity : ComponentActivity() {
                 // в офлайне с пустым кэшем «диалогов пока нет» было бы ложью.
                 text = SessionEmptyStatePolicy.resolve(
                     query = filterQuery,
-                    offline = networkPolicy.state == NetworkState.OFFLINE,
+                    loadState = sessionsLoadState,
                 )
                 setTextColor(MarsTheme.TEXT_MUTED)
                 setPadding(0, dp(MarsTheme.SPACE_LG_DP), 0, dp(MarsTheme.SPACE_LG_DP))
