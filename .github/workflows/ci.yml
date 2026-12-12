@@ -190,7 +190,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-reports-${{ github.sha }}
+          name: android-reports-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             app-tv/build/reports/**/*.txt
             app-tv/build/reports/**/*.xml
@@ -211,13 +211,22 @@ jobs:
       # Debug-APK из CI подписаны эфемерным ключом раннера, поверх рабочей
       # сборки не встают и никем не скачивались, а занимали ~1,9 ГБ общего
       # пула хранения (лимит Free — 500 МБ на artifacts + Packages).
-      # Имя android-build-<sha> сохранено: на него смотрит skill ci-run-verification
-      # (sha256sum -c build/ci-artifacts/SHA256SUMS после распаковки).
+      #
+      # Имя включает номер ПОПЫТКИ, и это не косметика: при `gh run rerun`
+      # артефакты прошлой попытки остаются в хранилище, upload-artifact с тем
+      # же именем создаёт ВТОРОЙ артефакт (он не перезаписывает), а
+      # download-artifact в публикующем job берёт ПЕРВЫЙ попавшийся — то есть
+      # пустой от упавшей попытки (174 Б построенного SHA256SUMS без APK), и
+      # публикация падает на «в артефактах нет app-mobile-release.apk» при
+      # полностью зелёной сборке. Проверено 12.12.2026: попытка 1 упала на 429
+      # от Maven Central, rerun собрал всё, публикация не нашла APK.
+      # Префикс android-build-<sha> сохранён: на него смотрит skill
+      # ci-run-verification.
       - name: Upload build artifacts and checksums
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-build-${{ github.sha }}
+          name: android-build-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             app-mobile/build/outputs/apk/release/*.apk
             app-tv/build/outputs/apk/release/*.apk
@@ -282,7 +291,7 @@ jobs:
         if: steps.prereq.outputs.enabled == 'true'
         uses: actions/download-artifact@v4
         with:
-          name: android-build-${{ github.sha }}
+          name: android-build-${{ github.sha }}-${{ github.run_attempt }}
           path: ci-apk
 
       # Перепроверка СКАЧАННОГО артефакта, а не только собранного в этом же
