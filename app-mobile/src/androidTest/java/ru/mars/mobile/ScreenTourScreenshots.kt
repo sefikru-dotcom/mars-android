@@ -238,26 +238,31 @@ class ScreenTourScreenshots {
             return
         }
         val xml = UiTreeDumpPolicy.render(nodes)
-        // Пишем через UiAutomation (shell-права уже есть у instrumentation):
-        // обычный File в /sdcard отсюда недоступен. Команда — прямой redirect,
-        // БЕЗ обёртки `sh -c '...'`: executeShellCommand сам исполняет строку
-        // через /system/bin/sh, и вложенные кавычки приезжали к `cat` как
-        // отдельные аргументы, из-за чего запись падала на каждом кадре.
-        val written = runCatching {
-            InstrumentationRegistry.getInstrumentation().uiAutomation
-                .executeShellCommand("cat > $dump")
-                .use { pfd ->
-                    ParcelFileDescriptor.AutoCloseOutputStream(pfd).use { out ->
-                        out.write(xml.toByteArray(Charsets.UTF_8))
-                    }
-                }
-            // Проверяем ФАКТ, а не отсутствие исключения: команда могла отработать
-            // с кодом ошибки, и пустой файл — такой же провал дампа.
+        // Писать в поток, который вернул executeShellCommand, НЕЛЬЗЯ: это read-конец
+        // stdout команды, а не её stdin — `cat > файл` получал пустой ввод и файл
+        // не появлялся (14 кадров, 14 провалов дампа, причина молчала).
+        //
+        // Передаём содержимое через base64 внутри команды: алфавит base64
+        // (A-Za-z0-9+/=) не содержит символов, опасных для shell, поэтому
+        // экранирование не нужно вовсе. Пишем кусками: одна команда с дампом на
+        // сотни килобайт рискует упереться в лимит длины аргументов.
+        val payload = android.util.Base64.encodeToString(
+            xml.toByteArray(Charsets.UTF_8),
+            android.util.Base64.NO_WRAP,
+        )
+        val problem = runCatching {
+            shellOutput(": > $dump")
+            payload.chunked(PAYLOAD_CHUNK).forEach { chunk ->
+                shellOutput("printf '%s' '$chunk' | base64 -d >> $dump")
+            }
             val size = shellOutput("stat -c %s $dump").trim().toLongOrNull() ?: -1L
-            size > 0
-        }.getOrDefault(false)
-        if (!written) {
-            dumpFailures.add("$stem: не удалось записать $dump")
+            "размер файла $size, ожидалось ${xml.toByteArray(Charsets.UTF_8).size}"
+        }.exceptionOrNull()
+        val size = runCatching { shellOutput("stat -c %s $dump").trim().toLongOrNull() }.getOrNull() ?: -1L
+        if (problem != null) {
+            dumpFailures.add("$stem: $problem")
+        } else if (size <= 0) {
+            dumpFailures.add("$stem: файл пуст ($dump)")
         }
     }
 
@@ -364,6 +369,9 @@ class ScreenTourScreenshots {
 
     private companion object {
         const val SCREENS_DIR = "/sdcard/screens"
+
+        /** Размер куска base64 на одну shell-команду: дамп на сотни КБ не влезет в один аргумент. */
+        const val PAYLOAD_CHUNK = 3000
         /**
          * Метка главной для тура кадров.
          *
