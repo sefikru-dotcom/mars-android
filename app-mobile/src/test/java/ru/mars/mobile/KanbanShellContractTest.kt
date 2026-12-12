@@ -186,8 +186,12 @@ class KanbanShellContractTest {
             render.contains("actionsRow.visibility = if (writable) View.VISIBLE else View.GONE")
         )
         assertTrue(
-            "Гейт записи — флаг доски и отсутствие фазы NO_AUTH",
-            kanban.contains("!presenter.state.serverReadOnly && presenter.state.phase != KanbanPhase.NO_AUTH")
+            "Гейт записи — флаг доски, фаза NO_AUTH и наличие колонок ([KanbanWritePolicy])",
+            kanban.contains("KanbanWritePolicy.canWrite(")
+        )
+        assertTrue(
+            "Мутации существующей задачи идут через [KanbanWritePolicy.canMutate]",
+            kanban.contains("KanbanWritePolicy.canMutate(")
         )
         assertTrue(
             "Деталь задачи под тем же гейтом, что и панель",

@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.mars.network.model.ConsumedDeviceCredential
+import ru.mars.network.repository.SessionListOutcome
 import ru.mars.network.repository.SessionRepository
 
 class SessionRepositoryTest {
@@ -204,6 +205,52 @@ class SessionRepositoryTest {
             assertNull(ws.durationSeconds)
             assertNull(ws.startedAtEpochSeconds)
             assertNull(ws.lastAction)
+        }
+    }
+
+    /**
+     * Загрузка списка диалогов различает ТРИ исхода, а не два.
+     *
+     * `getSessions` на сбой сети возвращает пустой список — по контракту, без
+     * исключения. Экрану этого мало: «диалогов нет» и «диалоги не загрузились»
+     * требуют разных текстов, иначе офлайн показывает ложное «пока нет».
+     * Поэтому отдельный вызов обязан отдать неудачу явно.
+     */
+    @Test fun loadSessionsReportsFailureSeparatelyFromEmpty() = runBlocking {
+        MockWebServer().use { server ->
+            val c = ConsumedDeviceCredential("t", "Bearer", "d", emptyList(), 1)
+            val repo = SessionRepository()
+
+            // 1. Успешный ответ с пустым списком — это НЕ неудача.
+            server.enqueue(MockResponse().setBody("""{"sessions":[]}"""))
+            val empty = repo.loadSessions(server.url("/").toString(), c)
+            assertTrue("Пустой ответ сервера — успех", empty is SessionListOutcome.Loaded)
+            assertTrue((empty as SessionListOutcome.Loaded).sessions.isEmpty())
+
+            // 2. HTTP 500 — неудача, а не пустой список.
+            server.enqueue(MockResponse().setResponseCode(500).setBody("boom"))
+            assertTrue(
+                "Серверная ошибка обязана быть неудачей",
+                repo.loadSessions(server.url("/").toString(), c) is SessionListOutcome.Failed,
+            )
+
+            // 3. Нет сети: соединение отклонено.
+            server.shutdown()
+            assertTrue(
+                "Транспортный сбой обязан быть неудачей",
+                repo.loadSessions(server.url("/").toString(), c) is SessionListOutcome.Failed,
+            )
+        }
+    }
+
+    /** Нормальная загрузка через [SessionRepository.loadSessions] отдаёт те же строки. */
+    @Test fun loadSessionsReturnsRows() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("""{"sessions":[{"session_id":"s1","title":"Чат"}]}"""))
+            val repo = SessionRepository(); val c = ConsumedDeviceCredential("t", "Bearer", "d", emptyList(), 1)
+            val outcome = repo.loadSessions(server.url("/").toString(), c)
+            assertTrue(outcome is SessionListOutcome.Loaded)
+            assertEquals(listOf("s1"), (outcome as SessionListOutcome.Loaded).sessions.map { it.id })
         }
     }
 }

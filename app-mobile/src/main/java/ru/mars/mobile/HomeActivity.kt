@@ -27,6 +27,7 @@ import ru.mars.network.cache.SharedPreferencesKeyValueStore
 import ru.mars.network.credential.AndroidKeyStoreCredentialStore
 import ru.mars.network.model.MusicTrack
 import ru.mars.network.model.SessionItem
+import ru.mars.network.repository.SessionListOutcome
 import ru.mars.network.repository.SessionRepository
 
 /**
@@ -55,6 +56,14 @@ class HomeActivity : ComponentActivity() {
     private var dashboardProjects: List<DashboardProject> = emptyList()
 
     private var sessions: List<SessionItem> = emptyList()
+    /**
+     * Факт загрузки списка диалогов для блока «Чат».
+     *
+     * [SessionRepository.getSessions] на неудачном HTTP возвращает ПУСТОЙ список,
+     * а не исключение, поэтому без этого поля главная в офлайне утверждала бы
+     * «Диалогов пока нет», хотя список вообще не загружался.
+     */
+    private var sessionsLoadState: HomeChatPolicy.LoadState = HomeChatPolicy.LoadState.LOADING
     /** Последний снимок remote-сессии Mars Connect (обновляется наблюдателем). */
     private var remoteSession: RemoteSessionView = RemoteSessionView()
 
@@ -230,11 +239,21 @@ class HomeActivity : ComponentActivity() {
     private fun loadSessions() {
         val c = store.read() ?: return
         loadSessionsJob?.cancel()
+        sessionsLoadState = HomeChatPolicy.LoadState.LOADING
         loadSessionsJob = lifecycleScope.launch {
-            val fresh = withContext(Dispatchers.IO) {
-                runCatching { SessionRepository().getSessions(ChatActivity.BASE_URL, c) }
+            // Волна 42: исход загрузки различается явно ([SessionListOutcome]).
+            // `getSessions` на сбой сети отдаёт пустой список, и главная в офлайне
+            // утверждала «Диалогов пока нет», хотя данных не получали вовсе.
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching { SessionRepository().loadSessions(ChatActivity.BASE_URL, c) }
             }
-            sessions = fresh.getOrDefault(emptyList())
+            val loaded = outcome.getOrNull()
+            sessionsLoadState = if (loaded is SessionListOutcome.Loaded) {
+                HomeChatPolicy.LoadState.LOADED
+            } else {
+                HomeChatPolicy.LoadState.FAILED
+            }
+            sessions = (loaded as? SessionListOutcome.Loaded)?.sessions.orEmpty()
             rerender()
         }
     }
@@ -317,7 +336,7 @@ class HomeActivity : ComponentActivity() {
         blocksBox.removeAllViews()
         blocksBox.addView(HomeChatSection.run {
             buildChatBlock(
-                HomeChatPolicy.block(sessions),
+                HomeChatPolicy.block(sessions, loadState = sessionsLoadState),
                 // Переходы хаба идут общим ритмом клиента: иначе каждый вход в раздел
                 // получает системную анимацию окна со СВОИМ таймингом, и на фоне 260 мс
                 // кроссфейда заставки это и читается как «подтормаживает».

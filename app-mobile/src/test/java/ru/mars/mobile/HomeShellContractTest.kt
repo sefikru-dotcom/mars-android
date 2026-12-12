@@ -126,7 +126,7 @@ class HomeShellContractTest {
     }
 
     @Test
-    fun `однострочные подписи блоков обрезаются многоточием`() {
+    fun `подписи с ограничением строк несут многоточие`() {
         // Правило проекта: isSingleLine без ellipsize обрывает слово посреди.
         listOf(
             "HomeChatSection.kt",
@@ -136,9 +136,10 @@ class HomeShellContractTest {
         ).forEach { file ->
             val src = source("src/main/java/ru/mars/mobile/$file")
             val singleLines = Regex("isSingleLine = true").findAll(src).count()
+            val multiLines = Regex("maxLines = [0-9]+").findAll(src).count()
             val ellipses = Regex("TextUtils\\.TruncateAt\\.END").findAll(src).count()
-            assertTrue("$file: подписи есть", singleLines > 0)
-            assertEquals("$file: на каждую однострочную подпись — ellipsize", singleLines, ellipses)
+            assertTrue("$file: подписи есть", singleLines + multiLines > 0)
+            assertEquals("$file: на каждую подпись с ограничением строк — ellipsize", singleLines + multiLines, ellipses)
         }
     }
 }

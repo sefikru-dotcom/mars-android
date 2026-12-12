@@ -43,10 +43,29 @@ class SkillsRepository(private val client: OkHttpClient = HttpClients.rest) {
         baseUrl: String,
         credential: ConsumedDeviceCredential,
         category: String? = null,
-    ): List<SkillItem> {
+    ): List<SkillItem> = when (val outcome = loadCatalog(baseUrl, credential, category)) {
+        is SkillCatalogOutcome.Loaded -> outcome.skills
+        // Контракт getSkills исторический: сбой сети даёт пустой список, а не
+        // исключение. Различить исходы можно только через [loadCatalog].
+        SkillCatalogOutcome.Failed -> emptyList()
+    }
+
+    /**
+     * Каталог скиллов с РАЗЛИЧЕНИЕМ исхода: успех (возможно пустой) или сбой.
+     *
+     * Нужен экрану, чтобы не писать «каталог пуст или недоступен»: лечение у этих
+     * состояний разное — повтор запроса против настройки скиллов на сервере.
+     * [getSkills] на сбой отдаёт пустой список по историческому контракту.
+     */
+    suspend fun loadCatalog(
+        baseUrl: String,
+        credential: ConsumedDeviceCredential,
+        category: String? = null,
+    ): SkillCatalogOutcome {
         val query = listOfNotNull(category?.takeIf(String::isNotBlank)?.let { "category" to it })
-        val text = fetch(baseUrl, credential, "api/skills", query) ?: return emptyList()
-        return parseSkills(text)
+        val text = fetch(baseUrl, credential, "api/skills", query)
+            ?: return SkillCatalogOutcome.Failed
+        return SkillCatalogOutcome.Loaded(parseSkills(text))
     }
 
     /** GET /api/skills/content?name=[name]; a blank [name] never hits the network. */

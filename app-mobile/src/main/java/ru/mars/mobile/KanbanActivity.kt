@@ -450,8 +450,14 @@ class KanbanActivity : ComponentActivity() {
         headerBadges.visibility =
             if (state.serverReadOnly || state.live) View.VISIBLE else View.GONE
 
-        // Запись доступна, пока сервер не объявил доску read-only и есть пара.
-        val writable = isWritable()
+        // Запись доступна, пока сервер не объявил доску read-only и есть что писать:
+        // решение целиком в [KanbanWritePolicy] — в ошибке без колонок предлагать
+        // «+ Новая задача» значит вести человека к отказу после заполнения формы.
+        val writable = KanbanWritePolicy.canWrite(
+            phase = presenter.state.phase,
+            serverReadOnly = presenter.state.serverReadOnly,
+            columnCount = presenter.state.columns.size,
+        )
         actionsRow.visibility = if (writable) View.VISIBLE else View.GONE
         if (!writable && selectionMode) {
             selectionMode = false
@@ -915,9 +921,12 @@ class KanbanActivity : ComponentActivity() {
     /**
      * Запись разрешена, пока сервер не объявил доску read-only и сохранена пара.
      * Без пары запрос ушёл бы без Bearer и вернул 401 — такие кнопки не нужны.
+     *
+     * Решение — в [KanbanWritePolicy]: здесь только проброс текущего состояния,
+     * чтобы правка правил не расползалась по экрану.
      */
     private fun isWritable(): Boolean =
-        !presenter.state.serverReadOnly && presenter.state.phase != KanbanPhase.NO_AUTH
+        KanbanWritePolicy.canMutate(presenter.state.phase, presenter.state.serverReadOnly)
 
     /**
      * Один вызов записи с единым показом итога: тост с готовой строкой презентера

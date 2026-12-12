@@ -193,11 +193,49 @@ class SessionRepository(private val client: OkHttpClient = HttpClients.rest) : S
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
     suspend fun getSessions(baseUrl: String, credential: ConsumedDeviceCredential): List<SessionItem> =
-        withContext(Dispatchers.IO) {
-            val root = parseMap(execute(baseUrl.toHttpUrl().newBuilder().addPathSegments("api/sessions").build().toString(), credential) ?: return@withContext emptyList())
-            val items = (root?.get("sessions") ?: root?.get("items")) as? List<*> ?: return@withContext emptyList()
-            items.mapNotNull { (it as? Map<*, *>)?.let(::sessionItem) }
+        when (val outcome = loadSessions(baseUrl, credential)) {
+            is SessionListOutcome.Loaded -> outcome.sessions
+            // Контракт getSessions исторический: сбой сети даёт пустой список, а не
+            // исключение (на этом стоят экраны, разбирающие пустоту как «нет данных»).
+            // Различить исходы можно только через [loadSessions].
+            SessionListOutcome.Failed -> emptyList()
         }
+
+    /**
+     * Загрузка списка диалогов с РАЗЛИЧЕНИЕМ исхода.
+     *
+     * [getSessions] на сбой сети возвращает пустой список — экран не может отличить
+     * «диалогов нет» от «диалоги не загрузились» и в офлайне показывает ложное
+     * «пока нет». Здесь три исхода разделены явно:
+     *  - [SessionListOutcome.Loaded] — сервер ответил (список может быть пустым);
+     *  - [SessionListOutcome.Failed] — транспортный сбой, HTTP-ошибка или битый JSON;
+     *  - отмена корутины пробрасывается, а не превращается в неудачу.
+     *
+     * Внутренний `execute` глотает исключения и отдаёт `null`, поэтому здесь
+     * используется собственный запрос: молчание `null` не даёт понять, ответил ли
+     * сервер вообще.
+     */
+    suspend fun loadSessions(
+        baseUrl: String,
+        credential: ConsumedDeviceCredential,
+    ): SessionListOutcome = withContext(Dispatchers.IO) {
+        val url = baseUrl.toHttpUrl().newBuilder().addPathSegments("api/sessions").build()
+        val body = try {
+            client.newCall(
+                Request.Builder().url(url).header("Authorization", bearer(credential)).get().build(),
+            ).execute().use { response ->
+                if (!response.isSuccessful) return@withContext SessionListOutcome.Failed
+                response.body?.string() ?: return@withContext SessionListOutcome.Failed
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return@withContext SessionListOutcome.Failed
+        }
+        val root = parseMap(body) ?: return@withContext SessionListOutcome.Failed
+        val items = (root["sessions"] ?: root["items"]) as? List<*> ?: return@withContext SessionListOutcome.Failed
+        SessionListOutcome.Loaded(items.mapNotNull { (it as? Map<*, *>)?.let(::sessionItem) })
+    }
 
     /**
      * Деталь диалога: `GET /api/session?session_id=<id>&resolve_model=1`.
