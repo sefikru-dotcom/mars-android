@@ -239,16 +239,22 @@ class ScreenTourScreenshots {
         }
         val xml = UiTreeDumpPolicy.render(nodes)
         // Пишем через UiAutomation (shell-права уже есть у instrumentation):
-        // обычный File в /sdcard отсюда недоступен.
+        // обычный File в /sdcard отсюда недоступен. Команда — прямой redirect,
+        // БЕЗ обёртки `sh -c '...'`: executeShellCommand сам исполняет строку
+        // через /system/bin/sh, и вложенные кавычки приезжали к `cat` как
+        // отдельные аргументы, из-за чего запись падала на каждом кадре.
         val written = runCatching {
             InstrumentationRegistry.getInstrumentation().uiAutomation
-                .executeShellCommand("sh -c 'cat > $dump'")
+                .executeShellCommand("cat > $dump")
                 .use { pfd ->
                     ParcelFileDescriptor.AutoCloseOutputStream(pfd).use { out ->
                         out.write(xml.toByteArray(Charsets.UTF_8))
                     }
                 }
-            true
+            // Проверяем ФАКТ, а не отсутствие исключения: команда могла отработать
+            // с кодом ошибки, и пустой файл — такой же провал дампа.
+            val size = shellOutput("stat -c %s $dump").trim().toLongOrNull() ?: -1L
+            size > 0
         }.getOrDefault(false)
         if (!written) {
             dumpFailures.add("$stem: не удалось записать $dump")
