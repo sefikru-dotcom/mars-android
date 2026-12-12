@@ -1,7 +1,7 @@
 package ru.mars.mobile
 
-import android.os.SystemClock
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
@@ -221,28 +221,97 @@ class ScreenTourScreenshots {
      * Дамп иерархии — единственный достоверный источник геометрии для замеров
      * полей и тач-целей (vision по уменьшенному кадру врёт и занижает dp в ~1.75).
      *
-     * Два ограничения, оба проверены прогонами в CI:
-     *  - `UiDevice.dumpWindowHierarchy` внутри теста на этом эмуляторе ЗАВИСАЕТ
-     *    (прогон 48535096487 висел 38 минут на первом же экране и был убит по
-     *    таймауту джоба), поэтому иерархия снимается shell-командой;
-     *  - `uiautomator dump` без `timeout` может ждать idle бесконечно, а на
-     *    переходных состояниях отдаёт пустой файл — потому команда идёт под
-     *    `timeout`, а неудача дампа НЕ валит тур: кадр важнее, а без кадров
-     *    разбирать нечего. Счётчик неудач печатается в итоге теста.
+     * Почему дерево обходит сам тест, а не `uiautomator dump`: instrumentation уже
+     * держит UiAutomation, и внешний процесс падает с
+     * `IllegalStateException: UiAutomationService ... already registered!`.
+     * Проверено логом прогона 48969472703 — кадры снимались, а XML-дампов не
+     * появилось НИ ОДНОГО, из-за чего все замеры делались по PNG. Обход изнутри
+     * обходит это ограничение: UiAutomation у теста уже открыта.
+     *
+     * Дамп НЕ валит тур: кадр важнее, а без кадров разбирать нечего. Счётчик
+     * неудач печатается в итоге теста.
      */
     private fun captureHierarchy(stem: String) {
         val dump = "$SCREENS_DIR/$stem.xml"
-        // Вывод команды держим в памяти и печатаем в итоге: первый прогон
-        // оставил пустой дамп БЕЗ объяснения, и причину пришлось угадывать.
-        val output = shellOutput("timeout $DUMP_TIMEOUT_S uiautomator dump --compressed $dump 2>&1")
-            .replace('\n', ' ')
-            .trim()
-            .take(200)
-        val dumpSize = shellOutput("stat -c %s $dump").trim().toLongOrNull() ?: -1L
-        if (dumpSize <= 0) {
-            dumpFailures.add("$stem: $output")
+        val nodes = runCatching { collectNodes() }.getOrElse { error ->
+            dumpFailures.add("$stem: обход дерева упал — ${error.javaClass.simpleName}: ${error.message}")
+            return
+        }
+        val xml = UiTreeDumpPolicy.render(nodes)
+        // Пишем через UiAutomation (shell-права уже есть у instrumentation):
+        // обычный File в /sdcard отсюда недоступен.
+        val written = runCatching {
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("sh -c 'cat > $dump'")
+                .use { pfd ->
+                    ParcelFileDescriptor.AutoCloseOutputStream(pfd).use { out ->
+                        out.write(xml.toByteArray(Charsets.UTF_8))
+                    }
+                }
+            true
+        }.getOrDefault(false)
+        if (!written) {
+            dumpFailures.add("$stem: не удалось записать $dump")
         }
     }
+
+    /**
+     * Обход живого дерева с координатами в пикселях экрана.
+     *
+     * Координаты берутся через `getLocationOnScreen` + размеры, а не через
+     * `getGlobalVisibleRect`: последний обрезает узел по видимой части, и у
+     * прокрученного за экран элемента получилась бы ложная «нулевая» рамка.
+     */
+    private fun collectNodes(): List<UiTreeDumpPolicy.Node> {
+        val out = ArrayList<UiTreeDumpPolicy.Node>()
+        val decor = activityDecorView() ?: return out
+        val loc = IntArray(2)
+
+        fun walk(view: android.view.View, depth: Int) {
+            if (view.visibility != android.view.View.VISIBLE) return
+            view.getLocationOnScreen(loc)
+            val left = loc[0]
+            val top = loc[1]
+            val right = left + view.width
+            val bottom = top + view.height
+            val text = (view as? android.widget.TextView)?.text?.toString().orEmpty()
+            out.add(
+                UiTreeDumpPolicy.Node(
+                    depth = depth,
+                    left = left,
+                    top = top,
+                    right = right,
+                    bottom = bottom,
+                    className = view.javaClass.name,
+                    text = text,
+                    contentDescription = view.contentDescription?.toString().orEmpty(),
+                    clickable = view.isClickable,
+                    visible = view.isShown && view.width > 0 && view.height > 0,
+                ),
+            )
+            if (view is android.view.ViewGroup) {
+                for (i in 0 until view.childCount) walk(view.getChildAt(i), depth + 1)
+            }
+        }
+
+        walk(decor, 0)
+        return out
+    }
+
+    /**
+     * Корневое View текущей активности.
+     *
+     * Через `ActivityLifecycleMonitorRegistry` — это единственный способ получить
+     * decor из теста без ссылки на Activity в поле: тур живёт на ActivityScenario,
+     * и прямой доступ потребовал бы тащить его в каждый метод съёмки.
+     */
+    private fun activityDecorView(): android.view.View? = runCatching {
+        val registry = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+        val resumed = registry.getActivitiesInStage(
+            androidx.test.runner.lifecycle.Stage.RESUMED,
+        ).firstOrNull()
+        resumed?.window?.decorView
+    }.getOrNull()
 
     /**
      * Ждёт, пока на экране появится видимый текст [text].
@@ -313,8 +382,6 @@ class ScreenTourScreenshots {
         const val SETTLE_MS = 700L
         const val IDLE_TIMEOUT_MS = 5_000L
 
-        /** Сколько секунд ждать `uiautomator dump` прежде чем считать дамп неудачным. */
-        const val DUMP_TIMEOUT_S = 15
 
         /**
          * Порядок и подписи — контракт навигации [AppDestination] и
