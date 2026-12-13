@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
@@ -20,18 +21,28 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
+import ru.mars.network.api.MarsApi
+import ru.mars.network.credential.AndroidKeyStoreCredentialStore
+import ru.mars.network.repository.VagReportRepository
 import ru.mars.vag.VagCore
 import ru.mars.vag.model.ControlModule
 import ru.mars.vag.model.DtcRecord
+import ru.mars.vag.model.MeasuringBlock
 import ru.mars.vag.model.ScanProgress
 import ru.mars.vag.model.VagPlatform
 import ru.mars.vag.model.VagPlatforms
 import ru.mars.vag.model.moduleNameForAddress
 import ru.mars.vag.protocol.Kwp1281Constants
 import ru.mars.vag.protocol.ParseResult
+import ru.mars.vag.service.MeasuringFormat
+import ru.mars.vag.service.MeasuringService
 import ru.mars.vag.usb.KLineState
 import ru.mars.vag.usb.UsbState
 
@@ -59,6 +70,9 @@ class VagActivity : ComponentActivity() {
 
         /** Предел длины идентификации блока в карточке: длинные строки не рвут ширину. */
         private const val IDENTIFICATION_MAX_CHARS = 120
+
+        /** Пауза между циклами живого опроса датчиков. */
+        private const val MEASURE_REFRESH_MS = 700L
     }
 
     /** Состояние экрана целиком, а не набор флагов вразнобой. */
@@ -89,6 +103,12 @@ class VagActivity : ComponentActivity() {
         val error: String?,
     )
 
+    /** Отчёт, готовый к отправке: текст для экрана + payload для сервера. */
+    private data class PendingReport(
+        val kind: String,
+        val payload: ru.mars.network.repository.VagReportPayload,
+    )
+
     /** Всё изменяемое состояние экрана, кроме [UsbState] (он живёт в :core-vag). */
     private data class VagUiState(
         val busy: Boolean = false,
@@ -100,6 +120,16 @@ class VagActivity : ComponentActivity() {
         val readings: List<ModuleFaults> = emptyList(),
         val readingLabel: String = "",
         val readingError: String? = null,
+        /** Выбранный для детального чтения блок (тап по карточке). */
+        val selectedModule: ControlModule? = null,
+        /** Показания датчиков: блок → результаты групп. */
+        val groupResults: List<MeasuringService.GroupReadResult> = emptyList(),
+        /** Идёт ли сейчас опрос датчиков (live-режим). */
+        val measuring: Boolean = false,
+        val measuringError: String? = null,
+        /** Что показать в строке состояния отправки отчёта на сервер. */
+        val sendStatus: String? = null,
+        val sending: Boolean = false,
     )
 
     /** Что делает главная кнопка прямо сейчас. */
@@ -126,6 +156,17 @@ class VagActivity : ComponentActivity() {
     private lateinit var faultButton: Button
     private lateinit var faultsHost: LinearLayout
     private lateinit var techLine: TextView
+    private lateinit var measureButton: Button
+    private lateinit var measureHost: LinearLayout
+    private lateinit var sendButton: Button
+    private lateinit var sendStatusView: TextView
+
+    /** Отправка отчётов на сервер Марса. */
+    private val reportRepository = VagReportRepository()
+    private val credentialStore by lazy { AndroidKeyStoreCredentialStore(this) }
+
+    /** Живой опрос датчиков: один job на экран, снимается при выходе. */
+    private var measureJob: Job? = null
 
     /** Действие главной кнопки: одну и ту же кнопку переназначаем, а не пересоздаём. */
     private var primaryAction: () -> Unit = {}
@@ -136,6 +177,7 @@ class VagActivity : ComponentActivity() {
     private var renderedLink: String? = null
     private var renderedModules: String? = null
     private var renderedFaults: String? = null
+    private var renderedMeasuring: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -148,6 +190,10 @@ class VagActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        // Один job опроса датчиков на экран: снимаем его ПЕРВЫМ, иначе он
+        // продолжает держать USB-порт, который тут же освобождает cleanup().
+        measureJob?.cancel()
+        measureJob = null
         // VagCore сам за собой не убирает: закрываем порт и снимаем приёмники,
         // иначе после выхода остаётся занятый USB-endpoint и висящие ресиверы.
         vag.cleanup()
@@ -261,6 +307,39 @@ class VagActivity : ComponentActivity() {
         )
         faultsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(faultsHost, LinearLayout.LayoutParams(-1, -2))
+
+        // e2) Датчики: живой опрос групп измерений выбранного блока.
+        content.addView(
+            sectionLabel("Датчики (измеряемые группы)"),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_LG_DP) },
+        )
+        measureButton = actionButton(primary = false) { toggleMeasuring() }.apply {
+            text = "Опрос датчиков"
+            visibility = View.GONE
+        }
+        content.addView(measureButton, LinearLayout.LayoutParams(-1, -2))
+        measureHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(measureHost, LinearLayout.LayoutParams(-1, -2))
+
+        // e3) Отправка отчёта на сервер: одна кнопка + строка состояния.
+        content.addView(
+            sectionLabel("Отчёт в Марс"),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_LG_DP) },
+        )
+        sendButton = actionButton(primary = false) { sendReport() }.apply {
+            text = "Отправить отчёт"
+            visibility = View.GONE
+        }
+        content.addView(sendButton, LinearLayout.LayoutParams(-1, -2))
+        sendStatusView = TextView(this).apply {
+            textSize = MarsTheme.TEXT_CAPTION_SP
+            setTextColor(MarsTheme.TEXT_MUTED)
+            maxLines = 3
+            ellipsize = TextUtils.TruncateAt.END
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            setPadding(0, dp(MarsTheme.SPACE_SM_DP), 0, 0)
+        }
+        content.addView(sendStatusView, LinearLayout.LayoutParams(-1, -2))
 
         // f) Техническая строка внизу: метод K-line и результат self-test кабеля.
         techLine = TextView(this).apply {
@@ -474,6 +553,317 @@ class VagActivity : ComponentActivity() {
         update { it.copy(readings = it.readings + entry) }
     }
 
+    // =====================================================================
+    // Выбор блока, датчики, отправка отчёта
+    // =====================================================================
+
+    /** Тап по карточке: блок становится текущим для ошибок и датчиков. */
+    private fun selectModule(module: ControlModule) {
+        val already = ui.selectedModule?.address == module.address
+        update {
+            it.copy(
+                selectedModule = if (already) null else module,
+                groupResults = emptyList(),
+                measuringError = null,
+            )
+        }
+    }
+
+    /**
+     * Старт/остановка живого опроса датчиков выбранного блока.
+     *
+     * Опрос идёт ЦИКЛАМИ по общим группам: каждые ~700 мс читается пачка
+     * групп, экран обновляется. Один job на экран — повторное нажатие его
+     * снимает, выход с экрана тоже (см. onDestroy).
+     */
+    private fun toggleMeasuring() {
+        val module = ui.selectedModule
+        if (measureJob?.isActive == true) {
+            stopMeasuring()
+            return
+        }
+        if (module == null) {
+            update { it.copy(measuringError = "Сначала выберите блок тапом по карточке") }
+            return
+        }
+        if (!vag.usbManager.isReady()) {
+            update { it.copy(measuringError = "Адаптер отключён — датчики не прочитать") }
+            return
+        }
+        measureJob = lifecycleScope.launch { runMeasuring(module) }
+    }
+
+    private fun stopMeasuring() {
+        measureJob?.cancel()
+        measureJob = null
+        update { it.copy(measuring = false, measuringError = null) }
+    }
+
+    private suspend fun runMeasuring(module: ControlModule) {
+        update {
+            it.copy(
+                measuring = true,
+                measuringError = null,
+                groupResults = emptyList(),
+            )
+        }
+        try {
+            val connected = withContext(Dispatchers.Default) {
+                vag.kwp1281.initModule(module.address)
+            }
+            if (!connected) {
+                update {
+                    it.copy(
+                        measuring = false,
+                        measuringError = "Блок ${module.name} не ответил на подключение",
+                    )
+                }
+                return
+            }
+            while (currentCoroutineContext().isActive) {
+                val results = withContext(Dispatchers.Default) {
+                    vag.measuringService.readGroups(MeasuringService.COMMON_GROUPS)
+                }
+                update { it.copy(groupResults = results) }
+                delay(MEASURE_REFRESH_MS)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            update {
+                it.copy(
+                    measuring = false,
+                    measuringError = e.message ?: "Сбой опроса датчиков",
+                )
+            }
+        } finally {
+            // Отключаемся от блока, но экран не гасим: если опрос остановлен
+            // пользователем, состояние уже выставлено в stopMeasuring().
+            withContext(Dispatchers.Default) {
+                runCatching { vag.kwp1281.disconnect() }
+            }
+            update { it.copy(measuring = false) }
+        }
+    }
+
+    /**
+     * Отправка отчёта на сервер Марса.
+     *
+     * Отчёт собирается из того, что уже прочитано: скан, ошибки, датчики.
+     * Приоритет — ошибки (если читались), иначе скан, иначе датчики.
+     * Сбой отправки НЕ теряет данные: экран говорит «не отправлено».
+     */
+    private fun sendReport() {
+        if (ui.sending) return
+        lifecycleScope.launch { runSendReport() }
+    }
+
+    private suspend fun runSendReport() {
+        val model = ui
+        val credential = runCatching { credentialStore.read() }.getOrNull()
+        if (credential == null) {
+            update { it.copy(sendStatus = "Нет доступа к серверу: приложение не авторизовано") }
+            return
+        }
+        val payload = buildReportPayload(model)
+        if (payload == null) {
+            update { it.copy(sendStatus = "Пока нечего отправлять: сделайте скан или прочитайте ошибки") }
+            return
+        }
+        update { it.copy(sending = true, sendStatus = "Отправляю отчёт…") }
+        val result = reportRepository.sendReport(
+            baseUrl = MarsApi.BASE_URL,
+            credential = credential,
+            payload = payload,
+        )
+        update {
+            it.copy(
+                sending = false,
+                sendStatus = result.fold(
+                    onSuccess = { id -> "Отчёт принят сервером · id $id" },
+                    onFailure = { e ->
+                        "Отчёт НЕ отправлен: ${e.message ?: "сеть недоступна"}. " +
+                            "Данные остались в приложении."
+                    },
+                ),
+            )
+        }
+    }
+
+    /** Что именно отправить — по фактически имеющимся данным. */
+    private fun buildReportPayload(model: VagUiState): ru.mars.network.repository.VagReportPayload? {
+        val platformName = selectedPlatform.name
+        val carInfo = "VW Golf 4 (1998, 1.8 20V AGN)"
+        val method = vag.usbManager.getKLineMethod()
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+        val device = "${Build.MANUFACTURER} ${Build.MODEL}"
+        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+            .format(java.util.Date())
+
+        val groupBlocks = model.groupResults.mapNotNull {
+            (it as? MeasuringService.GroupReadResult.Ok)?.block
+        }
+
+        return when {
+            model.readings.isNotEmpty() -> VagReportComposer.forFaults(
+                platformName = platformName,
+                carInfo = carInfo,
+                entries = model.readings.map {
+                    VagReportComposer.FaultEntry(it.module, it.dtcs, it.error)
+                },
+                appVersion = version,
+                deviceModel = device,
+                generatedAt = stamp,
+                readError = model.readingError,
+            )
+            model.modules.isNotEmpty() || model.scanFinished -> VagReportComposer.forScan(
+                platformName = platformName,
+                carInfo = carInfo,
+                modules = model.modules,
+                klineMethod = method,
+                scanError = model.scanError,
+                appVersion = version,
+                deviceModel = device,
+                generatedAt = stamp,
+            )
+            groupBlocks.isNotEmpty() -> VagReportComposer.forGroup(
+                platformName = platformName,
+                carInfo = carInfo,
+                block = groupBlocks.first(),
+                appVersion = version,
+                deviceModel = device,
+                generatedAt = stamp,
+            )
+            else -> null
+        }
+    }
+
+    /** Отрисовка показаний датчиков: группа → строки значений. */
+    private fun renderMeasuring() {
+        val model = ui
+        val selected = model.selectedModule
+        measureButton.visibility = if (selected == null) View.GONE else View.VISIBLE
+        measureButton.text = when {
+            model.measuring -> "Остановить опрос"
+            else -> "Опрос датчиков"
+        }
+        measureButton.isEnabled = !model.busy
+
+        val signature = buildString {
+            append(selected?.address).append('|').append(model.measuring).append('|')
+            append(model.measuringError).append('|')
+            model.groupResults.forEach { result ->
+                when (result) {
+                    is MeasuringService.GroupReadResult.Ok ->
+                        append(result.block.groupNumber).append(':')
+                            .append(MeasuringFormat.lines(result.block).joinToString(",")).append(';')
+                    is MeasuringService.GroupReadResult.Failed ->
+                        append(result.group).append("!:").append(result.reason).append(';')
+                }
+            }
+        }
+        if (signature == renderedMeasuring) return
+        renderedMeasuring = signature
+
+        measureHost.removeAllViews()
+        val error = model.measuringError
+        if (error != null) {
+            measureHost.addView(
+                mutedLine(error),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) },
+            )
+        }
+        if (model.groupResults.isEmpty()) {
+            if (selected != null && error == null) {
+                measureHost.addView(
+                    mutedLine(
+                        if (model.measuring) "Читаю группы…"
+                        else "Выберите «Опрос датчиков», чтобы видеть показания в реальном времени"
+                    ),
+                    LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_SM_DP) },
+                )
+            }
+            return
+        }
+        model.groupResults.forEachIndexed { index, result ->
+            val card = when (result) {
+                is MeasuringService.GroupReadResult.Ok -> groupCard(result.block)
+                is MeasuringService.GroupReadResult.Failed -> errorCard(
+                    "Группа ${result.group}",
+                    result.reason,
+                )
+            }
+            measureHost.addView(
+                card,
+                LinearLayout.LayoutParams(-1, -2).apply {
+                    if (index > 0) topMargin = dp(MarsTheme.SPACE_SM_DP)
+                },
+            )
+        }
+    }
+
+    /** Карточка группы: номер и строки значений. */
+    private fun groupCard(block: MeasuringBlock): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = MarsTheme.card(
+                this@VagActivity,
+                MarsTheme.SURFACE_CARD,
+                MarsTheme.RADIUS_CARD_DP,
+            )
+            setPadding(
+                dp(MarsTheme.SPACE_MD_DP),
+                dp(MarsTheme.SPACE_SM_DP),
+                dp(MarsTheme.SPACE_MD_DP),
+                dp(MarsTheme.SPACE_SM_DP),
+            )
+        }
+        box.addView(
+            TextView(this).apply {
+                text = "Группа ${block.groupNumber}"
+                textSize = MarsTheme.TEXT_LABEL_SP
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(MarsTheme.ACCENT_TEXT)
+            },
+            LinearLayout.LayoutParams(-1, -2),
+        )
+        if (block.values.isEmpty()) {
+            box.addView(
+                mutedLine("Блок вернул пустой ответ"),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(MarsTheme.SPACE_XS_DP) },
+            )
+        } else {
+            block.values.forEachIndexed { index, value ->
+                box.addView(
+                    TextView(this).apply {
+                        text = MeasuringFormat.line(value)
+                        textSize = MarsTheme.TEXT_BODY_SP
+                        typeface = Typeface.MONOSPACE
+                        setTextColor(MarsTheme.TEXT_EM)
+                    },
+                    LinearLayout.LayoutParams(-1, -2).apply {
+                        topMargin = dp(if (index == 0) MarsTheme.SPACE_XS_DP else MarsTheme.SPACE_XS_DP / 2)
+                    },
+                )
+            }
+        }
+        return box
+    }
+
+    private fun renderSendBlock() {
+        val model = ui
+        val hasSomething = model.readings.isNotEmpty() || model.modules.isNotEmpty() ||
+            model.scanFinished || model.groupResults.isNotEmpty()
+        sendButton.visibility = if (hasSomething) View.VISIBLE else View.GONE
+        sendButton.isEnabled = !model.sending
+        sendButton.text = if (model.sending) "Отправляю…" else "Отправить отчёт"
+        sendStatusView.text = model.sendStatus.orEmpty()
+        sendStatusView.setTextColor(
+            if (model.sendStatus?.contains("НЕ отправлен") == true) MarsTheme.STATUS_WARNING
+            else MarsTheme.TEXT_MUTED
+        )
+    }
+
     /**
      * Идентификация блока: сначала блок, который ЭБУ прислал САМ сразу после
      * handshake (часть модулей KWP1281 выталкивает ID не дожидаясь CONNECT),
@@ -515,6 +905,8 @@ class VagActivity : ComponentActivity() {
         renderProgress()
         renderModules(state)
         renderFaults()
+        renderMeasuring()
+        renderSendBlock()
         renderTechLine()
     }
 
@@ -888,10 +1280,12 @@ class VagActivity : ComponentActivity() {
     private fun moduleCard(module: ControlModule): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            val selected = ui.selectedModule?.address == module.address
             background = MarsTheme.card(
                 this@VagActivity,
-                MarsTheme.SURFACE_CARD,
+                if (selected) MarsTheme.ACCENT_BG else MarsTheme.SURFACE_CARD,
                 MarsTheme.RADIUS_CARD_DP,
+                if (selected) MarsTheme.ACCENT_BORDER else MarsTheme.BORDER,
             )
             setPadding(
                 dp(MarsTheme.SPACE_LG_DP),
@@ -899,6 +1293,11 @@ class VagActivity : ComponentActivity() {
                 dp(MarsTheme.SPACE_LG_DP),
                 dp(MarsTheme.SPACE_MD_DP),
             )
+            // Тап по карточке выбирает блок: с ним работают ошибки и датчики.
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Выбрать блок ${module.name}"
+            setOnClickListener { selectModule(module) }
         }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

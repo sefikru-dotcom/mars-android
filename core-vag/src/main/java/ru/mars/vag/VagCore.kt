@@ -8,6 +8,7 @@ import ru.mars.vag.service.DiagnosticLogger
 import ru.mars.vag.service.DtcDatabase
 import ru.mars.vag.service.DtcService
 import ru.mars.vag.service.FaultCodeLookup
+import ru.mars.vag.service.MeasuringService
 import ru.mars.vag.service.ReportService
 import ru.mars.vag.usb.UsbManager
 
@@ -48,6 +49,9 @@ class VagCore(private val context: Context) {
 
     /** Чтение/стирание ошибок (зависит от kwp1281 и dtcDatabase). */
     val dtcService: DtcService by lazy { DtcService(kwp1281, dtcDatabase) }
+
+    /** Группы измерений (датчики) — аналог «Измеряемых групп» Васи. */
+    val measuringService: MeasuringService by lazy { MeasuringService(kwp1281) }
 
     /** Локальный двуязычный справочник кодов из assets/vag_fault_code_lookup.json. */
     val faultCodeLookup: FaultCodeLookup by lazy { FaultCodeLookup(appContext) }
