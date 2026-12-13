@@ -144,6 +144,12 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     internal lateinit var streamQuality: StreamQualitySettings
     /** Persisted playback settings (скорость, ручная кривая EQ, таймер сна); pure logic in [MusicPlaybackPolicy]. */
     internal lateinit var playback: MusicPlaybackSettings
+    /**
+     * Persisted ПОВЕДЕНИЕ плеера (пропуск тишины, пауза на наушниках, реакция на звонок,
+     * усиление громкости); pure logic in [MusicExtraPolicy]. Отдельно от [audioFx]:
+     * это не обработка звука, а поведение.
+     */
+    internal lateinit var musicExtra: MusicExtraSettings
     /** Единственная шестерёнка шапки: настройки звука и качества потока (волна 39). */
     internal lateinit var settingsBtn: ImageButton
     /** In-flight radio fetch; guards against double taps (same debounce as [lyricsJob]). */
@@ -209,10 +215,15 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
         playback = MusicPlaybackSettings(
             PrefsMusicPlaybackStorage(getSharedPreferences("mars-music-playback", MODE_PRIVATE))
         )
+        musicExtra = MusicExtraSettings(
+            PrefsMusicExtraStorage(getSharedPreferences("mars-music-extra", MODE_PRIVATE))
+        )
         // The process-scoped player re-applies the saved preset to every fresh audio session.
         MarsMusicPlayer.setAudioFx(audioFx.state)
         MarsMusicPlayer.setStreamQuality(streamQuality.value)
         MarsMusicPlayer.setPlaybackState(playback.state)
+        // Поведение плеера (наушники/звонок/тишина/усиление) — в тот же процессный плеер.
+        MarsMusicPlayer.setMusicExtra(musicExtra.state)
         setContentView(buildView())
         // Экран — лишь наблюдатель процессной сессии: кадры сервера, список устройств
         // и пульт живут в [MusicSession], здесь только перерисовка. Подписка
@@ -560,7 +571,7 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     /** Обе настройки живут на одной шестерёнке (волна 39); плюс настройки воспроизведения (волна 40). */
     internal fun isSettingsReady(): Boolean =
         ::settingsBtn.isInitialized && ::audioFx.isInitialized && ::streamQuality.isInitialized &&
-            ::playback.isInitialized
+            ::playback.isInitialized && ::musicExtra.isInitialized
 
     companion object {
         private const val BASE_URL = "https://marscore.ru/music"

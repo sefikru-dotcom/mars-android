@@ -3,8 +3,10 @@ package ru.mars.mobile
 import android.app.Dialog
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 
 /**
@@ -29,12 +31,163 @@ internal fun MusicActivity.onMusicSettingsClicked() {
     }
 }
 
-/** Перерисовка всего тела диалога на месте: секции «Звук», «Воспроизведение», «Поток». */
+/** Перерисовка всего тела диалога на месте: секции «Плеер», «Звук», «Воспроизведение», «Поток». */
 private fun MusicActivity.renderSettingsBody(body: LinearLayout) {
     body.removeAllViews()
+    renderPlayerBody(body)
     renderSoundBody(body)
     renderPlaybackBody(body)
     renderQualityBody(body)
+}
+
+/**
+ * Секция «Плеер»: поведение, которое человек слышит каждый день и которого раньше
+ * в приложении не было вовсе. Это не обработка звука — поэтому отдельно от «Звука».
+ *
+ * Тумблеры пишут через [MusicExtraSettings] и сразу применяются к живому плееру
+ * ([MarsMusicPlayer.setMusicExtra]) — здесь только разметка и перерисовка.
+ */
+private fun MusicActivity.renderPlayerBody(body: LinearLayout) {
+    val state = musicExtra.state
+    body.addView(MarsDialog.caption(this, "Плеер"))
+
+    body.addView(
+        switchRow(
+            label = "Пропуск тишины",
+            hint = "Пропускать беззвучные участки в треке",
+            checked = state.skipSilence,
+        ) { enabled ->
+            musicExtra.setSkipSilence(enabled)
+            applyMusicExtra()
+        },
+    )
+
+    body.addView(
+        switchRow(
+            label = "Пауза при отключении наушников",
+            hint = if (state.pauseOnHeadsetsUnplugged) {
+                "Музыка остановится, когда выдернут провод"
+            } else {
+                "Музыка продолжит играть вслух — в общественном месте это слышно вокруг"
+            },
+            checked = state.pauseOnHeadsetsUnplugged,
+        ) { enabled ->
+            musicExtra.setPauseOnHeadsetsUnplugged(enabled)
+            applyMusicExtra()
+        },
+    )
+
+    body.addView(
+        switchRow(
+            label = "Приглушать при звонке",
+            hint = if (state.pauseOnAudioFocusLoss) {
+                if (state.duckInsteadOfPause) "Громкость упадёт, трек не остановится"
+                else "Трек встанет на паузу до конца звонка"
+            } else {
+                "Музыка не реагирует на звонки и навигатор"
+            },
+            checked = state.pauseOnAudioFocusLoss,
+        ) { enabled ->
+            musicExtra.setPauseOnAudioFocusLoss(enabled)
+            applyMusicExtra()
+            renderSettingsBody(body)
+        },
+    )
+
+    // Режим реакции: два разных поведения, а не «ещё один тумблер». Показываем только
+    // когда реакция включена — иначе человек настраивал бы то, что не работает.
+    if (state.pauseOnAudioFocusLoss) {
+        val duckRow = switchRow(
+            label = "Не останавливать, а тише",
+            hint = "Удобно для подкастов и навигации: трек продолжается",
+            checked = state.duckInsteadOfPause,
+        ) { enabled ->
+            musicExtra.setDuckInsteadOfPause(enabled)
+            applyMusicExtra()
+            renderSettingsBody(body)
+        }
+        body.addView(duckRow)
+    }
+
+    body.addView(
+        switchRow(
+            label = "Усиление громкости",
+            hint = "Тихие треки и записи с телефона звучат громче",
+            checked = state.loudnessGainEnabled,
+        ) { enabled ->
+            musicExtra.setLoudnessEnabled(enabled)
+            applyMusicExtra()
+            renderSettingsBody(body)
+        },
+    )
+
+    if (state.loudnessGainEnabled) {
+        body.addView(sliderRow(
+            label = "Усиление · ${MusicExtraPolicy.gainLabel(state.loudnessGainMb)}",
+            progress = state.loudnessGainMb,
+            max = MusicExtraPolicy.MAX_GAIN_MB,
+            enabled = true,
+            onChange = { value ->
+                musicExtra.setLoudnessGain(value)
+                applyMusicExtra()
+            },
+            caption = { MusicExtraPolicy.gainLabel(it) },
+        ).also { row ->
+            (row.layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = dp(14)
+        })
+    }
+}
+
+/**
+ * Применяет снимок поведения к живому плееру и обновляет шестерёнку.
+ * Один вызов на все тумблеры секции: иначе легко забыть одно поле.
+ */
+private fun MusicActivity.applyMusicExtra() {
+    MarsMusicPlayer.setMusicExtra(musicExtra.state)
+    updateSettingsIcon()
+}
+
+/**
+ * Строка «подпись + пояснение + переключатель». Платформенный Switch берётся ради
+ * привычного вида, но зона нажатия расширяется до 48 dp ([MarsTheme.expandTouchTarget]):
+ * сам переключатель — цель 27 dp, и попасть в него пальцем тяжело.
+ */
+private fun MusicActivity.switchRow(
+    label: String,
+    hint: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+): LinearLayout {
+    val row = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, dp(4), 0, dp(4))
+    }
+    val top = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    val labelView = TextView(this).apply {
+        text = label
+        textSize = MarsTheme.TEXT_BODY_SP
+        setTextColor(MarsTheme.TEXT_STRONG)
+    }
+    top.addView(labelView, LinearLayout.LayoutParams(0, -2, 1f))
+    val toggle = Switch(this).apply {
+        isChecked = checked
+        setOnCheckedChangeListener { _, value -> onToggle(value) }
+    }
+    top.addView(toggle, LinearLayout.LayoutParams(-2, dp(MarsTheme.TOUCH_TARGET_DP)))
+    row.addView(top, LinearLayout.LayoutParams(-1, -2))
+    val hintView = TextView(this).apply {
+        text = hint
+        textSize = MarsTheme.TEXT_CAPTION_SP
+        setTextColor(MarsTheme.TEXT_MUTED)
+        setPadding(0, dp(2), 0, dp(6))
+    }
+    row.addView(hintView, LinearLayout.LayoutParams(-1, -2))
+    // Тап по всей строке переключает: сам Switch — цель 27 dp.
+    row.setOnClickListener { toggle.isChecked = !toggle.isChecked }
+    return row
 }
 
 /** Краткий бейдж в шапке диалога: что сейчас нестандартно. */
@@ -44,6 +197,11 @@ private fun MusicActivity.musicSettingsBadge(): String {
     if (playback.state.speed != 1.0f) parts.add("скорость ${formatSpeed(playback.state.speed)}")
     MarsMusicPlayer.sleepDeadlineMs?.let { parts.add("таймер сна") }
     if (streamQuality.value.isExplicit) parts.add(streamQuality.value.label)
+    // Отклонения поведения плеера — в том же бейдже: иначе включённый пропуск тишины
+    // или выключенная пауза наушников не видны ни в шапке экрана, ни здесь.
+    MusicExtraPolicy.badge(musicExtra.state)
+        .takeIf { it != "по умолчанию" }
+        ?.let(parts::add)
     return if (parts.isEmpty()) "по умолчанию" else parts.joinToString(" · ")
 }
 
@@ -302,7 +460,10 @@ private fun MusicActivity.updateSettingsIcon() {
         playback.state.speed != 1.0f ||
         playback.state.eqCurveDb != null ||
         MarsMusicPlayer.sleepDeadlineMs != null ||
-        streamQuality.value.isExplicit
+        streamQuality.value.isExplicit ||
+        // Поведение плеера тоже считается: выключенная пауза наушников — отклонение,
+        // которое обязано быть видно на шестерёнке, иначе его не найти.
+        MusicExtraPolicy.badge(musicExtra.state) != "по умолчанию"
     settingsBtn.imageTintList = ColorStateList.valueOf(
         if (touched) MarsTheme.ACCENT else MarsTheme.TEXT_MUTED
     )

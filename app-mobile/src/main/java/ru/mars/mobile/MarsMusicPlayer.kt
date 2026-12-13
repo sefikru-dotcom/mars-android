@@ -1,11 +1,19 @@
 package ru.mars.mobile
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.media.AudioAttributes as SystemAudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -72,6 +80,21 @@ object MarsMusicPlayer {
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
+
+    /**
+     * Усиление громкости ([LoudnessEnhancer]) — тоже эффект аудиосессии, поэтому
+     * живёт рядом с эквалайзером и освобождается вместе с ним.
+     */
+    private var loudness: LoudnessEnhancer? = null
+
+    /** Менеджер аудиофокуса: без него звонок не приглушает музыку. */
+    private var audioManager: AudioManager? = null
+
+    /** Активный запрос фокуса (нужен для abandon и для пересоздания при смене поведения). */
+    private var focusRequest: AudioFocusRequest? = null
+
+    /** true, если мы сейчас приглушены чужой потерей фокуса (а не пользователем). */
+    private var duckedByFocus = false
 
     /** Pure queue logic (order, shuffle, repeat, growth); the UI mirrors and toggles it. */
     val queueManager = MusicQueueManager()
@@ -145,12 +168,129 @@ object MarsMusicPlayer {
         private set
 
     /**
+     * Настройки ПОВЕДЕНИЯ плеера (волна 41): пропуск тишины, пауза на отключение
+     * наушников, реакция на аудиофокус, усиление громкости. Отдельно от
+     * [audioFxState], потому что это не обработка звука, а поведение плеера.
+     *
+     * Сеттер объявлен явно ([setMusicExtra]): он не только сохраняет снимок, но и
+     * применяет его к живому движку, поэтому `var` без private set здесь не годится.
+     */
+    @Volatile
+    var musicExtra: MusicExtraState = MusicExtraState()
+        internal set
+
+    /**
      * Binds the application context ExoPlayer needs to build. Idempotent; first attach wins.
      * Called from `MarsApplication.onCreate` — the process-wide entry point every playback
      * path (music screen, chat mini player, notification service) starts after.
      */
     fun attachContext(context: Context) {
-        if (appContext == null) appContext = context.applicationContext
+        if (appContext == null) {
+            appContext = context.applicationContext
+            audioManager = context.applicationContext
+                .getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            registerNoisyReceiver(context.applicationContext)
+        }
+    }
+
+    /**
+     * Пауза при вынимании наушников. Регистрируется ОДИН раз на процесс, а не на экран:
+     * Activity умирает — пауза обязана остаться. Без этого приёма музыка играет вслух
+     * в общественном месте сразу после того, как выдернули провод.
+     */
+    private var noisyReceiver: BroadcastReceiver? = null
+
+    private fun registerNoisyReceiver(context: Context) {
+        if (noisyReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                if (intent?.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
+                if (!musicExtra.pauseOnHeadsetsUnplugged) return
+                pause()
+            }
+        }
+        noisyReceiver = receiver
+        runCatching {
+            context.registerReceiver(receiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        }
+    }
+
+    /**
+     * Запрашивает аудиофокус согласно [MusicExtraState]. `handleAudioFocus=false` в
+     * ExoPlayer остаётся: фокусом управляем мы, чтобы поведение было «пауза», «приглушение»
+     * или «игнор» — одним решением из [MusicExtraPolicy], а не встроенной логикой движка.
+     */
+    @Synchronized
+    private fun requestAudioFocusIfPlaying() {
+        val manager = audioManager ?: return
+        if (MusicExtraPolicy.focusBehavior(musicExtra) == AudioFocusBehavior.IGNORE) {
+            abandonAudioFocus()
+            return
+        }
+        if (!isPlaying) return
+        runCatching {
+            @Suppress("DEPRECATION")
+            val attrs = SystemAudioAttributes.Builder()
+                .setUsage(SystemAudioAttributes.USAGE_MEDIA)
+                .setContentType(SystemAudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            val listener = AudioManager.OnAudioFocusChangeListener { change ->
+                onFocusChange(change)
+            }
+            val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attrs)
+                .setWillPauseWhenDucked(false)
+                .setOnAudioFocusChangeListener(listener, mainHandler)
+                .build()
+            focusRequest?.let { runCatching { manager.abandonAudioFocusRequest(it) } }
+            focusRequest = request
+            manager.requestAudioFocus(request)
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        val manager = audioManager ?: return
+        focusRequest?.let { runCatching { manager.abandonAudioFocusRequest(it) } }
+        focusRequest = null
+        if (duckedByFocus) {
+            duckedByFocus = false
+            engine?.let { player -> runCatching { player.volume = userVolume } }
+        }
+    }
+
+    /**
+     * Реакция на чужой звук. Решение принимает чистая политика: пауза, приглушение
+     * либо игнор. Приглушение НЕ меняет [isPlaying] и не трогает очереди — это
+     * временное состояние громкости, а не остановка.
+     */
+    @Synchronized
+    private fun onFocusChange(change: Int) {
+        val player = engine
+        val behavior = MusicExtraPolicy.focusBehavior(musicExtra)
+        if (behavior == AudioFocusBehavior.IGNORE) return
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                if (behavior == AudioFocusBehavior.PAUSE) pause()
+                focusRequest = null
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                if (behavior == AudioFocusBehavior.PAUSE) pause()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                if (behavior == AudioFocusBehavior.DUCK && player != null) {
+                    duckedByFocus = true
+                    runCatching { player.volume = MusicExtraPolicy.DUCK_VOLUME * userVolume }
+                } else if (behavior == AudioFocusBehavior.PAUSE) {
+                    pause()
+                }
+            }
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                if (duckedByFocus) {
+                    duckedByFocus = false
+                    if (player != null) runCatching { player.volume = userVolume }
+                }
+            }
+        }
     }
 
     /**
@@ -287,6 +427,9 @@ object MarsMusicPlayer {
             // Queue order/shuffle/repeat lives in MusicQueueManager (one item at a time),
             // so the engine's own playlist logic must stay out of it.
             player.repeatMode = Player.REPEAT_MODE_OFF
+            // Пропуск тишины — свойство движка, а движок новый: применяем сохранённую
+            // настройку, иначе она терялась бы после первого перехода между треками.
+            runCatching { player.setSkipSilenceEnabled(musicExtra.skipSilence) }
             // Network stream: keep the CPU awake while rendering (permission-gated).
             applyWakeMode(player)
             player.addListener(engineListener)
@@ -398,6 +541,45 @@ object MarsMusicPlayer {
         playbackState = MusicPlaybackPolicy.sanitizePlaybackState(state)
         applyPlaybackSpeed(playbackState.speed)
         applyAudioFx(playbackState.eqCurveDb, audioFxState.preset, audioFxState.bassBoost.toShort())
+    }
+
+    /**
+     * Обновляет настройки ПОВЕДЕНИЯ плеера (сохраняются UI-слоем в [MusicExtraSettings])
+     * и применяет их к живому состоянию: пропуск тишины, усиление громкости и режим
+     * аудиофокуса. Проводка регистрации приёмника наушников идёт отдельно в
+     * [attachContext] — она не зависит от снимка.
+     */
+    @Synchronized
+    fun setMusicExtra(state: MusicExtraState) {
+        musicExtra = MusicExtraPolicy.sanitize(state)
+        applySkipSilence(musicExtra.skipSilence)
+        applyLoudness()
+        // Режим фокуса мог измениться (пауза/приглушение/игнор): перезапрашиваем,
+        // иначе старый запрос продолжит действовать по прежнему поведению.
+        requestAudioFocusIfPlaying()
+    }
+
+    /**
+     * Пропуск тишины — свойство движка ExoPlayer, а движок пересоздаётся на каждом
+     * треке. Поэтому метод зовётся и при смене настройки, и при сборке свежего
+     * движка в [startCurrentTrack]: иначе настройка терялась бы после первого перехода.
+     */
+    @Synchronized
+    fun applySkipSilence(enabled: Boolean) {
+        engine?.let { player -> runCatching { player.setSkipSilenceEnabled(enabled) } }
+    }
+
+    /** Уровень усиления громкости как эффект текущей сессии; 0 или выкл — выключаем. */
+    @Synchronized
+    private fun applyLoudness() {
+        val effect = loudness ?: return
+        runCatching {
+            val wanted = musicExtra.loudnessGainEnabled && musicExtra.loudnessGainMb > 0
+            if (effect.enabled != wanted && effect.setEnabled(wanted) != AudioEffect.SUCCESS) {
+                return@runCatching
+            }
+            if (wanted) effect.setTargetGain(musicExtra.loudnessGainMb)
+        }
     }
 
     /**
@@ -519,7 +701,11 @@ object MarsMusicPlayer {
         equalizer = runCatching { Equalizer(0, sessionId) }.getOrNull()
         bassBoost = runCatching { BassBoost(0, sessionId) }.getOrNull()
         virtualizer = runCatching { Virtualizer(0, sessionId) }.getOrNull()
+        // Усиление громкости — эффект той же сессии: создаём здесь, иначе настройка
+        // молча не работала бы на новом треке.
+        loudness = runCatching { LoudnessEnhancer(sessionId) }.getOrNull()
         applyAudioFx(playbackState.eqCurveDb, audioFxState.preset, audioFxState.bassBoost.toShort())
+        applyLoudness()
     }
 
     /** Releases session effects alongside the engine they are bound to. */
@@ -527,9 +713,11 @@ object MarsMusicPlayer {
         equalizer?.let { effect -> runCatching { effect.release() } }
         bassBoost?.let { effect -> runCatching { effect.release() } }
         virtualizer?.let { effect -> runCatching { effect.release() } }
+        loudness?.let { effect -> runCatching { effect.release() } }
         equalizer = null
         bassBoost = null
         virtualizer = null
+        loudness = null
     }
 
     @Synchronized fun togglePlay() { if (isPlaying) pause() else play() }
@@ -553,6 +741,8 @@ object MarsMusicPlayer {
             player.playWhenReady = true // renders now, or the moment buffering finishes
             startFadeIn(player)
             isPlaying = true
+            // Фокус берётся при реальном старте звука: без него звонок не приглушит музыку.
+            requestAudioFocusIfPlaying()
             notifyState()
         }
     }
@@ -565,6 +755,9 @@ object MarsMusicPlayer {
             // фейд-аут перед паузой, чтобы не было щелчка на границе (волна 40).
             startFadeOut(player)
             isPlaying = false
+            // Пауза отпускает фокус: иначе после остановки мы продолжаем числиться
+            // владельцем звука и глушим чужие плееры.
+            abandonAudioFocus()
             notifyState()
         }
     }
@@ -690,6 +883,7 @@ object MarsMusicPlayer {
         cancelPendingRetry()
         releaseEngine()
         releaseAudioFx()
+        abandonAudioFocus()
         setPlaying(false)
         lastKnownPositionMs = 0
         duration = 0

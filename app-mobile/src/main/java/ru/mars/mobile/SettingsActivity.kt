@@ -68,9 +68,22 @@ class SettingsActivity : ComponentActivity() {
     private val healthRepository by lazy {
         ServerHealthRepository(client = HttpClients.rest)
     }
-    private lateinit var cacheSizeText: TextView
-    private lateinit var pingStatusText: TextView
-    private lateinit var pingStatusDot: View
+    internal lateinit var cacheSizeText: TextView
+    internal lateinit var pingStatusText: TextView
+    internal lateinit var pingStatusDot: View
+
+    /**
+     * Контейнеры перерисовываемых секций (волна 41). Секции меняют подсказку и
+     * подсветку вместе со значением, поэтому перерисовываются целиком на месте —
+     * без пересборки всего экрана и без потери позиции прокрутки.
+     */
+    private var chatSectionContainer: LinearLayout? = null
+    private var voiceRateContainer: LinearLayout? = null
+
+    /** Доступ для секций-расширений ([SettingsExtraSections]): контейнеры перерисовки. */
+    internal fun chatSectionSlot(): LinearLayout? = chatSectionContainer
+
+    internal fun voiceRateSlot(): LinearLayout? = voiceRateContainer
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -195,11 +208,24 @@ class SettingsActivity : ComponentActivity() {
         }
         content.addView(serverCard)
 
+        // SECTION: Чат и контекст (волна 41)
+        // Состав: показ хода модели и автосжатие контекста. Оба значения уже
+        // действуют в чате, но менять их можно было только из шапки диалога;
+        // здесь они на виду.
+        content.addView(buildExtraSectionHeader(this, SettingsExtraPolicy.CHAT_SECTION))
+        chatSectionContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        chatSectionContainer?.let { slot ->
+            slot.addView(buildChatSection(), LinearLayout.LayoutParams(-1, -2))
+            content.addView(slot, LinearLayout.LayoutParams(-1, -2))
+        }
+
         // SECTION: Голос
         // Перебивание голосом (L3) раньше только читалось из prefs — writer'а не было вовсе.
         // Ключ и дефолт берутся из [VoiceBargeInSetting], а не дублируются здесь: иначе экран
         // и голосовой цикл разошлись бы по разным ключам/дефолтам.
-        content.addView(buildSectionHeader(getString(R.string.settings_voice_section)))
+        content.addView(buildExtraSectionHeader(this, SettingsExtraPolicy.VOICE_SECTION))
         val bargeInSetting = VoiceBargeInSetting.of(
             getSharedPreferences(VOICE_OUTPUT_PREFS, Context.MODE_PRIVATE),
         )
@@ -232,8 +258,18 @@ class SettingsActivity : ComponentActivity() {
         }
         content.addView(voiceCard)
 
+        // Темп речи — отдельной карточкой внутри «Голоса»: он меняется чаще, чем
+        // перебивание, и должен быть виден без входа в голосовой режим.
+        voiceRateContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        voiceRateContainer?.let { slot ->
+            slot.addView(buildVoiceRateSection(), LinearLayout.LayoutParams(-1, -2))
+            content.addView(slot, LinearLayout.LayoutParams(-1, -2))
+        }
+
         // SECTION: Кэш и память устройства
-        content.addView(buildSectionHeader("ДАННЫЕ И КЭШ"))
+        content.addView(buildSectionHeader(SettingsExtraPolicy.DATA_SECTION))
         val cacheCard = buildCard().apply {
             val cacheRow = LinearLayout(this@SettingsActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -316,7 +352,7 @@ class SettingsActivity : ComponentActivity() {
         setPadding(0, dp(MarsTheme.SPACE_LG_DP), 0, dp(MarsTheme.SPACE_XS_DP))
     }
 
-    private fun buildCard(): LinearLayout = LinearLayout(this).apply {
+    internal fun buildCard(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = MarsTheme.card(this@SettingsActivity, MarsTheme.SURFACE,
             radiusDp = MarsTheme.RADIUS_CARD_DP, strokeColor = MarsTheme.BORDER)
@@ -404,7 +440,7 @@ class SettingsActivity : ComponentActivity() {
      * `Switch` не требует AppCompat-темы; `textOn`/`textOff` задаются явно (пустыми), а
      * `showText = false` убирает подписи на дорожке — NPE-путь недостижим.
      */
-    private fun buildToggleRow(
+    internal fun buildToggleRow(
         label: String,
         hint: String,
         checked: Boolean,
