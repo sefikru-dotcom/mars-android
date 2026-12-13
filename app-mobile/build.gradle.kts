@@ -160,6 +160,9 @@ dependencies {
     implementation("androidx.media:media:1.6.0")
     implementation(project(":core-network"))
     implementation(project(":core-ui"))
+    // VAG-диагностика (KWP1281 через USB-serial): отдельный раздел «Ещё»,
+    // модуль уже собран из argo-unified без DI — см. core-vag/README.md.
+    implementation(project(":core-vag"))
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     // Media3/ExoPlayer вместо android.media.MediaPlayer (app-tv/TvMusicPlayer паттерн):
     // MediaPlayer на части устройств уводит AAC-стрим в compressed-offload ветку

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- USB Host нужен для кабеля VAG KKL (FTDI/CH340/CP210x/PL2303).
+         required="false": приложение не должно отсеиваться в Play Store на
+         устройствах без USB-хоста. -->
+    <uses-feature
+        android:name="android.hardware.usb.host"
+        android:required="false" />
+
+    <!-- USB permission запрашивается в рантайме через UsbManager.requestPermission;
+         объявлять android.permission.USB_PERMISSION в манифесте не нужно (это
+         системное разрешение, выдаётся по диалогу), но <uses-feature> выше
+         обязателен, иначе менеджер не отдаст список устройств. -->
+
+</manifest>

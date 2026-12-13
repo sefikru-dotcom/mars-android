@@ -17,7 +17,11 @@ class AppSectionsPolicyTest {
         assertEquals(AppDestination.entries, AppSectionsPolicy.sections)
         assertEquals(AppDestination.CHAT, AppSectionsPolicy.sections.first())
         assertEquals(AppDestination.SETTINGS, AppSectionsPolicy.sections.last())
-        assertEquals(12, AppSectionsPolicy.sections.size)
+        assertEquals(
+            "состав бара: все разделы (13) — включая «Диагностику» из группы «Работа»",
+            13,
+            AppSectionsPolicy.sections.size,
+        )
     }
 
     @Test
