@@ -8,16 +8,17 @@ import org.junit.Test
 class AppDestinationTest {
 
     @Test
-    fun `exactly twelve app-level sections`() {
-        // 11 серверных разделов + «Локально» (прямой провайдер, без сервера Марса).
-        assertEquals(12, AppDestination.entries.size)
+    fun `exactly thirteen app-level sections`() {
+        // 11 серверных разделов + «Локально» (прямой провайдер, без сервера Марса)
+        // + «Диагностика» (VAG KWP1281 по USB-serial).
+        assertEquals(13, AppDestination.entries.size)
     }
 
     @Test
     fun `order is stable and matches product contract`() {
         val expected = listOf(
             "chat", "local", "tasks", "kanban", "scheduler", "projects",
-            "music", "memory", "skills", "analytics", "spaces", "settings"
+            "music", "memory", "skills", "analytics", "vag", "spaces", "settings"
         )
         assertEquals(expected, AppDestination.entries.map { it.key })
     }
@@ -91,6 +92,7 @@ class AppDestinationTest {
             AppDestination.SKILLS to NavTarget.SKILLS,
             AppDestination.KANBAN to NavTarget.KANBAN,
             AppDestination.ANALYTICS to NavTarget.INSIGHTS,
+            AppDestination.VAG to NavTarget.VAG,
             AppDestination.SPACES to NavTarget.SPACES,
             AppDestination.LOCAL to NavTarget.LOCAL,
             AppDestination.SETTINGS to NavTarget.SETTINGS,

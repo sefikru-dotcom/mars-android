@@ -31,6 +31,7 @@ object AppSectionsPolicy {
         AppDestination.MEMORY -> "ic_nav_memory"
         AppDestination.SKILLS -> "ic_nav_skills"
         AppDestination.ANALYTICS -> "ic_nav_insights"
+        AppDestination.VAG -> "ic_nav_vag"
         AppDestination.SPACES -> "ic_nav_spaces"
         // Локальный чат: диалог идёт к провайдеру напрямую, без сервера Марса.
         AppDestination.LOCAL -> "ic_nav_local"

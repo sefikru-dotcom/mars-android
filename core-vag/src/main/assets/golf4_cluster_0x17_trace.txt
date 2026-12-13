@@ -1,0 +1,23 @@
+# Argo VAG-Diag — сохранённый офлайн-трейс (v3.16.0).
+# Реальное железо: Golf 4 / Bora, FT232R USB UART (KKL), приборная панель 0x17,
+# зажигание ON. Строки журнала взяты дословно из KKL_REAL_DEVICE_LOG_v312.txt
+# (сессии 2026-08-09 … 2026-08-11). Формат = DiagnosticLogger; парсер =
+# HandshakeTraceLoader.parseCaptures. Строки с '#' игнорируются.
+# Три реальных варианта захвата: 10B (шум 00×4 + sync + ранний ответ ECU),
+# 3B (только sync+ключи), 6B (sync+ключи повторены ECU дословно).
+[2026-08-09 17:04:54.088] [KLINE] METHOD | DTR
+[2026-08-09 17:04:56.922] [KLINE] NO_RESP | 0x17 @ 10400 baud — no data within 600ms
+[2026-08-09 17:04:59.747] [KLINE] NO_RESP | 0x17 @ 10400 baud — no data within 600ms
+[2026-08-09 17:05:02.552] [KLINE] NO_RESP | 0x17 @ 10400 baud — no data within 600ms
+[2026-08-09 17:05:04.970] [KLINE] RAW | 10B @ 10400: 00 00 00 00 55 01 8A 55 01 8A
+[2026-08-09 17:05:04.974] [KLINE] SYNC | 0x17 — 0x55 found, key1=0x01 key2=0x8A, total 10B
+[2026-08-09 17:05:05.086] [SCAN] NO_ID | 0x17 — present but ID read failed
+[2026-08-09 17:05:05.088] [SCAN] FOUND | 0x17 Приборная панель id=?
+[2026-08-10 09:54:03.599] [KLINE] METHOD | BREAK
+[2026-08-10 09:54:06.017] [KLINE] RAW | 3B @ 10400: 55 01 8A
+[2026-08-10 09:54:06.019] [KLINE] SYNC | 0x17 — 0x55 found, key1=0x01 key2=0x8A, total 3B
+[2026-08-10 09:54:06.030] [KLINE] OK | 0x17 @ 10400 baud (method BREAK)
+[2026-08-11 08:43:02.197] [KLINE] METHOD | BREAK
+[2026-08-11 08:43:04.656] [KLINE] RAW | 6B @ 10400: 55 01 8A 55 01 8A
+[2026-08-11 08:43:04.659] [KLINE] SYNC | 0x17 — 0x55 found, key1=0x01 key2=0x8A, total 6B
+[2026-08-11 08:43:05.284] [KLINE] OK | 0x17 @ 10400 baud (method BREAK)

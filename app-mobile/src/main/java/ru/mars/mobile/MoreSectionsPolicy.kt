@@ -24,6 +24,9 @@ object MoreSectionsPolicy {
         AppDestination.TASKS,
         AppDestination.KANBAN,
         AppDestination.SCHEDULER,
+        // Диагностика — рабочая группа: стоит внутри неё, иначе плоский порядок
+        // списка расходится с порядком групп (контракт groups() = flatMap).
+        AppDestination.VAG,
         AppDestination.MEMORY,
         AppDestination.SKILLS,
         AppDestination.ANALYTICS,
@@ -38,6 +41,8 @@ object MoreSectionsPolicy {
         AppDestination.KANBAN, AppDestination.SCHEDULER -> MoreGroup.WORK
         AppDestination.MEMORY, AppDestination.SKILLS,
         AppDestination.ANALYTICS -> MoreGroup.KNOWLEDGE
+        // Автодиагностика — инструмент под рукой, а не «знание» и не настройка.
+        AppDestination.VAG -> MoreGroup.WORK
         AppDestination.SPACES, AppDestination.LOCAL,
         AppDestination.SETTINGS -> MoreGroup.SYSTEM
         // Вкладки бара разделов «Ещё» не имеют — группы для них нет.
@@ -70,6 +75,7 @@ object MoreSectionsPolicy {
         AppDestination.MEMORY -> "Долговременная память и факты"
         AppDestination.SKILLS -> "Процедуры и наработанные приёмы"
         AppDestination.ANALYTICS -> "Мониторинг сервисов и ресурсов"
+        AppDestination.VAG -> "Считывание ошибок по K-Line"
         AppDestination.SPACES -> "Рабочие контексты и профили"
         AppDestination.LOCAL -> "Чат напрямую к провайдеру"
         AppDestination.SETTINGS -> "Вход, звук, оформление, выход"

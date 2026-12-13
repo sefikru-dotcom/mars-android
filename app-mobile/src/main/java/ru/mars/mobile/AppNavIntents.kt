@@ -56,6 +56,8 @@ object AppNavIntents {
         AppDestination.SKILLS -> Intent(context, SkillsActivity::class.java)
         AppDestination.KANBAN -> KanbanActivity.newIntent(context)
         AppDestination.ANALYTICS -> InsightsActivity.newIntent(context)
+        // Автодиагностика: свой экран с USB-адаптером, сервер Марса не нужен.
+        AppDestination.VAG -> VagActivity.newIntent(context)
         // Каталог пространств и выбор рабочего контекста для следующих сообщений.
         AppDestination.SPACES -> Intent(context, SpacesActivity::class.java)
         // Локальный чат: свой список диалогов, сервер Марса для него не нужен вовсе.

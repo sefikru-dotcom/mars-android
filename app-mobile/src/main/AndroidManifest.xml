@@ -109,6 +109,12 @@
         <activity android:name=".ProjectsDetailActivity" />
         <activity android:name=".MemoryActivity" />
         <activity android:name=".SkillsActivity" />
+        <!-- Автомобильная диагностика (KWP1281, USB-serial адаптер). Раздел «Ещё»;
+             exported=false — снаружи открывать нечего, вход только из меню. -->
+        <activity
+            android:name=".VagActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
         <activity android:name=".TodosActivity" />
         <activity android:name=".CronActivity" />
         <activity android:name=".SettingsActivity" />

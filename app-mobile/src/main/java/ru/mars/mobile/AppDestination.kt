@@ -21,6 +21,7 @@ enum class NavTarget {
     INSIGHTS,
     SPACES,
     LOCAL,
+    VAG,
     SETTINGS,
 }
 
@@ -55,6 +56,10 @@ enum class AppDestination(val key: String, val title: String) {
     MEMORY("memory", "Память"),
     SKILLS("skills", "Скиллы"),
     ANALYTICS("analytics", "Аналитика"),
+    // Автомобильная диагностика (KWP1281 через USB-serial): не повседневный
+    // экран, поэтому живёт в «Ещё», а не в баре. Раздел отдельный, а не блок
+    // внутри другого экрана: у него своя Activity и своё железо (USB-адаптер).
+    VAG("vag", "Диагностика"),
     SPACES("spaces", "Пространства"),
     SETTINGS("settings", "Настройки");
 
@@ -75,6 +80,7 @@ enum class AppDestination(val key: String, val title: String) {
         ANALYTICS -> NavTarget.INSIGHTS
         SPACES -> NavTarget.SPACES
         LOCAL -> NavTarget.LOCAL
+        VAG -> NavTarget.VAG
         SETTINGS -> NavTarget.SETTINGS
     }
 

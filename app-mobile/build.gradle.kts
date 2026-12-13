@@ -43,8 +43,8 @@ android {
         applicationId = "ru.mars.mobile"
         minSdk = 28
         targetSdk = 34
-        versionCode = 68
-        versionName = "1.14.3-splash-brand"
+        versionCode = 69
+        versionName = "1.14.4-vag-diagnostic"
         // Локали: свои строки живут ТОЛЬКО в values/ (ru) — каталогов values-en/
         // и других локалей в модуле нет, поэтому весь UI-текст и так русский.
         // Библиотеки (appcompat, firebase, core) тянут ~84 локали: без среза в APK
@@ -160,6 +160,9 @@ dependencies {
     implementation("androidx.media:media:1.6.0")
     implementation(project(":core-network"))
     implementation(project(":core-ui"))
+    // VAG-диагностика (KWP1281 через USB-serial): отдельный раздел «Ещё»,
+    // модуль уже собран из argo-unified без DI — см. core-vag/README.md.
+    implementation(project(":core-vag"))
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     // Media3/ExoPlayer вместо android.media.MediaPlayer (app-tv/TvMusicPlayer паттерн):
     // MediaPlayer на части устройств уводит AAC-стрим в compressed-offload ветку
