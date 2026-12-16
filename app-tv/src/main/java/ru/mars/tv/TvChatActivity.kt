@@ -512,7 +512,7 @@ class TvChatActivity : AppCompatActivity() {
     }
 
     companion object {
-        internal const val BASE_URL = "https://marscore.ru"
+        internal val BASE_URL: String get() = ru.mars.network.api.MarsApi.BASE_URL
         internal const val STOPPING = "Останавливаю…"
         internal const val LOADING_SESSIONS = "Загружаю список…"
         internal const val OPENING_SESSION = "Открываю диалог…"

@@ -23,6 +23,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import ru.mars.network.api.MarsApi
 import ru.mars.network.credential.AndroidKeyStoreCredentialStore
 import ru.mars.network.repository.PairingRepository
 import ru.mars.network.repository.PushTapRouting
@@ -246,7 +247,7 @@ class MainActivity : ComponentActivity() {
     private fun dp(value: Int) = MarsTheme.dp(this, value)
 
     companion object {
-        private const val BASE_URL = "https://marscore.ru"
+        private val BASE_URL: String get() = MarsApi.BASE_URL
         private const val ROOT_ID = 2001
         /** Intent extra (String): notice to show in the status line, e.g. after a forced re-auth. */
         const val EXTRA_AUTH_NOTICE = "auth_notice"

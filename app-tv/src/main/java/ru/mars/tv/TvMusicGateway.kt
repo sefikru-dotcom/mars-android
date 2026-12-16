@@ -139,7 +139,7 @@ class RepositoryTvMusicGateway(
 
     companion object {
         /** Mars Music HTTP base path (mobile MusicActivity parity: BASE_URL + /music). */
-        const val MUSIC_BASE_URL = "https://marscore.ru/music"
+        val MUSIC_BASE_URL: String get() = ru.mars.network.api.MarsApi.BASE_URL + "/music"
 
         /** Convenience factory for the TV music screen: real repository over the production base. */
         fun create(): RepositoryTvMusicGateway = RepositoryTvMusicGateway(MusicRepository(MUSIC_BASE_URL))

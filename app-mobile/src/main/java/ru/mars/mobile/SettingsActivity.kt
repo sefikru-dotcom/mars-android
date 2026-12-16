@@ -32,6 +32,8 @@ import ru.mars.network.api.MarsApi
 import ru.mars.network.credential.AndroidKeyStoreCredentialStore
 import ru.mars.network.http.HttpClients
 import ru.mars.network.repository.ServerHealthRepository
+import ru.mars.network.server.ServerRoute
+import ru.mars.network.server.ServerTarget
 import java.io.File
 
 /**
@@ -198,6 +200,25 @@ class SettingsActivity : ComponentActivity() {
             }
             addView(recheckBtn, LinearLayout.LayoutParams(-1, dp(MarsTheme.TOUCH_TARGET_DP)).apply {
                 setMargins(dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_SM_DP), dp(MarsTheme.SPACE_MD_DP), dp(MarsTheme.SPACE_MD_DP))
+            })
+
+            // Маршрут до сервера: напрямую либо через белый узел при ограничениях
+            // мобильного интернета. Переключение — выбор владельца, автоопределения нет.
+            addView(buildToggleRow(
+                label = "Через белый узел",
+                hint = if (ServerTarget.route() == ServerRoute.VIA_NODE) {
+                    "Включено: связь идёт через ${ServerTarget.origin()}"
+                } else {
+                    "Выключено: прямой адрес ${ServerTarget.origin()}"
+                },
+                checked = ServerTarget.route() == ServerRoute.VIA_NODE,
+            ) { checked ->
+                val route = if (checked) ServerRoute.VIA_NODE else ServerRoute.DIRECT
+                ServerTarget.select(route, SharedPreferencesServerRouteStore.of(this@SettingsActivity))
+                // Адрес уже захвачен репозиториями открытых экранов, поэтому маршрут
+                // применяется только после перезапуска — иначе часть запросов ушла бы
+                // на старый адрес, а часть на новый.
+                restartForRouteChange()
             })
 
             // Профили сервера — единственный вход в read-only экран профилей
@@ -590,6 +611,23 @@ class SettingsActivity : ComponentActivity() {
                 updateCacheSize()
             }
         }
+    }
+
+    /**
+     * Применяет смену маршрута перезапуском процесса.
+     *
+     * Почему не «на лету»: адрес захватывается репозиториями при создании (у каждого
+     * экрана свой экземпляр), поэтому после переключения часть запросов ушла бы на
+     * старый адрес, а часть — на новый. Перезапуск снимает вопрос целиком и заодно
+     * гарантирует, что сохранённый выбор прочитан в [MarsApplication].
+     */
+    private fun restartForRouteChange() {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        startActivity(intent)
+        finishAffinity()
+        Runtime.getRuntime().exit(0)
     }
 
     private fun checkConnection() {

@@ -21,6 +21,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import ru.mars.network.api.MarsApi
 import ru.mars.network.cache.ProjectsOfflineCache
 import ru.mars.network.cache.SharedPreferencesKeyValueStore
 import java.net.HttpURLConnection
@@ -483,7 +484,7 @@ class ProjectsActivity : ComponentActivity() {
     private fun clock() = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
 
     companion object {
-        private const val METRICS_URL = "https://marscore.ru/dashboard/api/metrics"
+        private val METRICS_URL: String get() = MarsApi.BASE_URL + "/dashboard/api/metrics"
         /** Приватный prefs-файл офлайн-кэша метрик и проектов (входит в logout-cleanup). */
         private const val PROJECTS_OFFLINE_PREFS = "mars_projects_offline"
         /** Состояние каталога: запрос, фильтр, закреплённые проекты. */

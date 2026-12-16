@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
 import ru.mars.mobile.asr.WakeWordDetector
+import ru.mars.network.api.MarsApi
 import ru.mars.network.cache.SessionOfflineCache
 import ru.mars.network.credential.AndroidKeyStoreCredentialStore
 import ru.mars.network.model.ChatAttachment
@@ -947,7 +948,8 @@ class ChatActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
     }
 
     companion object {
-        const val BASE_URL = "https://marscore.ru"
+        /** Адрес сервера — из единого источника маршрута, а не литерал: сменил маршрут в настройках, сменился и адрес. */
+        val BASE_URL: String get() = MarsApi.BASE_URL
 
         /**
          * Extra уровня диалога: id открываемого диалога (AppNavIntents.openSessionIntent

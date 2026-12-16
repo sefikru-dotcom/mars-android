@@ -95,6 +95,6 @@ class PairingActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val BASE_URL = "https://marscore.ru"
+        private val BASE_URL: String get() = ru.mars.network.api.MarsApi.BASE_URL
     }
 }

@@ -26,6 +26,7 @@ import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Job
 import ru.mars.mobile.service.MarsMusicService
+import ru.mars.network.api.MarsApi
 import ru.mars.network.cache.MusicOfflineCache
 import ru.mars.network.cache.SharedPreferencesKeyValueStore
 import ru.mars.network.model.HistoryEntry
@@ -574,7 +575,8 @@ class MusicActivity : ComponentActivity(), MarsMusicPlayer.MarsMusicListener {
             ::playback.isInitialized && ::musicExtra.isInitialized
 
     companion object {
-        private const val BASE_URL = "https://marscore.ru/music"
+        /** База музыки — из единого источника маршрута (напрямую либо через белый узел). */
+        private val BASE_URL: String get() = MarsApi.BASE_URL + "/music"
         /** Request code for the Android 13+ POST_NOTIFICATIONS runtime prompt. */
         private const val REQUEST_NOTIFICATIONS = 0x4D54
         /** Progress ticker period while the screen is visible (thumb + time label). */

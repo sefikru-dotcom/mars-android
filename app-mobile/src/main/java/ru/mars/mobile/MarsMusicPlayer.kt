@@ -26,6 +26,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import ru.mars.network.api.MarsApi
 import ru.mars.network.model.MusicTrack
 
 /**
@@ -60,7 +61,7 @@ object MarsMusicPlayer {
         fun onProgress(currentMs: Int, totalMs: Int)
     }
 
-    private const val BASE_URL = "https://marscore.ru/music"
+    private val BASE_URL: String get() = MarsApi.BASE_URL + "/music"
 
     /**
      * The Media3 engine (built per track — see [startCurrentTrack]). `null` while idle;

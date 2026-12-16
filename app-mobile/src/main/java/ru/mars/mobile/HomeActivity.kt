@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONObject
+import ru.mars.network.api.MarsApi
 import ru.mars.network.cache.ProjectsOfflineCache
 import ru.mars.network.cache.SharedPreferencesKeyValueStore
 import ru.mars.network.credential.AndroidKeyStoreCredentialStore
@@ -375,7 +376,7 @@ class HomeActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val METRICS_URL = "https://marscore.ru/dashboard/api/metrics"
+        private val METRICS_URL: String get() = MarsApi.BASE_URL + "/dashboard/api/metrics"
         private const val PROJECTS_PREFS = "mars_projects_offline"
 
         /** Воздух между последним блоком и FAB (кнопка живёт поверх контента). */

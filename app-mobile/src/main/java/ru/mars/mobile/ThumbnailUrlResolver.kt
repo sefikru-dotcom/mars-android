@@ -18,7 +18,8 @@ package ru.mars.mobile
  */
 object ThumbnailUrlResolver {
 
-    const val DEFAULT_ORIGIN: String = "https://marscore.ru"
+    /** Корень сайта по умолчанию — из единого источника маршрута до сервера. */
+    val DEFAULT_ORIGIN: String get() = ru.mars.network.server.ServerTarget.origin()
 
     private val ALLOWED_SCHEME = Regex("^https?://", RegexOption.IGNORE_CASE)
     private val ANY_SCHEME = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:")

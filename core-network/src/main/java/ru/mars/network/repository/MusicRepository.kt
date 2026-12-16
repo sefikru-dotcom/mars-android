@@ -110,7 +110,7 @@ sealed interface AlbumResult {
 
 /** Mars Music's HTTP search/charts and Mars Connect WebSocket client. */
 class MusicRepository(
-    private val baseUrl: String = "https://marscore.ru/music",
+    private val baseUrl: String = ru.mars.network.server.ServerTarget.musicBase(),
     private val client: OkHttpClient = HttpClients.rest,
     /** Mars Connect device id sent in REGISTER frames; also the echo-suppression key. */
     val deviceId: String = "android-client",
@@ -1686,8 +1686,10 @@ class MusicRepository(
         /**
          * Корень сайта музыки: от него резолвятся относительные thumbnail
          * (`/music/api/thumb?…`), которые уже содержат префикс `/music`.
+         * Читается из единого источника маршрута, чтобы обложки не грузились с
+         * заблокированного адреса при работе через белый узел.
          */
-        private const val SITE_ORIGIN = "https://marscore.ru"
+        private val SITE_ORIGIN: String get() = ru.mars.network.server.ServerTarget.origin()
 
         /** Любая схема URL (`data:`, `file:`, `javascript:`…) — такие обложки отбрасываются. */
         private val ANY_SCHEME = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:")

@@ -2,6 +2,7 @@ package ru.mars.mobile
 
 import android.app.Application
 import ru.mars.mobile.offline.OfflineStores
+import ru.mars.network.server.ServerTarget
 
 /**
  * Application-класс процесса (в манифесте: android:name=".MarsApplication").
@@ -27,6 +28,10 @@ class MarsApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Маршрут до сервера (напрямую либо через белый узел) восстанавливаем ПЕРВЫМ:
+        // адрес читают все репозитории при создании, и до этой строки они видели бы
+        // маршрут по умолчанию, независимо от выбора владельца в настройках.
+        ServerTarget.attach(SharedPreferencesServerRouteStore.of(this))
         // ExoPlayer (Media3) не собирается без Context: процессный плеер получает
         // application-контекст здесь — раньше любого экрана/сервиса, который может
         // запустить воспроизведение (MusicActivity, ChatActivity, MarsMusicService).

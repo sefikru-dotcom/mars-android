@@ -14,8 +14,15 @@ import ru.mars.network.model.PairingStatusResponse
 
 interface MarsApi {
     companion object {
-        /** Default backend base URL shared by all Mars clients. */
-        const val BASE_URL: String = "https://marscore.ru"
+        /**
+         * Адрес бэкенда, общий для всех клиентов Марса.
+         *
+         * Не константа: маршрут выбирает владелец в настройках (напрямую либо через
+         * белый узел при ограничениях мобильного интернета), и значение читается из
+         * единого источника [ru.mars.network.server.ServerTarget] на момент вызова.
+         * `const val` здесь запрещён — иначе смена маршрута не подхватится.
+         */
+        val BASE_URL: String get() = ru.mars.network.server.ServerTarget.origin()
     }
 
     @POST("api/v1/auth/device-pairings")
