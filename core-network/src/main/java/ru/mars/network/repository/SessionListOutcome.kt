@@ -26,5 +26,8 @@ sealed interface SessionListOutcome {
      * отличить «данных нет» от «данных не получили»: репозиторий не бросает
      * исключение на сбое сети по контракту.
      */
-    data object Failed : SessionListOutcome
+    /**
+     * HTTP-код ответа (401 = токен не принят, надо переавторизоваться). null — транспортный сбой.
+     */
+    data class Failed(val httpCode: Int? = null) : SessionListOutcome
 }

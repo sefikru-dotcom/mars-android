@@ -20,7 +20,10 @@ class SharedPreferencesServerRouteStore(private val prefs: SharedPreferences) : 
     override fun load(): ServerRoute = ServerRoutePolicy.parse(prefs.getString(KEY_ROUTE, null))
 
     override fun save(route: ServerRoute) {
-        prefs.edit().putString(KEY_ROUTE, ServerRoutePolicy.serialize(route)).apply()
+        // Синхронно (commit, не apply): экран настроек сразу после выбора маршрута
+        // перезапускает процесс, и асинхронная запись не успевала лечь на диск —
+        // после перезапуска снова открывался прямой маршрут.
+        prefs.edit().putString(KEY_ROUTE, ServerRoutePolicy.serialize(route)).commit()
     }
 
     companion object {

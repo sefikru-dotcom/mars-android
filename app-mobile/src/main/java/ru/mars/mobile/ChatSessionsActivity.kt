@@ -436,7 +436,7 @@ class ChatSessionsActivity : ComponentActivity() {
                 // возвращался из кэша при каждом пустом ответе и не исчезал никогда.
                 sessionsLoadState = HomeChatPolicy.LoadState.LOADING
                 val outcome = SessionRepository().loadSessions(ChatActivity.BASE_URL, c)
-                sessionsLoadState = if (outcome == SessionListOutcome.Failed) {
+                sessionsLoadState = if (outcome is SessionListOutcome.Failed) {
                     HomeChatPolicy.LoadState.FAILED
                 } else {
                     HomeChatPolicy.LoadState.LOADED
@@ -444,7 +444,7 @@ class ChatSessionsActivity : ComponentActivity() {
                 sessions = withContext(Dispatchers.IO) { offlineCache.reconcile(outcome) }
                 // Возраст снимка показывается только когда список взят из кэша,
                 // то есть при сбое загрузки. Свежий ответ возраст сбрасывает.
-                offlineSnapshotAt = if (outcome == SessionListOutcome.Failed && sessions.isNotEmpty()) {
+                offlineSnapshotAt = if (outcome is SessionListOutcome.Failed && sessions.isNotEmpty()) {
                     withContext(Dispatchers.IO) { offlineCache.loadSessions()?.savedAtEpochMillis }
                 } else {
                     null

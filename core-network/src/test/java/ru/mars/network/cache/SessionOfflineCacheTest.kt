@@ -297,7 +297,7 @@ class SessionOfflineCacheTest {
         val cache = newCache()
         cache.saveSessions(listOf(session("cached")))
 
-        assertEquals(listOf("cached"), cache.reconcile(SessionListOutcome.Failed).map { it.id })
+        assertEquals(listOf("cached"), cache.reconcile(SessionListOutcome.Failed()).map { it.id })
     }
 
     @Test
@@ -315,13 +315,13 @@ class SessionOfflineCacheTest {
         cache.saveSessions(listOf(session("deleted")))
         cache.reconcile(SessionListOutcome.Loaded(emptyList()))
 
-        assertEquals(emptyList<SessionItem>(), cache.reconcile(SessionListOutcome.Failed))
+        assertEquals(emptyList<SessionItem>(), cache.reconcile(SessionListOutcome.Failed()))
     }
 
     @Test
     fun `reconcile without cache and without fresh returns empty`() {
         assertEquals(emptyList<SessionItem>(), newCache().reconcile(SessionListOutcome.Loaded(emptyList())))
-        assertEquals(emptyList<SessionItem>(), newCache().reconcile(SessionListOutcome.Failed))
+        assertEquals(emptyList<SessionItem>(), newCache().reconcile(SessionListOutcome.Failed()))
     }
 
     @Test
@@ -330,7 +330,7 @@ class SessionOfflineCacheTest {
         val cache = newCache(store)
         store.map["sessions"] = "битые данные"
 
-        assertEquals(emptyList<SessionItem>(), cache.reconcile(SessionListOutcome.Failed))
+        assertEquals(emptyList<SessionItem>(), cache.reconcile(SessionListOutcome.Failed()))
     }
 
     // --- удаление и очистка -------------------------------------------------------------------

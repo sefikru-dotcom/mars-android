@@ -198,7 +198,7 @@ class SessionRepository(private val client: OkHttpClient = HttpClients.rest) : S
             // Контракт getSessions исторический: сбой сети даёт пустой список, а не
             // исключение (на этом стоят экраны, разбирающие пустоту как «нет данных»).
             // Различить исходы можно только через [loadSessions].
-            SessionListOutcome.Failed -> emptyList()
+            is SessionListOutcome.Failed -> emptyList()
         }
 
     /**
@@ -224,16 +224,16 @@ class SessionRepository(private val client: OkHttpClient = HttpClients.rest) : S
             client.newCall(
                 Request.Builder().url(url).header("Authorization", bearer(credential)).get().build(),
             ).execute().use { response ->
-                if (!response.isSuccessful) return@withContext SessionListOutcome.Failed
-                response.body?.string() ?: return@withContext SessionListOutcome.Failed
+                if (!response.isSuccessful) return@withContext SessionListOutcome.Failed(response.code)
+                response.body?.string() ?: return@withContext SessionListOutcome.Failed(response.code)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            return@withContext SessionListOutcome.Failed
+            return@withContext SessionListOutcome.Failed()
         }
-        val root = parseMap(body) ?: return@withContext SessionListOutcome.Failed
-        val items = (root["sessions"] ?: root["items"]) as? List<*> ?: return@withContext SessionListOutcome.Failed
+        val root = parseMap(body) ?: return@withContext SessionListOutcome.Failed()
+        val items = (root["sessions"] ?: root["items"]) as? List<*> ?: return@withContext SessionListOutcome.Failed()
         SessionListOutcome.Loaded(items.mapNotNull { (it as? Map<*, *>)?.let(::sessionItem) })
     }
 

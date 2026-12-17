@@ -86,7 +86,7 @@ class SessionOfflineCache(
             saveSessions(outcome.sessions)
             outcome.sessions
         }
-        SessionListOutcome.Failed -> loadSessions()?.sessions ?: emptyList()
+        is SessionListOutcome.Failed -> loadSessions()?.sessions ?: emptyList()
     }
 
     /**

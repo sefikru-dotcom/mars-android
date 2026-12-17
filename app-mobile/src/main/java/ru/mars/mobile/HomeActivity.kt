@@ -249,6 +249,13 @@ class HomeActivity : ComponentActivity() {
                 runCatching { SessionRepository().loadSessions(ChatActivity.BASE_URL, c) }
             }
             val loaded = outcome.getOrNull()
+            // HTTP 401 — это не «нет связи», а «токен не принят сервером». Без этого
+            // различения хаб с мёртвым credential навсегда писал «Нет связи» и не
+            // показывал пути к входу: пользователь оставался заперт в нерабочем экране.
+            if (loaded is SessionListOutcome.Failed && loaded.httpCode == 401) {
+                requestReauthentication("Токен не принят сервером. Войдите снова.")
+                return@launch
+            }
             sessionsLoadState = if (loaded is SessionListOutcome.Loaded) {
                 HomeChatPolicy.LoadState.LOADED
             } else {
@@ -257,6 +264,23 @@ class HomeActivity : ComponentActivity() {
             sessions = (loaded as? SessionListOutcome.Loaded)?.sessions.orEmpty()
             rerender()
         }
+    }
+
+    /**
+     * Мёртвый credential: очищает локальные данные и уводит на экран входа с пояснением.
+     *
+     * Тот же порядок, что у [ChatActivity] при отказе сервера: сначала чистка черновиков
+     * и кэшей (новая авторизация не должна видеть прежних), затем очистка хранилища
+     * credential и переход в [MainActivity] с уведомлением.
+     */
+    private fun requestReauthentication(notice: String) {
+        AuthExitStores.cleanup(this).run()
+        runCatching { store.clear() }
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_AUTH_NOTICE, notice)
+        )
+        finish()
     }
 
     private fun loadMetrics() {
