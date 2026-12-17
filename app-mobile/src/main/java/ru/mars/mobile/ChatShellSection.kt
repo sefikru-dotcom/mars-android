@@ -92,9 +92,9 @@ import ru.mars.network.repository.readBoundedUploadPayload
  * поверх общей вуали экрана.
  */
 internal fun ChatActivity.buildView(): View {
-    // Вуаль экрана живёт ЗДЕСЬ и только здесь: под ней окно с обсидианом
-    // (@color/mars_background) и живая сцена шейдера. Контент чата прозрачный
-    // (ChatScreenScaffold), поэтому сцена видна на всём экране.
+    // Вуаль экрана живёт ЗДЕСЬ и только здесь: под ней оконный кадр
+    // (@drawable/mars_window_bg). Контент чата прозрачный (ChatScreenScaffold),
+    // поэтому кадр виден на всём экране.
     //
     // Почему это важно: раньше ту же вуаль ставил ещё и корень каркаса чата
     // (ChatScreenScaffold), то есть она накладывалась дважды. 0x6B два раза —

@@ -10,24 +10,24 @@ gen-visual-assets.py — воспроизводимый генератор ра�
 
 Что генерируется (обе цели — app-mobile и app-tv):
 
+  res/drawable-nodpi/mars_bg.webp         обои окна И фон заставки (один файл, WebP q80)
   res/drawable-nodpi/mars_planet.webp     планета для шапки, прозрачный фон (WebP q90)
   res/drawable-nodpi/mars_splash_planet.webp  планета заставки, прозрачный фон (WebP q90)
   res/mipmap-<d>/ic_launcher.png          квадратная legacy-иконка
   res/mipmap-<d>/ic_launcher_round.png    круглая legacy-иконка
   res/mipmap-<d>/ic_launcher_foreground.png  foreground adaptive-иконки (108dp)
-  res/mipmap-<d>/ic_launcher_monochrome.png  белый силуэт планеты (themed icons)
-  res/drawable-<d>/ic_mars.png            белый силуэт планеты для шторки/виджетов
   (только app-tv) res/drawable-xhdpi/tv_banner_render.png  TV-баннер 320x180
 
-Растровый фон окна (mars_bg.webp) больше не генерируется: окно залито
-@color/mars_background, а живую 3D-сцену под ним рисует шейдер
-(MarsSpaceBackgroundView); силуэты для monochrome/ic_mars строятся из
-альфа-канала того же рендера, а не рисуются вручную.
-
-Планета заставки — нативный кроп рендера: 436px при источнике 512px.
+Заставка (splash) использует ТОТ ЖЕ фон, что и окно, — один файл на два
+layer-list: `mars_window_bg.xml` приглушает обои слоем alpha 0.40, а
+`splash_window_bg.xml` рисует их на полной яркости. Раньше это были две
+байт-в-байт копии источника (md5 совпадал), то есть APK вёз один кадр дважды;
+разница яркости живёт в атрибутах слоя, а не в отдельном файле. Планета
+заставки — нативный кроп рендера: 436px при источнике 512px.
 Потолок разрешения задаёт сам источник: апскейл выше нативного кропа
 (favicon-512.png — это 512px, лимб 358px) не добавил бы деталей, только
-размыл лимб, поэтому 1080px из него не рисуется.
+размыл лимб, поэтому 1080px из него не рисуется. Пропорции фона сохраняются
+1:1, поверх ничего не дорисовывается — неоновый ореол накладывает код.
 
 Геометрия источника не зашита числами: лимб планеты (край диска) ищется как
 медиана перепадов яркости по 360-градусным лучам, центр — сдвигом с наименьшим
@@ -60,6 +60,7 @@ from PIL import Image, ImageDraw, ImageFont
 # ---------------------------------------------------------------- константы
 
 PLANET_SRC = "favicon-512.png"
+BG_SRC = "mars-bg-mobile.jpg"
 
 # Целевые метрики (dp x плотность). Значения обязательные: их проверяют тесты.
 DENSITIES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
@@ -82,11 +83,19 @@ PLANET_LOGO_PX = 192         # логотип шапки; НЕ 96: MainActivity 
                              # от 96 px — 8 КБ, цена — мыло на экране входа.
 TV_BANNER_PX = (320, 180)
 
-# ── форматы растровых ресурсов ────────────────────────────────────────────────
+# ── форматы растровых ресурсов (волна 20.10: слив веса APK) ───────────────────
 # Все крупные растры уезжают в WebP: платформа декодирует его нативно с API 14,
-# а minSdk здесь 28, поэтому поддержка не обсуждается. PNG остаётся у иконок
-# (mipmap) и монохромных/шторочных силуэтов: их цвет — один белый, и WebP для
-# них не даёт выигрыша, зато требует лишней раскладки по плотностям.
+# а minSdk здесь 28, поэтому поддержка не обсуждается. PNG/JPEG остаются только
+# там, где WebP запрещён форматом: .9.png (NinePatch) не конвертируется вообще —
+# чанк npTc живёт только в PNG, WebP сломает растяжение фона.
+#
+# mars_bg.webp — ЕДИНСТВЕННЫЙ файл обоев: в репозитории лежали две байт-в-байт
+# копии источника (mars_bg.jpg для окна и mars_splash_bg.jpg для заставки,
+# md5 совпадал), то есть APK вёз один и тот же кадр дважды. Оба layer-list
+# (mars_window_bg.xml и splash_window_bg.xml) ссылаются на @drawable/mars_bg;
+# разница «полная яркость vs alpha 0.40» живёт в XML, а не в файле.
+BG_ASSET = "mars_bg.webp"
+BG_WEBP_QUALITY = 80         # 1080x2400: 184 452 B JPEG → ~36.7 КБ WebP, PSNR 46 dB
 # 90, а не 80: планета — мелкий контрастный объект с резким лимбом, на q80 по
 # краю диска проступает «звон». Альфа в lossy-WebP кодируется БЕЗ потерь, поэтому
 # прозрачный ореол заставки от качества не страдает вовсе.
@@ -335,29 +344,6 @@ def russian_text(draw: ImageDraw.ImageDraw, text: str, *, font, x: int, y: int,
         cursor += draw.textlength(ch, font=font) + spacing
 
 
-ICON_SILHOUETTE_LIMB_FRAC = 0.5    # диск ровно вполовину кадра, как у прежнего ic_mars (24/48)
-
-
-def render_silhouette(art: Image.Image, meta: dict, *, canvas: tuple[int, int],
-                      limb_px: float) -> Image.Image:
-    """Белый силуэт планеты для monochrome-слоя и иконки шторки (`ic_mars`).
-
-    Берётся альфа-канал того же рендера (`keyed_planet`): внутри лимба он
-    непрозрачен, снаружи — мягкий ореол. Цвет — один белый; система сама
-    перекрашивает monochrome-слой под тему, а шторка — под акцент уведомления.
-    Никакой ручной отрисовки «кольца»: силуэт — это ровно наша планета.
-    """
-    scale = limb_px / (meta["limb_frac"] * art.size[0])
-    size = (max(1, round(art.size[0] * scale)), max(1, round(art.size[1] * scale)))
-    planet = art.resize(size, Image.LANCZOS)
-    alpha = planet.getchannel("A")
-    out = Image.new("RGBA", canvas, (255, 255, 255, 0))
-    white = Image.new("RGBA", size, (255, 255, 255, 255))
-    white.putalpha(alpha)
-    out.alpha_composite(white, ((canvas[0] - size[0]) // 2, (canvas[1] - size[1]) // 2))
-    return out
-
-
 def render_banner(art: Image.Image, meta: dict) -> Image.Image:
     """TV-баннер 320x180: рендер планеты + подпись «МАРС» (правило Play: без альфы)."""
     w, h = TV_BANNER_PX
@@ -392,6 +378,14 @@ def build_plan(src_dir: Path, root: Path) -> list[dict]:
         "кроп={crop} (лимб {limb_frac:.1%} кадра)".format(**meta)
     )
 
+    bg_src = src_dir / BG_SRC
+    # Источник — JPEG 1080x2400. Декодируем и кодируем в WebP один раз: файл
+    # один на оба layer-list (см. BG_ASSET), альфа в фоне не нужна и не
+    # допускается (RGB), иначе приглушение в mars_window_bg.xml считалось бы
+    # дважды.
+    with Image.open(bg_src) as im:
+        bg_img = im.convert("RGB")
+    bg_data = webp_bytes(bg_img, quality=BG_WEBP_QUALITY)
     logo = render_planet(art, meta, canvas=(PLANET_LOGO_PX, PLANET_LOGO_PX),
                          limb_px=PLANET_LOGO_PX * meta["limb_frac"])
 
@@ -411,6 +405,8 @@ def build_plan(src_dir: Path, root: Path) -> list[dict]:
         # bg_tv_root), поэтому nodpi там пуст: раньше mars_planet лежал и в TV,
         # где shrinkResources срезал его до 0-байтовой заглушки в APK.
         if module.name == "app-mobile":
+            out.append({"module": module.name, "path": nodpi / BG_ASSET,
+                        "data": bg_data, "what": "обои окна и фон заставки"})
             out.append({"module": module.name, "path": nodpi / "mars_planet.webp",
                         "data": webp_bytes(logo, quality=PLANET_LOGO_WEBP_QUALITY),
                         "what": "логотип-рендер"})
@@ -440,25 +436,6 @@ def build_plan(src_dir: Path, root: Path) -> list[dict]:
                             art, meta, canvas=(fg_px, fg_px),
                             limb_px=fg_px * FOREGROUND_LIMB_FRAC)),
                         "what": f"foreground {density}"})
-            # Монохромный слой themed icons: белый силуэт той же планеты из
-            # альфа-канала рендера (без нарисованного «кольца Сатурна», которое
-            # было в старом ic_launcher_monochrome.xml).
-            out.append({"module": module.name,
-                        "path": mip / "ic_launcher_monochrome.png",
-                        "data": png_bytes(render_silhouette(
-                            art, meta, canvas=(fg_px, fg_px),
-                            limb_px=fg_px * FOREGROUND_LIMB_FRAC)),
-                        "what": f"monochrome {density}"})
-            # ic_mars для шторки и виджетов: тот же силуэт, размер 48dp (mobile)
-            # / 96dp (TV — там layout рисует его в 32–56dp, запас 2x).
-            icon_dp = 48 if module.name == "app-mobile" else 96
-            icon_px = round(px * icon_dp / 48)
-            draw = module / "src/main/res" / f"drawable-{density}"
-            out.append({"module": module.name, "path": draw / "ic_mars.png",
-                        "data": png_bytes(render_silhouette(
-                            art, meta, canvas=(icon_px, icon_px),
-                            limb_px=icon_px * ICON_SILHOUETTE_LIMB_FRAC)),
-                        "what": f"ic_mars {density}"})
     tv = root / "app-tv/src/main/res/drawable-xhdpi/tv_banner_render.png"
     out.append({"module": "app-tv", "path": tv,
                 "data": png_bytes(render_banner(art, meta)),
