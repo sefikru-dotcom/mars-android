@@ -2,6 +2,8 @@ package ru.mars.ui
 
 import ru.mars.ui.MarsGradients
 import ru.mars.ui.MarsSpaceShaderPolicy
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Canvas
@@ -23,6 +25,7 @@ import android.view.Choreographer
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.ScrollView
 import androidx.core.widget.NestedScrollView
@@ -79,6 +82,17 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
     private var glView: GLSurfaceView? = null
     private var glResumed = false
     private var fallingBack = false
+
+    /** Всплытие сцены ([playSceneReveal]): вуаль над GL-слоем, аниматор и флаги. */
+    private var revealVeil: View? = null
+    private var revealAnimator: ValueAnimator? = null
+    private var revealStarted = false
+    private var revealDone = false
+
+    /** Страховка: сцена не дала ни кадра — вуаль снимается сама, экран не остаётся закрытым. */
+    private val revealTimeout = Runnable {
+        if (!revealStarted) finishSceneReveal()
+    }
 
     /** Контент, за скроллом которого следит фон (ставится из [wrap]). */
     private var trackedContent: View? = null
@@ -214,6 +228,101 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
         hostPaused = false
         if (!shouldRender()) return
         resumeRendering()
+    }
+
+    // ── Всплытие сцены ──────────────────────────────────────────────────────────────
+
+    /**
+     * Плавно показать сцену: поверх GL-слоя ложится вуаль цвета обсидиана, первый кадр
+     * сцены её гасит (1 → 0), а сам слой слегка наезжает 0.96 → 1.0 вокруг диска планеты.
+     *
+     * Зачем: GL-слой поднимается отложенно (после раскладки), и первый кадр шейдера приходит
+     * через десятки-сотни миллисекунд после attach — без завесы человек видит обсидиан, а
+     * потом готовую сцену рывком. Вуаль обычный `View` над `SurfaceView` (alpha самого
+     * SurfaceView платформа до API 34 игнорирует, а minSdk здесь 28), масштаб — на GL-view
+     * (translate/scale SurfaceView работают с API 24). Кривая и границы — в чистой
+     * [MarsSceneRevealPolicy], здесь только Android-обвязка.
+     *
+     * Идемпотентно: повторный вызов после старта или завершения — no-op. Reduce motion, а
+     * также отключённый слой (тестовый вариант) оставляют сцену как есть, без вуали.
+     * Если сцена не дала ни одного кадра (сбой драйвера), страховочный таймер снимает
+     * вуаль сам — экран не остаётся под завесой навсегда.
+     */
+    fun playSceneReveal() {
+        if (revealStarted || revealDone) return
+        if (revealVeil != null) return
+        if (ReducedMotion.isReducedMotion(animatorScale())) return
+        val veil = View(context).apply {
+            setBackgroundColor(MarsGradients.BG)
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        addView(veil, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        revealVeil = veil
+        postDelayed(revealTimeout, (MarsSceneRevealPolicy.REVEAL_MS + REVEAL_FALLBACK_GRACE_MS).toLong())
+    }
+
+    /** Пора ли снимать вуаль: первый кадр сцены отрисован (GL или Canvas). */
+    private fun onSceneFrameDrawn() {
+        if (revealStarted || revealVeil == null) return
+        post { beginSceneReveal() }
+    }
+
+    private fun beginSceneReveal() {
+        if (revealStarted) return
+        val veil = revealVeil ?: return
+        revealStarted = true
+        removeCallbacks(revealTimeout)
+        val layer: View = glView ?: canvasBackdrop
+        layer.pivotX = MarsSceneRevealPolicy.pivotX(width.toFloat(), height.toFloat())
+        layer.pivotY = MarsSceneRevealPolicy.pivotY(width.toFloat(), height.toFloat())
+        layer.scaleX = MarsSceneRevealPolicy.SCALE_FROM
+        layer.scaleY = MarsSceneRevealPolicy.SCALE_FROM
+        revealAnimator?.let { it.cancel(); revealAnimator = null }
+        revealAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = MarsSceneRevealPolicy.REVEAL_MS.toLong()
+            // Кривую (ease-out) считает политика; easing аниматора применился бы дважды.
+            interpolator = LinearInterpolator()
+            addUpdateListener { animation ->
+                val t = animation.animatedFraction
+                veil.alpha = MarsSceneRevealPolicy.veilAlphaFor(t)
+                val scale = MarsSceneRevealPolicy.scaleFor(t)
+                layer.scaleX = scale
+                layer.scaleY = scale
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) = finishSceneReveal()
+                override fun onAnimationCancel(animation: android.animation.Animator) = finishSceneReveal()
+            })
+            start()
+        }
+    }
+
+    /** Убрать вуаль и вернуть масштаб; безопасно вызывать повторно. */
+    private fun finishSceneReveal() {
+        revealAnimator?.removeAllListeners()
+        revealAnimator = null
+        removeCallbacks(revealTimeout)
+        revealVeil?.let { removeView(it) }
+        revealVeil = null
+        val layer = glView ?: canvasBackdrop
+        layer.scaleX = 1f
+        layer.scaleY = 1f
+        revealDone = true
+    }
+
+    /** Сброс всплытия при отрыве от окна: аниматор не должен жить на отсоединённом слое. */
+    private fun cancelSceneReveal() {
+        removeCallbacks(revealTimeout)
+        revealAnimator?.removeAllListeners()
+        revealAnimator?.cancel()
+        revealAnimator = null
+        revealVeil?.let { removeView(it) }
+        revealVeil = null
+        val layer = glView ?: canvasBackdrop
+        layer.scaleX = 1f
+        layer.scaleY = 1f
     }
 
     /** Работает ли Canvas-фоллбэк вместо GPU. */
@@ -622,6 +731,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         attached = false
         hostPaused = false
+        cancelSceneReveal()
         pauseRendering()
         removeScrollTracking()
         super.onDetachedFromWindow()
@@ -780,6 +890,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
                 GLES20.glDisableVertexAttribArray(aPosLocation)
             }
+            onSceneFrameDrawn()
         }
 
         private fun fullScreenQuad(): FloatBuffer = ByteBuffer
@@ -885,6 +996,7 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
             // В голосовом режиме маленькая планета на горизонте уступает место орбу в центре.
             if (!voiceOrbMode) drawMars(canvas, w, h, minDim)
             drawVoiceNeon(canvas, w, h, minDim)
+            onSceneFrameDrawn()
         }
 
         /**
@@ -1135,6 +1247,12 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
 
         private const val TAG = "MarsSpaceBg"
 
+        /**
+         * Запас к страховочному таймеру всплытия сцены: если первый кадр шейдера
+         * пришёл, но аниматор не доиграл, вуаль снимается сама.
+         */
+        private const val REVEAL_FALLBACK_GRACE_MS = 400L
+
         /** `reqGlEsVersion` для ES 2.0 и ES 3.0 — те же коды, что в `ActivityManager`. */
         private const val ES2_VERSION = 0x00020000
         private const val ES3_VERSION = 0x00030000
@@ -1213,6 +1331,12 @@ class MarsSpaceBackgroundView @JvmOverloads constructor(
                 ),
             )
             background.followScrollOf(contentView)
+            // Сцена всплывает на КАЖДОМ экране, а не рывком: вуаль цвета
+            // обсидиана гасится первым кадром шейдера, сцена легко наезжает
+            // 0.96 → 1.0 вокруг диска планеты (MarsSceneRevealPolicy). Раньше
+            // под окном лежал растровый Марс, и подмена кадра читалась как
+            // «дёрнулось»; теперь фон окна — тот же обсидиан, и стык скрыт.
+            background.playSceneReveal()
 
             if (existingParent != null) {
                 val index = existingParent.indexOfChild(contentView)

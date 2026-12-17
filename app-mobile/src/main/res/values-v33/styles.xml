@@ -16,8 +16,8 @@
 <resources>
     <style name="SplashTheme" parent="@style/AppTheme">
         <item name="android:windowSplashScreenBackground">@color/mars_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
-        <item name="android:windowSplashScreenAnimationDuration">200</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_planet_animated</item>
+        <item name="android:windowSplashScreenAnimationDuration">700</item>
         <!-- Enum, а не число: aapt ждёт icon_preferred/default, "1" падает
              с «expected enum but got (raw string) 1». -->
         <item name="android:windowSplashScreenBehavior">icon_preferred</item>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Анимированная иконка системного сплэша (AnimatedVectorDrawable).
+     Силуэт — ic_splash_planet (диск лимба из рендера), анимация — пульс
+     масштаба группы "planet" (animator/splash_icon_pulse). Это единственный
+     допустимый формат для windowSplashScreenAnimatedIcon по документации
+     платформы; растровый foreground сюда не годится — он не анимируется. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_splash_planet">
+    <target
+        android:name="planet"
+        android:animation="@animator/splash_icon_pulse" />
+</animated-vector>

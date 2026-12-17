@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Юнит-тесты scripts/gen-visual-assets.py — ассеты заставки (splash).
+"""Юнит-тесты scripts/gen-visual-assets.py — ассеты заставки и иконки.
 
-Проверяется контракт, на который опирается SplashActivity, а не «красивость»
-картинки:
+Проверяется контракт, на который опирается клиент, а не «красивость» картинки:
   * mars_splash_planet.webp — квадрат в НАТИВНОМ разрешении кропа (никакого
     апскейла выше источника), RGBA, углы прозрачны, центр непрозрачен,
     ореол полупрозрачный, заметно крупнее логотипа шапки;
-  * mars_bg.webp — WebP q80 из источника: приглушение до alpha 0.40 живёт в
-    layer-list окна, а не в файле, поэтому яркость полная, альфы нет, размеры
-    источника сохранены;
-  * фон ОДИН: оба layer-list (окно и заставка) ссылаются на @drawable/mars_bg,
-    отдельного mars_splash_bg нет — раньше это были две байт-в-байт копии;
-  * ассеты есть в ОБОИХ модулях (app-mobile и app-tv) — паритет целей;
+  * растровый фон окна (mars_bg) БОЛЬШЕ НЕ ГЕНЕРИРУЕТСЯ: окно залито цветом
+    палитры, а живую сцену рисует шейдер (MarsSpaceBackgroundView); под сценой
+    не должно возвращаться второго неподвижного Марса;
+  * силуэты monochrome (themed icons) и ic_mars (шторка/виджеты) — белые
+    (RGB 255) с альфой, взятые из альфа-канала рендера, без ручного кольца;
+  * ассеты есть там, где используются (app-mobile и app-tv);
   * --write идемпотентен (повторные байты те же), --verify ловит подмену.
 
 Часть тестов герметична: источник рисуется тут же (диск на обсидиане), потому
@@ -31,7 +30,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image, ImageDraw
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(REPO, "scripts", "gen-visual-assets.py")
@@ -44,7 +43,7 @@ _spec.loader.exec_module(gen)
 MODULES = ("app-mobile", "app-tv")
 NODPI = os.path.join("src", "main", "res", "drawable-nodpi")
 SPLASH_PLANET = "mars_splash_planet.webp"
-BG = "mars_bg.webp"
+REMOVED_BG = "mars_bg.webp"
 
 
 def asset_size(data):
@@ -53,11 +52,6 @@ def asset_size(data):
         return gen.ihdr_size(data)
     with Image.open(io.BytesIO(data)) as im:
         return im.size
-
-
-def mean_lum(img):
-    """Средняя яркость кадра — проверка «фон не приглушён в файле»."""
-    return sum(ImageStat.Stat(img.convert("L")).mean) / 1.0
 
 
 def module_path(root, module, name):
@@ -86,9 +80,6 @@ def synthetic_src(dirpath, *, size=256, radius=90):
     os.makedirs(dirpath, exist_ok=True)
     png = os.path.join(dirpath, gen.PLANET_SRC)
     img.save(png, format="PNG")
-    bg = Image.new("RGB", (180, 400), (24, 10, 14))
-    ImageDraw.Draw(bg).rectangle((0, 300, 179, 399), fill=(120, 40, 30))
-    bg.save(os.path.join(dirpath, gen.BG_SRC), format="JPEG", quality=90)
     return dirpath
 
 
@@ -124,25 +115,29 @@ class TestSplashPlanHermetic(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_splash_assets_where_they_are_used(self):
-        """Все растры шапки/заставки — только в app-mobile: в TV их никто не рисует.
+        """Растры шапки/заставки — только в app-mobile: в TV их никто не рисует.
 
         В TV нет SplashActivity и шапки с планетой, а shrinkResources срезал
         mars_planet до 0-байтовой заглушки — то есть файл был мёртвым.
         """
-        for name in (SPLASH_PLANET, BG, "mars_planet.webp"):
+        for name in (SPLASH_PLANET, "mars_planet.webp"):
             self.assertEqual(plan_item(self.plan, "app-mobile", name)["module"],
                              "app-mobile")
             self.assertNotIn(os.path.join("app-tv", NODPI, name),
                              [os.path.relpath(i["path"], Path(self.src) / "repo")
                               for i in self.plan])
 
-    def test_single_bg_asset_in_plan(self):
-        """Дубль фона слит: в плане ровно один файл обоев, splash-копии нет."""
-        names = [i["path"].name for i in self.plan if i["module"] == "app-mobile"]
-        self.assertEqual(sum(1 for n in names if n.startswith("mars_bg")), 1,
-                         "обоев должно быть ровно один файл: %s" % names)
-        self.assertNotIn("mars_splash_bg.jpg", names)
+    def test_no_bitmap_window_background_in_plan(self):
+        """Растрового фона окна в плане нет: окно — цвет, сцену рисует шейдер.
+
+        Возврат mars_bg вернул бы на старте вторую, неподвижную планету под
+        живым шейдером (дефект, ради которого фон убран).
+        """
+        names = [i["path"].name for i in self.plan]
+        self.assertNotIn(REMOVED_BG, names, "mars_bg вернулся в план генерации")
         self.assertNotIn("mars_bg.jpg", names)
+        self.assertFalse(any(n.startswith("mars_bg") for n in names),
+                         "фон окна снова генерируется: %s" % names)
 
     def test_planet_is_native_crop_not_upscaled(self):
         """Планета заставки = 2*HALO_SPAN*r (нативный кроп), не больше источника."""
@@ -171,39 +166,55 @@ class TestSplashPlanHermetic(unittest.TestCase):
         self.assertGreater(halo, 0, "нет полупрозрачного ореола вокруг лимба")
         self.assertGreater(alphas[0], 0, "нет прозрачной зоны вокруг лимба")
 
-    def test_bg_is_webp_q80_of_source(self):
-        """Фон — WebP q80 из источника: без альфы, размеры и яркость источника.
+    def test_silhouettes_are_white_with_alpha_for_both_modules(self):
+        """Silhouette-plan для monochrome и ic_mars: белый цвет, альфа-силуэт.
 
-        Раньше здесь проверялась байт-в-байт копия источника. Контракт сменён
-        намеренно (волна 20.10, слив веса APK): копия стоила 184 452 B, а WebP
-        q80 того же кадра — ~36.7 КБ при PSNR 46 dB, то есть без видимой
-        разницы на градиенте. Яркость обязана остаться полной: приглушение до
-        alpha 0.40 живёт в layer-list окна, поэтому сравниваем среднюю яркость
-        файла с источником, а не байты.
+        Цвет — один белый (система перекрашивает monochrome под тему, шторка —
+        под акцент), форма — из альфа-канала рендера: внутри лимба непрозрачно,
+        по краям прозрачно. Никакого нарисованного «кольца».
         """
-        with open(os.path.join(self.src, gen.BG_SRC), "rb") as fh:
-            src_bytes = fh.read()
-        item = plan_item(self.plan, "app-mobile", BG)
-        self.assertLess(len(item["data"]), len(src_bytes) // 3,
-                        "WebP q80 обязан быть втрое легче исходного JPEG")
-        with Image.open(io.BytesIO(item["data"])) as im:
-            self.assertEqual(im.format, "WEBP")
-            self.assertEqual(im.mode, "RGB", "в фоне заставки не должно быть альфы")
-            with Image.open(os.path.join(self.src, gen.BG_SRC)) as src:
-                self.assertEqual(im.size, src.size, "пропорции/размер источника потеряны")
-                self.assertAlmostEqual(mean_lum(im), mean_lum(src), delta=1.5,
-                                       msg="фон приглушён в файле, а не в layer-list")
+        for module in MODULES:
+            mono = plan_item(self.plan, module, "ic_launcher_monochrome.png")
+            with Image.open(io.BytesIO(mono["data"])) as im:
+                self.assertEqual(im.mode, "RGBA")
+                w, h = im.size
+                self.assertEqual(w, h)
+                rgba = im.load()
+                for xy in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+                    self.assertEqual(rgba[xy][3], 0, "угол %s не прозрачен" % (xy,))
+                cx, cy = w // 2, h // 2
+                self.assertEqual(rgba[cx, cy][3], 255, "центр monochrome не непрозрачен")
+                self.assertEqual(rgba[cx, cy][:3], (255, 255, 255),
+                                 "monochrome обязан быть белым силуэтом")
+                # Ореол полупрозрачен по краю (альфа-рампа рендера), а не жёсткий круг.
+                alphas = im.getchannel("A").histogram()
+                self.assertGreater(sum(alphas[1:255]), 0, "у monochrome нет полупрозрачного края")
+
+            icon = plan_item(self.plan, module, "ic_mars.png")
+            with Image.open(io.BytesIO(icon["data"])) as im:
+                self.assertEqual(im.mode, "RGBA")
+                w, h = im.size
+                self.assertEqual(w, h)
+                rgba = im.load()
+                self.assertEqual(rgba[w // 2, h // 2][3], 255, "центр ic_mars не непрозрачен")
+                self.assertEqual(rgba[w // 2, h // 2][:3], (255, 255, 255),
+                                 "ic_mars обязан быть белым силуэтом")
+                self.assertEqual(rgba[0, 0][3], 0, "угол ic_mars обязан быть прозрачным")
 
 
 class TestCommittedSplashAssets(unittest.TestCase):
-    """Уже сгенерированные и закоммиченные ассеты заставки в обоих модулях."""
+    """Уже сгенерированные и закоммиченные ассеты в обоих модулях."""
 
     def test_files_exist_where_used(self):
-        for name in ("mars_planet.webp", SPLASH_PLANET, BG):
+        for name in ("mars_planet.webp", SPLASH_PLANET):
             p = module_path(REPO, "app-mobile", name)
             self.assertTrue(os.path.isfile(p), "нет файла %s" % p)
             self.assertFalse(os.path.isfile(module_path(REPO, "app-tv", name)),
                              "TV не рисует %s — файл там мёртвый" % name)
+        self.assertTrue(os.path.isfile(os.path.join(
+            REPO, "app-mobile/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png")))
+        self.assertTrue(os.path.isfile(os.path.join(
+            REPO, "app-mobile/src/main/res/drawable-xxxhdpi/ic_mars.png")))
 
     def test_planet_larger_than_header_logo(self):
         """Планета заставки заметно крупнее логотипа шапки (192px)."""
@@ -217,51 +228,57 @@ class TestCommittedSplashAssets(unittest.TestCase):
                     self.assertEqual(splash.getpixel(xy)[3], 0, "угол %s не прозрачен" % (xy,))
                 self.assertEqual(splash.getpixel((w // 2, h // 2))[3], 255)
 
-    def test_bg_full_resolution_no_alpha(self):
-        """Фон: WebP без альфы, размеры как у источника 1080x2400."""
-        with Image.open(module_path(REPO, "app-mobile", BG)) as im:
-            self.assertEqual(im.format, "WEBP")
-            self.assertEqual(im.mode, "RGB")
-            self.assertEqual(im.size, (1080, 2400))
+    def test_no_bitmap_background_or_vector_icons_left(self):
+        """Растровый фон окна и ручные векторные иконки удалены без остатка.
 
-    def test_single_bg_resource_shared_by_both_layers(self):
-        """Окно приложения ссылается на @drawable/mars_bg; дубля фона нет.
-
-        Это и есть проверка «дубль слит»: раньше mars_bg.jpg и mars_splash_bg.jpg
-        были байт-в-байт копиями (md5 a7015cdd…), то есть APK вёз один кадр
-        дважды. Яркость/приглушение задаются в XML, а не вторым файлом.
-
-        Заставка в этом списке ОТСУТСТВУЕТ намеренно: её layer-list удалён,
-        потому что растровый кадр под живой 3D-сценой давал вторую планету
-        (см. SplashBrandContractTest). Окно заставки залито @color/mars_background.
+        - mars_bg.webp не лежит в drawable-nodpi;
+        - mars_window_bg.xml отсутствует (окно AppTheme = @color/mars_background);
+        - ic_mars.xml / ic_launcher_monochrome.xml не вернулись (их заменили
+          сгенерированные PNG-силуэты той же планеты).
         """
         res = os.path.join(REPO, "app-mobile", "src", "main", "res")
-        window_layer = os.path.join(res, "drawable", "mars_window_bg.xml")
-        with open(window_layer, encoding="utf-8") as fh:
-            body = fh.read()
-        self.assertIn("@drawable/mars_bg", body,
-                      "mars_window_bg.xml не ссылается на общий фон")
-        self.assertNotIn("@drawable/mars_splash_bg", body,
-                         "mars_window_bg.xml всё ещё ссылается на удалённый дубль")
-        # Фон заставки — цвет палитры, а не растровый кадр.
-        self.assertFalse(
-            os.path.exists(os.path.join(res, "drawable", "splash_window_bg.xml")),
-            "splash_window_bg.xml вернулся: под 3D-сценой снова растровая планета",
-        )
         nodpi = os.path.join(res, "drawable-nodpi")
-        bgs = sorted(f for f in os.listdir(nodpi) if f.startswith("mars_bg"))
-        self.assertEqual(bgs, [gen.BG_ASSET], "дубль фона вернулся: %s" % bgs)
+        self.assertNotIn(REMOVED_BG, os.listdir(nodpi),
+                         "mars_bg.webp вернулся: окно снова несёт растровый Марс")
+        self.assertFalse(os.path.exists(os.path.join(res, "drawable", "mars_window_bg.xml")),
+                         "mars_window_bg.xml вернулся: окно снова тянет растровый кадр")
+        for module in MODULES:
+            base = os.path.join(REPO, module, "src", "main", "res")
+            self.assertFalse(os.path.exists(os.path.join(base, "drawable", "ic_mars.xml")),
+                             "%s: векторный ic_mars.xml вернулся мимо генератора" % module)
+        self.assertFalse(os.path.exists(
+            os.path.join(res, "drawable", "ic_launcher_monochrome.xml")),
+            "векторный ic_launcher_monochrome.xml вернулся мимо генератора")
+
+    def test_window_background_is_plain_obsidian_color(self):
+        """AppTheme: windowBackground = @color/mars_background, без drawable-кадра."""
+        styles = os.path.join(REPO, "app-mobile/src/main/res/values/styles.xml")
+        with open(styles, encoding="utf-8") as fh:
+            body = fh.read()
+        app_block = body.split('<style name="AppTheme"')[1].split("</style>")[0]
+        self.assertIn('<item name="android:windowBackground">@color/mars_background</item>',
+                      app_block, "AppTheme.windowBackground обязан быть обсидианом палитры")
+        self.assertNotIn("mars_window_bg", app_block)
 
     def test_nodpi_holds_only_webp(self):
-        """В drawable-nodpi не осталось .jpg/.png: крупные растры уехали в WebP.
-
-        .9.png (NinePatch) сюда не попадает — они лежат в drawable/, где
-        конвертация запрещена: чанк npTc есть только в PNG.
-        """
+        """В drawable-nodpi не осталось .jpg/.png: крупные растры уехали в WebP."""
         nodpi = os.path.join(REPO, "app-mobile", "src", "main", "res", "drawable-nodpi")
         for name in sorted(os.listdir(nodpi)):
             self.assertTrue(name.endswith(".webp"),
                             "не WebP в drawable-nodpi: %s" % name)
+
+    def test_silhouettes_committed_white(self):
+        """Закоммиченные monochrome/ic_mars — белые силуэты с прозрачными углами."""
+        for rel in ("app-mobile/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png",
+                    "app-mobile/src/main/res/drawable-xxxhdpi/ic_mars.png"):
+            with Image.open(os.path.join(REPO, rel)) as im:
+                self.assertEqual(im.mode, "RGBA", rel)
+                w, h = im.size
+                rgba = im.load()
+                self.assertEqual(rgba[w // 2, h // 2][3], 255, "%s: центр не непрозрачен" % rel)
+                self.assertEqual(rgba[w // 2, h // 2][:3], (255, 255, 255),
+                                 "%s: цвет не белый" % rel)
+                self.assertEqual(rgba[0, 0][3], 0, "%s: угол не прозрачен" % rel)
 
 
 class TestWriteVerifyIdempotency(unittest.TestCase):
@@ -282,8 +299,7 @@ class TestWriteVerifyIdempotency(unittest.TestCase):
         self.assertEqual(self.run_main("--write"), 0)
         first = file_hashes(self.root)
         self.assertIn(os.path.join("app-mobile", NODPI, SPLASH_PLANET), first)
-        self.assertIn(os.path.join("app-mobile", NODPI, BG), first)
-        self.assertNotIn(os.path.join("app-tv", NODPI, BG), first)
+        self.assertNotIn(os.path.join("app-mobile", NODPI, REMOVED_BG), first)
         self.assertEqual(self.run_main("--write"), 0)
         self.assertEqual(first, file_hashes(self.root), "повторный --write изменил байты")
         self.assertEqual(self.run_main("--verify"), 0)

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Силуэт планеты для системного сплэша (API 31+, windowSplashScreenAnimatedIcon):
+     диск лимба из рендера — ровно круг (detect_geometry даёт разброс 0px), поэтому
+     силуэт — окружность без рукотворных деталей. Цвет — mars_icon (белый): на
+     обсидиановом фоне окна это тот же контраст, что у лимба в сцене.
+
+     Размер 108dp, viewport 108: диск радиусом 20dp лежит внутри safe zone 33dp,
+     маска системного сплэша (круг 192dp из 288dp) его не срежет.
+     Пульс задаёт ic_splash_planet_animated.xml (масштаб группы "planet"). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:name="planet"
+        android:pivotX="54"
+        android:pivotY="54">
+        <path
+            android:name="disc"
+            android:fillColor="@color/mars_icon"
+            android:pathData="M54,34a20,20 0 1,0 0.01,0z" />
+    </group>
+</vector>

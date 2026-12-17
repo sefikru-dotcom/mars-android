@@ -4,9 +4,16 @@
         Базовая тема приложения.
 
         Что здесь принципиально:
-        * windowBackground — брендовый фон, а не цвет. Окно рисует первый кадр
-          ДО onCreate любой Activity, поэтому именно эта строка отвечает за то,
-          что при старте не мелькает чёрный прямоугольник.
+        * windowBackground — цвет обсидиана палитры, а не растровый кадр. Окно
+          рисует первый кадр ДО onCreate любой Activity, поэтому именно эта
+          строка отвечает за то, что при старте не мелькает чёрный или чужой
+          прямоугольник. Раньше здесь лежал layer-list с растровым Марсом
+          (mars_window_bg.xml → mars_bg.webp): на каждом экране под живой
+          3D-сценой (её поднимает wrap) на доли секунды виделся ВТОРОЙ, неподвижный
+          Марс другого размера и в другом месте, а затем сцена подменяла его
+          рывком. Теперь оба слоя — один обсидиан: сцену проявляет
+          MarsSpaceBackgroundView.playSceneReveal (вуаль гаснет по первому кадру
+          шейдера), и подмены «другой планеты» нет ни на одном экране.
         * forceDarkAllowed=false — HyperOS (POCO F5) включает принудительный
           «тёмный режим» для приложений, которые система считает светлыми, и
           перекрашивает цвета. Клиент уже тёмный: инверсия ломала палитру
@@ -20,7 +27,7 @@
         <item name="android:colorAccent">@color/mars_accent</item>
         <item name="android:navigationBarColor">@color/mars_background</item>
         <item name="android:statusBarColor">@color/mars_background</item>
-        <item name="android:windowBackground">@drawable/mars_window_bg</item>
+        <item name="android:windowBackground">@color/mars_background</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <!-- API 29+: на 28 атрибут просто игнорируется, поэтому
